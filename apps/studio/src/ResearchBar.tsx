@@ -1,45 +1,70 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  BookMarked,
   Blocks,
-  MessagesSquare,
-  FolderOpen,
+  BookMarked,
+  BookText,
+  ChartNoAxesCombined,
   FilePenLine,
-  Settings2,
+  FolderOpen,
   History,
   Library,
+  MessagesSquare,
+  Network,
+  NotebookPen,
   Quote,
   Search,
-  ChartNoAxesCombined,
-  Network,
+  Settings2,
+  Sigma,
   X,
 } from "lucide-react";
 import { act, type Home, type Dict } from "./adapters/runtime";
 import type { Snapshot, Evidence } from "./contracts/studio-contract";
+import { useSelectionQuote } from "./hooks/useSelectionQuote";
+import { ConfirmDialog, type ConfirmOptions } from "./components/ConfirmDialog";
+import {
+  ArgumentsPanel,
+  Choose,
+  CollectionPanel,
+  DiscussionPanel,
+  type Desk,
+  type ResearchTabId,
+} from "./components/research/ResearchPanels";
 import { Manuscript, ModelDesk } from "./ResearchDesk";
-import { Collation } from "./Collation";
-import { ResearchQueue } from "./Queue";
 import { FullText } from "./FullText";
 import { Figures } from "./Figures";
 import { ResearchGraph } from "./ResearchGraph";
+import { Bibliography } from "./Bibliography";
+import { NoteBridge } from "./NoteBridge";
+import { FormalArguments } from "./FormalArguments";
 
-const tabs = [
-  ["项目与馆藏", Library],
-  ["证据与论证", Blocks],
-  ["研究讨论", MessagesSquare],
-  ["文稿与出版", FilePenLine],
-  ["模型与费用", Settings2],
-  ["修订历史", History],
-  ["全文检索", Search],
-  ["科研图形", ChartNoAxesCombined],
-  ["研究图谱", Network],
-] as const;
-export type Desk = {
-  s: Snapshot;
-  home: Home;
-  save: (op: string, data?: Dict) => Promise<boolean>;
-  report: (msg: string) => void;
+export { Choose };
+export type { Desk, ResearchTabId };
+
+type TabDef = {
+  id: ResearchTabId;
+  label: string;
+  Icon: typeof Library;
+  group: string;
+  topBar?: boolean;
 };
+
+const TABS: readonly TabDef[] = [
+  { id: "collection", label: "项目与馆藏", Icon: Library, group: "研究基础", topBar: true },
+  { id: "fulltext", label: "全文检索", Icon: Search, group: "研究基础", topBar: true },
+  { id: "graph", label: "研究图谱", Icon: Network, group: "研究基础", topBar: true },
+  { id: "arguments", label: "证据与论证", Icon: Blocks, group: "论证与检验", topBar: true },
+  { id: "formal", label: "形式化推理", Icon: Sigma, group: "论证与检验", topBar: true },
+  { id: "figures", label: "科研图形", Icon: ChartNoAxesCombined, group: "论证与检验", topBar: true },
+  { id: "discussion", label: "研究讨论", Icon: MessagesSquare, group: "论证与检验", topBar: true },
+  { id: "manuscript", label: "文稿与出版", Icon: FilePenLine, group: "出版与协作", topBar: true },
+  { id: "bibliography", label: "书目管理", Icon: BookText, group: "出版与协作" },
+  { id: "notes", label: "Obsidian 笔记", Icon: NotebookPen, group: "出版与协作" },
+  { id: "models", label: "模型与费用", Icon: Settings2, group: "治理与审计", topBar: true },
+  { id: "history", label: "修订历史", Icon: History, group: "治理与审计", topBar: true },
+];
+
+const RAIL_GROUPS = ["研究基础", "论证与检验", "出版与协作", "治理与审计"] as const;
+
 type Props = {
   snapshot: Snapshot;
   home: Home;
@@ -47,33 +72,6 @@ type Props = {
   onChange: (s: Snapshot) => void;
   onLocate: (e: Evidence) => void;
 };
-
-function fromSelection() {
-  const sel = window.getSelection();
-  if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
-  const range = sel.getRangeAt(0);
-  const el =
-    range.startContainer.parentElement?.closest<HTMLElement>("[data-source]");
-  if (!el || !el.contains(range.endContainer)) return null;
-  const plain = (r: Range) => {
-    const f = r.cloneContents();
-    f.querySelectorAll(".evidence-highlight-tag").forEach((n) => n.remove());
-    return f.textContent ?? "";
-  };
-  const before = range.cloneRange();
-  before.selectNodeContents(el);
-  before.setEnd(range.startContainer, range.startOffset);
-  const start = Array.from(plain(before)).length;
-  const quote = plain(range);
-  return quote.trim()
-    ? {
-        source: el.dataset.source,
-        start,
-        end: start + Array.from(quote).length,
-        quote,
-      }
-    : null;
-}
 
 export function ResearchBar({
   snapshot: s,
@@ -84,35 +82,71 @@ export function ResearchBar({
   locked,
   onBusy,
 }: Props & { locked: boolean; onBusy: (v: boolean) => void }) {
-  const [tab, setTab] = useState(-1);
+  const [activeTab, setActiveTab] = useState<ResearchTabId | null>(null);
   const [busy, wait] = useState(false);
   const [error, report] = useState("");
   const [message, notify] = useState("");
-  const [quote, setQuote] = useState<ReturnType<typeof fromSelection>>(null);
+  const [confirmState, setConfirmState] = useState<ConfirmOptions | null>(null);
+  const confirmResolverRef = useRef<((ok: boolean) => void) | null>(null);
+  const quote = useSelectionQuote();
   const dialog = useRef<HTMLDialogElement>(null);
   const running = useRef(false);
-  useEffect(() => {
-    function read() {
-      setQuote(fromSelection());
-    }
-    document.addEventListener("selectionchange", read);
-    return () => document.removeEventListener("selectionchange", read);
+
+  const confirmAction = useCallback((opts: ConfirmOptions) => {
+    confirmResolverRef.current?.(false);
+    return new Promise<boolean>((resolve) => {
+      confirmResolverRef.current = resolve;
+      setConfirmState(opts);
+    });
   }, []);
+
+  const settleConfirm = useCallback((ok: boolean) => {
+    const resolve = confirmResolverRef.current;
+    confirmResolverRef.current = null;
+    setConfirmState(null);
+    resolve?.(ok);
+  }, []);
+
   useEffect(() => {
-    if (tab >= 0) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [tab]);
-  function open(i: number) {
-    if (
-      i < 0 &&
-      dialog.current?.querySelector('[data-unsaved="true"]') &&
-      !confirm("文稿尚未保存。放弃本次编辑？")
-    )
-      return;
-    report("");
-    notify("");
-    setTab(i);
-  }
+    return () => {
+      confirmResolverRef.current?.(false);
+      confirmResolverRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = dialog.current;
+    if (!el) return;
+    if (activeTab !== null) {
+      if (!el.open && typeof el.showModal === "function") el.showModal();
+    } else if (el.open && typeof el.close === "function") {
+      el.close();
+    }
+  }, [activeTab]);
+
+  const open = useCallback(
+    async (next: ResearchTabId | null) => {
+      if (next === activeTab) return;
+      if (
+        activeTab === "manuscript" &&
+        dialog.current?.querySelector('[data-unsaved="true"]')
+      ) {
+        const ok = await confirmAction({
+          title: "放弃未保存的文稿？",
+          message: "当前文稿存在尚未保存的编辑内容。切换或关闭后这些修改将会丢失。",
+          confirmLabel: "放弃编辑",
+          cancelLabel: "继续编辑",
+          tone: "danger",
+        });
+        if (!ok) return;
+      }
+      report("");
+      notify("");
+      setActiveTab(next);
+    },
+    [activeTab, confirmAction],
+  );
+
   async function save(op: string, data: Dict = {}) {
     if (running.current) return false;
     running.current = true;
@@ -125,7 +159,7 @@ export function ResearchBar({
       onChange(next);
       if (op === "quote") {
         window.getSelection()?.removeAllRanges();
-        setTab(1);
+        setActiveTab("arguments");
       }
       notify("已保存 · r" + next.run.revision);
       if (op === "invoke" && next.work?.calls.at(-1)?.state === "failed")
@@ -140,492 +174,277 @@ export function ResearchBar({
       wait(false);
     }
   }
-  const desk = { s, home, save, report };
+
+  const navigate = useCallback((tab: ResearchTabId) => void open(tab), [open]);
+  const desk: Desk = { s, home, save, report, navigate, confirmAction };
   const loc = (e: Evidence) => {
-    open(-1);
-    onLocate(e);
+    void open(null).then(() => onLocate(e));
   };
+
+  const w = s.work;
+  const counts: Partial<Record<ResearchTabId, { text: string; tone?: "alert" | "accent" }>> = {
+    collection: w?.alerts.length
+      ? { text: `${w.alerts.length}!`, tone: "alert" }
+      : s.sources.length
+        ? { text: String(s.sources.length) }
+        : undefined,
+    fulltext: w?.searches.length ? { text: String(w.searches.length) } : undefined,
+    arguments: s.claims.length
+      ? { text: `${s.evidence.length}/${s.claims.length}` }
+      : s.evidence.length
+        ? { text: String(s.evidence.length) }
+        : undefined,
+    formal: w?.proofs.length ? { text: String(w.proofs.length), tone: "accent" } : undefined,
+    figures: w?.figures.length ? { text: String(w.figures.length) } : undefined,
+    discussion: w?.discussion.length ? { text: String(w.discussion.length) } : undefined,
+    bibliography:
+      w && Object.keys(w.bibConflicts).length
+        ? { text: `${Object.keys(w.bibConflicts).length}!`, tone: "alert" }
+        : w?.bibliography.length
+          ? { text: String(w.bibliography.length) }
+          : undefined,
+    notes: (() => {
+      const pending = w?.noteProposals.filter((p) => p.status === "pending").length ?? 0;
+      if (pending) return { text: String(pending), tone: "alert" as const };
+      const total = w ? Object.keys(w.annotations).length : 0;
+      return total ? { text: String(total) } : undefined;
+    })(),
+    models: w?.calls.some((c) => c.cost === null)
+      ? { text: "待对账", tone: "alert" }
+      : w?.calls.length
+        ? { text: String(w.calls.length) }
+        : undefined,
+    history: s.events.length ? { text: String(s.events.length) } : undefined,
+  };
+
+  const currentTab = TABS.find((t) => t.id === activeTab);
+
   return (
     <>
       <nav className="runtime-bar" aria-label="研究工具" inert={locked || busy}>
-        <button onClick={onHome}>
-          <FolderOpen size={15} />
+        <button type="button" onClick={onHome}>
+          <FolderOpen size={14} aria-hidden="true" />
           项目列表
         </button>
-        {tabs.map(([label, Icon], i) => (
-          <button key={label} onClick={() => open(i)}>
-            <Icon size={15} />
-            {label}
-          </button>
-        ))}
-        {!!s.work?.alerts.length && (
-          <button role="alert" onClick={() => open(0)}>
-            ⚠ {s.work.alerts.length} 个版本待核对
+        <span className="runtime-bar-divider" aria-hidden="true" />
+        {TABS.filter((t) => t.topBar).map(({ id, label, Icon }) => {
+          const badge = counts[id];
+          return (
+            <button
+              type="button"
+              key={id}
+              className={activeTab === id ? "is-active" : undefined}
+              onClick={() => void open(id)}
+            >
+              <Icon size={14} aria-hidden="true" />
+              {label}
+              {badge?.tone === "alert" && (
+                <span className="rt-dot-alert" aria-hidden="true" />
+              )}
+            </button>
+          );
+        })}
+        {!!w?.alerts.length && (
+          <button
+            type="button"
+            role="alert"
+            className="runtime-alert-btn"
+            onClick={() => void open("collection")}
+          >
+            {w.alerts.length} 个版本待核对
           </button>
         )}
         <button
+          type="button"
           className="quote-action"
           disabled={!quote || busy}
           title="选中原文后摘录"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
-            if (quote) void save("quote", quote);
+            if (quote) void save("quote", { ...quote });
           }}
         >
-          <Quote size={14} />
-          {quote ? "摘录 " + (quote.end - quote.start) + " 字" : "选文摘录"}
+          <Quote size={13} aria-hidden="true" />
+          {quote ? `摘录 ${quote.end - quote.start} 字` : "选文摘录"}
         </button>
       </nav>
-      {tab < 0 && error && (
+
+      {activeTab === null && error && (
         <div role="alert" className="rt-error">
-          {error}
-          <button className="btn" onClick={() => report("")}>
+          <span>{error}</span>
+          <button type="button" className="btn btn-sm" onClick={() => report("")}>
             关闭
           </button>
         </div>
       )}
+
       <dialog
         ref={dialog}
         className="rt-dialog"
+        aria-label={currentTab ? currentTab.label : "研究工作台"}
         onCancel={(e) => {
           e.preventDefault();
-          if (!busy) open(-1);
+          if (!busy) void open(null);
         }}
       >
-        <header className="rt-row">
-          <BookMarked size={17} />
-          <strong>{tabs[tab]?.[0]}</strong>
-          <span className="rt-muted">项目 r{s.run.revision}</span>
-          <span className="rt-spacer" />
-          <span role="status">{busy ? "处理中…" : message}</span>
-          <button
-            className="btn btn-ghost"
-            disabled={busy}
-            onClick={() => open(-1)}
-            aria-label="关闭面板"
-          >
-            <X size={18} />
-          </button>
-        </header>
-        {error && (
-          <div className="rt-error" role="alert">
-            {error}
+        <header className="rt-dialog-header">
+          <div className="rt-row">
+            <span className="ag-crosshair" aria-hidden="true">+</span>
+            <BookMarked size={16} aria-hidden="true" />
+            <strong>{currentTab?.label ?? "研究工具"}</strong>
+            <span className="badge mono">r{s.run.revision}</span>
+            <span className="rt-header-project">{s.project.name}</span>
           </div>
-        )}
-        <fieldset disabled={busy} className="rt-panel" key={tab}>
-          {tab === 0 && <Collection {...desk} />}
-          {tab === 1 && <Arguments {...desk} locate={loc} />}
-          {tab === 2 && <Discussion {...desk} />}
-          {tab === 3 && <Manuscript {...desk} />}
-          {tab === 4 && <ModelDesk {...desk} />}
-          {tab === 6 && <FullText {...desk} locate={loc} />}
-          {tab === 7 && <Figures {...desk} />}
-          {tab === 8 && <ResearchGraph {...desk} locate={loc} />}
-          {tab === 5 && (
-            <div className="rt-stack">
-              <p>恢复会新建修订，重置审查。当前预算、模型配置和账单会保留。</p>
-              {[...s.events].reverse().map((e) => (
-                <div className="rt-row rt-item" key={e.revision}>
-                  <b>r{e.revision}</b>
-                  {e.label}
-                  <span className="rt-muted">
-                    {new Date((e.time || 0) * 1000).toLocaleString()}
-                  </span>
-                  <span className="rt-spacer" />
-                  {e.revision !== s.run.revision && (
-                    <button
-                      className="btn"
-                      onClick={() => {
-                        if (confirm("恢复此版本的研究内容？"))
-                          void save("restore", { revision: e.revision });
-                      }}
-                    >
-                      恢复内容
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </fieldset>
-      </dialog>
-    </>
-  );
-}
-
-function Collection({ s, home, save, report }: Desk) {
-  const [query, search] = useState("");
-  const list = home.catalog.filter((x) =>
-    [x.title, x.author, x.topic, x.lang]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.toLowerCase()),
-  );
-  return (
-    <div className="rt-stack">
-      {s.work?.alerts.map((a) => (
-        <form
-          key={a.id}
-          className="rt-stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save("freeze", {
-              source: a.id,
-              note: new FormData(e.currentTarget).get("note"),
-            });
-          }}
-        >
-          <strong>
-            {a.title} · {a.edition} · {a.reason}
-          </strong>
-          <p>
-            引文已停用。可恢复原文件后重新打开项目，或核对快照{" "}
-            {a.hash.slice(0, 12)} 后停止跟踪该版本。保留快照后需重新审查。
-          </p>
-          <input name="note" placeholder="核对依据和保留理由" required />
-          <button className="btn">保留历史快照并停止跟踪</button>
-        </form>
-      ))}
-      <form
-        className="rt-stack"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void save(
-            "question",
-            Object.fromEntries(new FormData(e.currentTarget)),
-          );
-        }}
-      >
-        <label>
-          研究问题
-          <textarea
-            name="question"
-            defaultValue={s.project.question}
-            required
-          />
-        </label>
-        <div className="rt-row">
-          <input
-            name="method"
-            defaultValue={s.work?.method}
-            aria-label="研究方法"
-            required
-          />
-          <button className="btn">更新问题与方法</button>
-        </div>
-      </form>
-      <h3>导入本地文件</h3>
-      <form
-        className="rt-row"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const form = e.currentTarget;
-          const d = new FormData(form);
-          const f = d.get("file") as File;
-          if (!f?.size || f.size > 16 * 1024 * 1024) {
-            report("请选择 16 MB 以内的文件");
-            return;
-          }
-          const reader = new FileReader();
-          reader.onerror = () => report("无法读取文件");
-          reader.onload = async () => {
-            if (
-              await save("upload", {
-                edition: d.get("edition"),
-                name: f.name,
-                base64: String(reader.result).split(",")[1],
-              })
-            )
-              form.reset();
-          };
-          reader.readAsDataURL(f);
-        }}
-      >
-        <input
-          name="file"
-          required
-          type="file"
-          accept=".txt,.md,.markdown,.docx,.pdf"
-        />
-        <input name="edition" required placeholder="版本或译者" />
-        <button className="btn">导入</button>
-      </form>
-      <small>
-        按文本导入 TXT、Markdown、DOCX 段落或 PDF 文字层。扫描件需先完成 OCR。
-      </small>
-      <h3>PhiloForge 馆藏 · {list.length}</h3>
-      <input
-        type="search"
-        aria-label="检索馆藏"
-        placeholder="按书名、作者、语言或主题检索"
-        value={query}
-        onChange={(e) => search(e.target.value)}
-      />
-      {list.map((item) => (
-        <div className="rt-row rt-item" key={item.id}>
-          <div className="rt-flex">
-            <strong>{item.title}</strong>
-            <small>
-              {[item.author, item.edition, item.lang, item.status]
-                .filter(Boolean)
-                .join(" · ")}
-            </small>
-          </div>
-          <button
-            className="btn"
-            onClick={() => void save("library", { doc: item.id })}
-          >
-            加入项目
-          </button>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function Choose({
-  s,
-  refs,
-  change,
-}: {
-  s: Snapshot;
-  refs: string[];
-  change: (r: string[]) => void;
-}) {
-  return (
-    <div className="rt-choices">
-      {s.evidence
-        .filter((e) => e.status === "matched")
-        .map((e) => (
-          <label key={e.id}>
-            <input
-              type="checkbox"
-              checked={refs.includes(e.id)}
-              onChange={() =>
-                change(
-                  refs.includes(e.id)
-                    ? refs.filter((id) => id !== e.id)
-                    : [...refs, e.id],
-                )
-              }
-            />
-            <span>
-              {s.sources.find((x) => x.id === e.sourceId)?.edition} · {e.quote}
+          <div className="rt-row">
+            <span role="status" className="rt-status">
+              {busy ? "处理中…" : message}
             </span>
-          </label>
-        ))}
-    </div>
-  );
-}
-
-function Arguments({
-  s,
-  save,
-  locate,
-}: Desk & { locate: (e: Evidence) => void }) {
-  const [id, edit] = useState("");
-  const [text, setText] = useState("");
-  const [refs, choose] = useState<string[]>([]);
-  const pair = refs.map((id) =>
-    s.evidence.find((e) => e.id === id && e.status === "matched"),
-  );
-  return (
-    <div className="rt-stack">
-      <h3>证据簿 · {s.evidence.length}</h3>
-      {!s.evidence.length && <p>在原典中选中文字，点击“选文摘录”。</p>}
-      {s.evidence.map((e) => (
-        <div className="rt-item" key={e.id}>
-          <div className="rt-row">
-            <strong>
-              {s.sources.find((x) => x.id === e.sourceId)?.edition}
-            </strong>
-            第 {e.line} 行 {e.page && " · PDF " + e.page}{" "}
-            <span className="rt-spacer" />
-            {e.status === "matched" ? (
-              <>
-                <button className="btn" onClick={() => locate(e)}>
-                  回查
-                </button>
-                <button
-                  className="btn"
-                  onClick={() => {
-                    if (confirm("撤销后，关联的主张和审查会失效。"))
-                      void save("revoke", { id: e.id });
-                  }}
-                >
-                  撤销
-                </button>
-              </>
-            ) : (
-              "不可用"
-            )}
-          </div>
-          <blockquote>{e.quote}</blockquote>
-        </div>
-      ))}
-      <h3>{id ? "修订主张" : "新建主张"}</h3>
-      <textarea
-        placeholder="写下可被反驳的判断"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
-      <Choose s={s} refs={refs} change={choose} />
-      {pair.length === 2 && pair[0] && pair[1] ? (
-        <Collation
-          a={pair[0]}
-          b={pair[1]}
-          append={(line) => setText((prev) => prev + line)}
-        />
-      ) : (
-        <small>同时勾选两条引文，可逐字对读并摘取异文。</small>
-      )}
-      <div className="rt-row">
-        <button
-          className="btn btn-primary"
-          disabled={!text.trim() || !refs.length}
-          onClick={async () => {
-            if (await save(id ? "revise" : "claim", { id, text, refs })) {
-              edit("");
-              setText("");
-              choose([]);
-            }
-          }}
-        >
-          保存主张
-        </button>
-        {id && (
-          <button
-            className="btn"
-            onClick={() => {
-              edit("");
-              setText("");
-              choose([]);
-            }}
-          >
-            取消修订
-          </button>
-        )}
-      </div>
-      {s.claims.map((c, i) => (
-        <form
-          key={c.id + c.text}
-          className="rt-item rt-stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save("respond", {
-              id: c.id,
-              ...Object.fromEntries(new FormData(e.currentTarget)),
-            });
-          }}
-        >
-          <div className="rt-row">
-            <b>主张 {i + 1}</b>
-            {c.author} ·{" "}
-            {c.status === "stale" ? "证据失效" : c.reply ? "已回应" : "待回应"}
-            <span className="rt-spacer" />
             <button
-              className="btn"
               type="button"
-              onClick={(e) => {
-                edit(c.id);
-                setText(c.text);
-                choose(
-                  c.evidenceIds.filter((x) =>
-                    s.evidence.some(
-                      (v) => v.id === x && v.status === "matched",
-                    ),
-                  ),
-                );
-                e.currentTarget
-                  .closest("fieldset")
-                  ?.querySelector("textarea")
-                  ?.focus();
-              }}
+              className="btn btn-ghost"
+              disabled={busy}
+              onClick={() => void open(null)}
+              aria-label="关闭面板"
             >
-              修订
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
-          <p>{c.text}</p>
-          <label>
-            异议或限制
-            <textarea
-              required
-              name="objection"
-              defaultValue={c.objection ?? ""}
-            />
-          </label>
-          <label>
-            回应（留空保留争议）
-            <textarea name="reply" defaultValue={c.reply} />
-          </label>
-          <button className="btn">记录异议与回应</button>
-        </form>
-      ))}
-    </div>
-  );
-}
-function Discussion(desk: Desk) {
-  const { s, save } = desk;
-  return (
-    <div className="rt-stack">
-      <h3>{s.project.question}</h3>
-      <ResearchQueue {...desk} />
-      <div className="rt-row">
-        <button
-          className="btn btn-primary"
-          disabled={s.run.phase !== "Running"}
-          onClick={() => void save("round")}
-        >
-          运行本地对读
-        </button>
-        <small>按证据簿顺序比较前两条有效引文，不调用模型。</small>
-      </div>
-      <form
-        className="rt-stack"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const f = e.currentTarget;
-          if (await save("comment", Object.fromEntries(new FormData(f))))
-            f.reset();
-        }}
-      >
-        <textarea required name="text" placeholder="添加手记或提出不同解释" />
-        <button className="btn">记录手记</button>
-      </form>
-      {[...s.work!.discussion].reverse().map((m, i) => (
-        <section className="rt-item" key={i}>
-          <b>{m.role}</b> · {m.via} · {new Date(m.time * 1000).toLocaleString()}
-          <p>{m.text}</p>
-          {m.refs?.length && m.text.includes("[[") ? (
-            <details>
-              <summary>提取主张</summary>
-              <form
-                className="rt-stack"
-                onSubmit={async (event) => {
-                  event.preventDefault();
-                  const form = event.currentTarget;
-                  const text = new FormData(form).get("text");
-                  if (
-                    await save("proposal", {
-                      index: s.work!.discussion.length - 1 - i,
-                      text,
-                    })
-                  )
-                    form.reset();
-                }}
-              >
-                <textarea
-                  name="text"
-                  required
-                  maxLength={8000}
-                  placeholder="粘贴一条主张，保留对应的双括号引文标记"
-                />
-                <button className="btn">写入证据与论证</button>
-              </form>
-            </details>
-          ) : null}
-        </section>
-      ))}
-    </div>
+        </header>
+
+        <div className="rt-modal-shell">
+          <aside className="rt-rail" aria-label="模块导航">
+            {RAIL_GROUPS.map((group) => (
+              <div className="rt-rail-group" key={group}>
+                <div className="rt-rail-group-label">{group}</div>
+                {TABS.filter((t) => t.group === group).map(
+                  ({ id, label, Icon }) => {
+                    const badge = counts[id];
+                    const isActive = activeTab === id;
+                    return (
+                      <button
+                        type="button"
+                        key={id}
+                        className={`rt-rail-btn ${isActive ? "is-active" : ""}`}
+                        aria-current={isActive ? "page" : undefined}
+                        disabled={busy}
+                        onClick={() => void open(id)}
+                      >
+                        <Icon size={14} aria-hidden="true" />
+                        <span className="rt-rail-label">{label}</span>
+                        {badge && (
+                          <span
+                            className={`rt-rail-pill ${
+                              badge.tone === "alert"
+                                ? "is-alert"
+                                : badge.tone === "accent"
+                                  ? "is-accent"
+                                  : ""
+                            }`}
+                          >
+                            {badge.text}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  },
+                )}
+              </div>
+            ))}
+          </aside>
+
+          <div className="rt-main">
+            {error && (
+              <div className="rt-error rt-error-inline" role="alert">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => report("")}
+                >
+                  关闭
+                </button>
+              </div>
+            )}
+            <fieldset disabled={busy} className="rt-panel" key={activeTab}>
+              {activeTab === "collection" && <CollectionPanel {...desk} />}
+              {activeTab === "fulltext" && <FullText {...desk} locate={loc} />}
+              {activeTab === "graph" && <ResearchGraph {...desk} locate={loc} />}
+              {activeTab === "arguments" && (
+                <ArgumentsPanel {...desk} locate={loc} />
+              )}
+              {activeTab === "formal" && <FormalArguments {...desk} />}
+              {activeTab === "figures" && <Figures {...desk} />}
+              {activeTab === "discussion" && <DiscussionPanel {...desk} />}
+              {activeTab === "manuscript" && <Manuscript {...desk} />}
+              {activeTab === "bibliography" && <Bibliography {...desk} />}
+              {activeTab === "notes" && <NoteBridge {...desk} />}
+              {activeTab === "models" && <ModelDesk {...desk} />}
+              {activeTab === "history" && (
+                <div className="rt-stack">
+                  <div className="rt-intro">
+                    <div>
+                      <h3 className="rt-section-title">修订历史</h3>
+                      <p className="rt-section-desc">
+                        恢复会新建修订并重置人工审查；当前预算、模型配置和账单记录会保留。
+                      </p>
+                    </div>
+                    <span className="badge mono">{s.events.length} 条记录</span>
+                  </div>
+                  {!s.events.length ? (
+                    <div className="rt-empty">
+                      <strong>暂无历史修订</strong>
+                      <p>项目创建及每次保存操作都会自动追加不可变事件记录。</p>
+                    </div>
+                  ) : (
+                    <div className="rt-list">
+                      {[...s.events].reverse().map((e) => (
+                        <div className="rt-row rt-item-card" key={e.revision}>
+                          <b className="mono rt-rev-tag">r{e.revision}</b>
+                          <span className="rt-flex">{e.label}</span>
+                          <span className="rt-muted mono">
+                            {new Date((e.time || 0) * 1000).toLocaleString()}
+                          </span>
+                          {e.revision !== s.run.revision ? (
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={async () => {
+                                const ok = await confirmAction({
+                                  title: `恢复到 r${e.revision}？`,
+                                  message:
+                                    "系统会以该版本的研究内容新建一条修订记录，并重置当前人工审查状态。预算、模型配置与已记录账单不会丢失。",
+                                  confirmLabel: "确认恢复",
+                                  tone: "primary",
+                                });
+                                if (ok) void save("restore", { revision: e.revision });
+                              }}
+                            >
+                              恢复内容
+                            </button>
+                          ) : (
+                            <span className="badge badge-matched">当前版本</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </fieldset>
+          </div>
+        </div>
+      </dialog>
+
+      <ConfirmDialog
+        open={confirmState !== null}
+        title={confirmState?.title ?? ""}
+        message={confirmState?.message ?? ""}
+        confirmLabel={confirmState?.confirmLabel ?? "确认"}
+        cancelLabel={confirmState?.cancelLabel}
+        tone={confirmState?.tone}
+        onConfirm={() => settleConfirm(true)}
+        onCancel={() => settleConfirm(false)}
+      />
+    </>
   );
 }

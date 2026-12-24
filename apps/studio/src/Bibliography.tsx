@@ -1,13 +1,15 @@
 import { useState } from "react";
+import { BookText } from "lucide-react";
 import { act, type BibliographyItem } from "./adapters/runtime";
 import type { Desk } from "./ResearchBar";
 
 function RecordView({ item }: { item: BibliographyItem }) {
   return (
-    <div>
-      <strong>
-        {item.title} {item.removed && "· 远端已删除"}
-      </strong>
+    <div className="rt-bib-record">
+      <div className="rt-row">
+        <strong>{item.title}</strong>
+        {item.removed && <span className="badge badge-stale">远端已删除</span>}
+      </div>
       <p>
         {[
           item.author,
@@ -20,7 +22,7 @@ function RecordView({ item }: { item: BibliographyItem }) {
           .filter(Boolean)
           .join(" · ")}
       </p>
-      <small>
+      <small className="mono">
         {[item.library, item.key, item.version && "v" + item.version, item.url]
           .filter(Boolean)
           .join(" · ")}
@@ -63,8 +65,11 @@ function Connectors({ s, save, report }: Pick<Desk, "s" | "save" | "report">) {
     }
   }
   return (
-    <details>
-      <summary>读取外部书目</summary>
+    <section className="rt-card rt-stack">
+      <div className="rt-card-head">
+        <h4>读取外部书目</h4>
+        <span className="badge">仅元数据</span>
+      </div>
       <form
         className="rt-stack"
         onChange={() => show(undefined)}
@@ -84,7 +89,13 @@ function Connectors({ s, save, report }: Pick<Desk, "s" | "save" | "report">) {
             <option value="crossref">Crossref DOI</option>
           </select>
           {mode === "crossref" ? (
-            <input name="doi" placeholder="DOI" required maxLength={300} />
+            <input
+              className="rt-flex"
+              name="doi"
+              placeholder="DOI"
+              required
+              maxLength={300}
+            />
           ) : (
             <>
               <select name="scope" aria-label="库类型">
@@ -92,6 +103,7 @@ function Connectors({ s, save, report }: Pick<Desk, "s" | "save" | "report">) {
                 <option value="groups">群组库</option>
               </select>
               <input
+                className="rt-flex"
                 name="number"
                 inputMode="numeric"
                 required
@@ -101,7 +113,7 @@ function Connectors({ s, save, report }: Pick<Desk, "s" | "save" | "report">) {
               />
             </>
           )}
-          <button className="btn" disabled={loading}>
+          <button className="btn btn-primary" disabled={loading}>
             {loading ? "读取中…" : "读取并预览"}
           </button>
         </div>
@@ -114,13 +126,20 @@ function Connectors({ s, save, report }: Pick<Desk, "s" | "save" | "report">) {
         </small>
       </form>
       {current && (
-        <div className="rt-stack">
-          <p>
-            {current.library} · {current.records.length} 条记录 ·{" "}
-            {current.deleted.length} 条远端删除
-          </p>
-          <details>
-            <summary>查看记录</summary>
+        <div className="rt-item-card rt-stack">
+          <div className="rt-row">
+            <strong>{current.library}</strong>
+            <span className="badge badge-matched mono">
+              {current.records.length} 条记录
+            </span>
+            {current.deleted.length > 0 && (
+              <span className="badge badge-stale mono">
+                {current.deleted.length} 条远端删除
+              </span>
+            )}
+          </div>
+          <details className="rt-disclosure" open>
+            <summary>查看预览记录</summary>
             {current.records.map((item) => (
               <RecordView key={item.id} item={item} />
             ))}
@@ -151,17 +170,17 @@ function Connectors({ s, save, report }: Pick<Desk, "s" | "save" | "report">) {
         </div>
       )}
       {work.bibHistory.length > 0 && (
-        <details>
-          <summary>最近导入记录</summary>
+        <details className="rt-disclosure">
+          <summary>最近导入记录（{work.bibHistory.length}）</summary>
           {work.bibHistory.map((entry) => (
-            <p key={entry.revision}>
+            <p className="mono" key={entry.revision}>
               r{entry.revision} · {entry.library} · {entry.records} 条{" "}
               {entry.version !== null && "· v" + entry.version}
             </p>
           ))}
         </details>
       )}
-    </details>
+    </section>
   );
 }
 
@@ -174,6 +193,7 @@ export function Bibliography({
   const [query, search] = useState("");
   const [source, select] = useState("");
   const linked = work.bibBindings[source];
+  const conflicts = Object.entries(work.bibConflicts);
   const records = work.bibliography.filter((item) =>
     [item.title, item.author, item.doi, item.library]
       .join(" ")
@@ -181,13 +201,31 @@ export function Bibliography({
       .includes(query.toLowerCase()),
   );
   return (
-    <details className="rt-item">
-      <summary>
-        书目管理 · {work.bibliography.length} 条{" "}
-        {Object.keys(work.bibConflicts).length > 0 && "· 有待处理冲突"}
-      </summary>
-      <div className="rt-stack">
-        <Connectors s={s} save={save} report={report} />
+    <div className="rt-stack">
+      <div className="rt-intro">
+        <div>
+          <h3 className="rt-section-title">书目管理</h3>
+          <p className="rt-section-desc">
+            导入 Zotero JSON / CSL-JSON 或读取外部元数据，并绑定到具体原文版本；更改绑定会重置相关审查。
+          </p>
+        </div>
+        <div className="rt-row">
+          <span className="badge mono">{work.bibliography.length} 条</span>
+          {conflicts.length > 0 && (
+            <span className="badge badge-stale mono">
+              {conflicts.length} 冲突
+            </span>
+          )}
+        </div>
+      </div>
+
+      <Connectors s={s} save={save} report={report} />
+
+      <section className="rt-card rt-stack">
+        <div className="rt-card-head">
+          <h4>本地 JSON 导入</h4>
+          <span className="badge">限 2000 条 / 4 MB</span>
+        </div>
         <form
           className="rt-stack"
           onSubmit={async (event) => {
@@ -213,11 +251,11 @@ export function Bibliography({
           }}
         >
           <p>
-            导入 Zotero JSON 或 CSL-JSON。每次最多 2000
-            条。书目只提供出版信息，摘录需另行导入原文。
+            导入 Zotero JSON 或 CSL-JSON。书目仅提供出版信息，摘录需另行导入原文。
           </p>
           <div className="rt-row">
             <input
+              className="rt-flex"
               name="library"
               required
               placeholder="书目库名称"
@@ -227,37 +265,60 @@ export function Bibliography({
             <button className="btn">导入书目</button>
           </div>
         </form>
-        {Object.entries(work.bibConflicts).map(([id, incoming]) => {
-          const old = work.bibliography.find((item) => item.id === id);
-          return (
-            <section key={id} className="rt-item">
-              <h3>书目冲突</h3>
-              <p>当前记录</p>
-              {old && <RecordView item={old} />}
-              <p>新导入记录</p>
-              <RecordView item={incoming} />
-              <div className="rt-row">
-                <button
-                  className="btn"
-                  onClick={() =>
-                    void save("bibResolve", { id, decision: "keep" })
-                  }
-                >
-                  保留当前
-                </button>
-                <button
-                  className="btn"
-                  onClick={() =>
-                    void save("bibResolve", { id, decision: "replace" })
-                  }
-                >
-                  使用新记录
-                </button>
+      </section>
+
+      {conflicts.map(([id, incoming]) => {
+        const old = work.bibliography.find((item) => item.id === id);
+        return (
+          <section key={id} className="rt-card rt-alert-card rt-stack">
+            <div className="rt-card-head">
+              <h4>书目冲突</h4>
+              <span className="badge badge-stale">待裁定</span>
+            </div>
+            <div className="rt-twoway">
+              <div className="rt-diff-box">
+                <small>当前记录</small>
+                {old ? <RecordView item={old} /> : <p>无</p>}
               </div>
-            </section>
-          );
-        })}
-        {work.bibliography.length > 0 && (
+              <div className="rt-diff-box">
+                <small>新导入记录</small>
+                <RecordView item={incoming} />
+              </div>
+            </div>
+            <div className="rt-row">
+              <button
+                className="btn"
+                onClick={() =>
+                  void save("bibResolve", { id, decision: "keep" })
+                }
+              >
+                保留当前
+              </button>
+              <button
+                className="btn btn-primary"
+                onClick={() =>
+                  void save("bibResolve", { id, decision: "replace" })
+                }
+              >
+                使用新记录
+              </button>
+            </div>
+          </section>
+        );
+      })}
+
+      <section className="rt-card rt-stack">
+        <div className="rt-card-head">
+          <h4>书目记录与原文绑定</h4>
+          <span className="badge mono">{records.length} 条</span>
+        </div>
+        {!work.bibliography.length ? (
+          <div className="rt-empty">
+            <BookText size={20} aria-hidden="true" />
+            <strong>尚未导入书目记录</strong>
+            <p>可通过上方 Zotero / Crossref 连接器预览，或上传本地 CSL-JSON 文件。</p>
+          </div>
+        ) : (
           <>
             <div className="rt-row">
               <select
@@ -274,43 +335,51 @@ export function Bibliography({
               </select>
               {linked && (
                 <button
-                  className="btn"
+                  className="btn btn-sm"
                   onClick={() => void save("bibBind", { source, id: "" })}
                 >
                   解除绑定
                 </button>
               )}
               <input
+                type="search"
+                className="rt-flex"
                 placeholder="检索标题、作者或 DOI"
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />
             </div>
             <small>
-              绑定后，脚注与书目采用所选出版信息，保留原文版本及行号。更改绑定会重置审查。
+              绑定后，脚注与书目采用所选出版信息，保留原文版本及行号。
             </small>
-            {records.map((item) => (
-              <div key={item.id} className="rt-item rt-row">
-                <div className="rt-flex">
-                  <RecordView item={item} />
+            <div className="rt-list">
+              {records.map((item) => (
+                <div key={item.id} className="rt-item-card rt-row">
+                  <div className="rt-flex">
+                    <RecordView item={item} />
+                  </div>
+                  <button
+                    className={`btn btn-sm ${
+                      linked === item.id ? "btn-primary" : ""
+                    }`}
+                    disabled={
+                      !source ||
+                      item.removed ||
+                      linked === item.id ||
+                      !!work.bibConflicts[item.id]
+                    }
+                    onClick={() =>
+                      void save("bibBind", { source, id: item.id })
+                    }
+                  >
+                    {linked === item.id ? "已绑定" : "绑定所选原文"}
+                  </button>
                 </div>
-                <button
-                  className="btn"
-                  disabled={
-                    !source ||
-                    item.removed ||
-                    linked === item.id ||
-                    !!work.bibConflicts[item.id]
-                  }
-                  onClick={() => void save("bibBind", { source, id: item.id })}
-                >
-                  {linked === item.id ? "已绑定" : "绑定所选原文"}
-                </button>
-              </div>
-            ))}
+              ))}
+            </div>
           </>
         )}
-      </div>
-    </details>
+      </section>
+    </div>
   );
 }

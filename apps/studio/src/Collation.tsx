@@ -57,30 +57,46 @@ export function Collation({
   const runs = useMemo(() => align(a.quote, b.quote), [a.quote, b.quote]);
   const changes = runs.filter((r) => !r.same);
   return (
-    <section className="rt-item rt-stack">
-      <strong>逐字对读 · {changes.length} 处差异</strong>
+    <section className="rt-item-card rt-stack">
+      <div className="rt-row">
+        <strong>逐字对读</strong>
+        <span
+          className={`badge mono ${
+            changes.length ? "badge-warning" : "badge-matched"
+          }`}
+        >
+          {changes.length} 处差异
+        </span>
+      </div>
       <small>
         按勾选顺序排列，保留标点与空格。增删方向仅表示两段文字的差别。
       </small>
-      {(["left", "right"] as const).map((side) => (
-        <div
-          key={side}
-          style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-        >
-          {side === "left" ? "甲　" : "乙　"}
-          {runs.map((r, i) =>
-            r.same ? (
-              r[side]
-            ) : side === "left" ? (
-              <del key={i}>{r.left}</del>
-            ) : (
-              <ins key={i}>{r.right}</ins>
-            ),
-          )}
-        </div>
-      ))}
+      <div className="rt-collation-grid">
+        {(["left", "right"] as const).map((side) => (
+          <div className="rt-collation-line" key={side}>
+            <span className="rt-collation-tag">
+              {side === "left" ? "甲" : "乙"}
+            </span>
+            <div className="rt-collation-text">
+              {runs.map((r, i) =>
+                r.same ? (
+                  r[side]
+                ) : side === "left" ? (
+                  <del className="rt-diff-del" key={i}>
+                    {r.left}
+                  </del>
+                ) : (
+                  <ins className="rt-diff-ins" key={i}>
+                    {r.right}
+                  </ins>
+                ),
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
       {changes.length > 0 && (
-        <details>
+        <details className="rt-disclosure">
           <summary>查看异文位置，选取一处写入主张</summary>
           <div className="rt-stack">
             {changes.slice(0, 100).map((r, i) => {
@@ -96,13 +112,9 @@ export function Collation({
                 "。";
               return (
                 <button
-                  className="btn"
+                  type="button"
+                  className="btn rt-wrap-btn"
                   key={i}
-                  style={{
-                    whiteSpace: "normal",
-                    textAlign: "left",
-                    overflowWrap: "anywhere",
-                  }}
                   onClick={() => append(message)}
                 >
                   {message}

@@ -14,6 +14,8 @@ import { LibrarySidebar } from "./components/LibrarySidebar";
 import { RunLedger } from "./components/RunLedger";
 import { SourceReader } from "./components/SourceReader";
 import { TopBar } from "./components/TopBar";
+import { BrandMark } from "./components/BrandMark";
+import { useStudioShortcuts } from "./hooks/useStudioShortcuts";
 import { ResearchBar } from "./ResearchBar";
 import type { Home } from "./adapters/runtime";
 
@@ -95,36 +97,12 @@ export function App({projectId=DEFAULT_PROJECT_ID,home,onHome}:{projectId?:strin
   }, [loadSnapshot]);
 
   // Global keyboard shortcuts (ignored while typing inside form controls).
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!event.altKey) return;
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-
-      if (event.key === "1") {
-        event.preventDefault();
-        setShowLibrary((prev) => !prev);
-      } else if (event.key === "2") {
-        event.preventDefault();
-        setShowClaims((prev) => !prev);
-      } else if (event.key === "3") {
-        event.preventDefault();
-        setEventsExpanded((prev) => !prev);
-      } else if (event.key.toLowerCase() === "c") {
-        event.preventDefault();
-        setCompareMode((prev) => !prev);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  useStudioShortcuts({
+    onToggleLibrary: useCallback(() => setShowLibrary((prev) => !prev), []),
+    onToggleClaims: useCallback(() => setShowClaims((prev) => !prev), []),
+    onToggleEvents: useCallback(() => setEventsExpanded((prev) => !prev), []),
+    onToggleCompare: useCallback(() => setCompareMode((prev) => !prev), []),
+  });
 
   const handleRunCommand = useCallback(
     async (kind: "Pause" | "Resume") => {
@@ -249,8 +227,8 @@ export function App({projectId=DEFAULT_PROJECT_ID,home,onHome}:{projectId?:strin
     return (
       <div className="fatal-state-shell" role="status" aria-live="polite">
         <div className="fatal-card">
-          <div className="brand-mark" style={{ margin: "0 auto 14px" }} aria-hidden="true">
-            S
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
+            <BrandMark size={36} />
           </div>
           <h1 className="fatal-title">正在载入研究工作台…</h1>
           <p className="fatal-desc">正在通过 StudioPort 读取项目快照，请稍候。</p>

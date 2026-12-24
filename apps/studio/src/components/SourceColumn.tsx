@@ -70,7 +70,7 @@ export function SourceColumn({
 
   return (
     <article
-      className={`source-column ${focused ? "focused" : ""}`}
+      className={`source-column ${focused ? "focused ag-viewfinder" : ""}`}
       data-testid={`source-column-${source.id}`}
       onClick={onFocus}
       aria-label={`${source.title} ${source.edition} ${source.locator}`}
@@ -102,7 +102,11 @@ export function SourceColumn({
           </span>
           <span className="meta-pair">
             <span>语言：</span>
-            <strong>{source.language === "zh" ? "中文" : source.language}</strong>
+            <strong>
+              {source.language === "zh"
+                ? "中文"
+                : source.language || "未标注"}
+            </strong>
           </span>
         </div>
       </header>
@@ -139,9 +143,10 @@ export function SourceColumn({
               <>
                 {slice.before}
                 <mark
+                  key={`${evidenceForSource.id}-${highlightToken}`}
                   ref={markRef}
-                  className={`evidence-highlight ${
-                    Array.from(slice.match).length <= 16 ? "keep-together" : ""
+                  className={`evidence-highlight ag-reticle-lock ${
+                    Array.from(slice.match).length <= 6 ? "keep-together" : ""
                   }`}
                   data-testid={`evidence-highlight-${evidenceForSource.id}`}
                   aria-label={`引文命中，${source.edition}：${slice.match}`}

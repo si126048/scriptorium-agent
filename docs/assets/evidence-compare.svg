@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-label="普通 AI 自由发挥 与 Scriptorium 证据链闭环对比">
+  <defs>
+    <linearGradient id="bgClean" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbfcfd"/>
+      <stop offset="100%" stop-color="#f2f4f7"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect width="1200" height="440" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <rect width="1200" height="440" fill="url(#bgClean)"/>
+
+    <g stroke="#e5e7eb" stroke-width="1">
+      <line x1="0" y1="60" x2="1200" y2="60"/>
+      <line x1="0" y1="392" x2="1200" y2="392"/>
+      <line x1="600" y1="60" x2="600" y2="392" stroke-dasharray="4 5"/>
+    </g>
+
+    <!-- Header bar -->
+    <g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11" letter-spacing="1.4" fill="#6b7280">
+      <circle cx="48" cy="30" r="3" fill="#2558d4"/>
+      <text x="60" y="34">COLLATION CONTRAST · EVIDENCE PIPELINE</text>
+      <text x="1156" y="34" text-anchor="end">TRACEABLE · REVISION-SAFE</text>
+    </g>
+
+    <!-- LEFT PANEL -->
+    <g transform="translate(44 82)">
+      <rect width="530" height="292" rx="12" fill="#f8f9fb" stroke="#e5e7eb"/>
+
+      <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif">
+        <text x="24" y="34" font-size="10.5" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" letter-spacing="1.2" fill="#b42318" font-weight="700">BASELINE / FREEFORM</text>
+        <text x="24" y="62" font-size="20" font-weight="700" fill="#0f1115">普通 AI 自由发挥</text>
+        <text x="506" y="60" text-anchor="end" font-size="11" fill="#b42318" font-family="ui-monospace,SFMono-Regular,Consolas,monospace">UNVERIFIED</text>
+      </g>
+
+      <line x1="24" y1="78" x2="506" y2="78" stroke="#e5e7eb"/>
+
+      <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif">
+        <rect x="24" y="94" width="482" height="39" rx="8" fill="#ffffff" stroke="#eceef2"/>
+        <circle cx="44" cy="113.5" r="9" fill="#fef3f2" stroke="#f3c4bf"/>
+        <text x="44" y="117.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b42318">✕</text>
+        <text x="64" y="118" font-size="13.5" fill="#1f2937" font-weight="600">凭记忆改写原句</text>
+        <text x="492" y="118" text-anchor="end" font-size="12" fill="#6b7280">难以逐字回查</text>
+
+        <rect x="24" y="143" width="482" height="39" rx="8" fill="#ffffff" stroke="#eceef2"/>
+        <circle cx="44" cy="162.5" r="9" fill="#fef3f2" stroke="#f3c4bf"/>
+        <text x="44" y="166.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b42318">✕</text>
+        <text x="64" y="167" font-size="13.5" fill="#1f2937" font-weight="600">页码与书目混为一谈</text>
+        <text x="492" y="167" text-anchor="end" font-size="12" fill="#6b7280">不区分文件页与印刷页</text>
+
+        <rect x="24" y="192" width="482" height="39" rx="8" fill="#ffffff" stroke="#eceef2"/>
+        <circle cx="44" cy="211.5" r="9" fill="#fef3f2" stroke="#f3c4bf"/>
+        <text x="44" y="215.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b42318">✕</text>
+        <text x="64" y="216" font-size="13.5" fill="#1f2937" font-weight="600">稿本修订后静默失效</text>
+        <text x="492" y="216" text-anchor="end" font-size="12" fill="#6b7280">旧引文继续挂在 v2 新文本</text>
+
+        <rect x="24" y="241" width="482" height="39" rx="8" fill="#ffffff" stroke="#eceef2"/>
+        <circle cx="44" cy="260.5" r="9" fill="#fef3f2" stroke="#f3c4bf"/>
+        <text x="44" y="264.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b42318">✕</text>
+        <text x="64" y="265" font-size="13.5" fill="#1f2937" font-weight="600">把“像原文”等同论证成立</text>
+        <text x="492" y="265" text-anchor="end" font-size="12" fill="#6b7280">隐藏反例与费用状态</text>
+      </g>
+    </g>
+
+    <!-- Center badge -->
+    <g transform="translate(600 228)">
+      <circle r="21" fill="#111318" stroke="#f6f7f9" stroke-width="4"/>
+      <text y="4" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" font-weight="700" fill="#ffffff" letter-spacing="0.8">VS</text>
+    </g>
+
+    <!-- RIGHT PANEL -->
+    <g transform="translate(626 82)">
+      <rect width="530" height="292" rx="12" fill="#ffffff" stroke="#c5d3f6" stroke-width="1.2"/>
+
+      <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif">
+        <text x="24" y="34" font-size="10.5" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" letter-spacing="1.2" fill="#2558d4" font-weight="700">SCRIPTORIUM / EVIDENCE-GROUNDED</text>
+        <text x="24" y="62" font-size="20" font-weight="700" fill="#0f1115">Scriptorium 证据链闭环</text>
+        <text x="506" y="60" text-anchor="end" font-size="11" fill="#146c43" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-weight="700">TRACEABLE</text>
+      </g>
+
+      <line x1="24" y1="78" x2="506" y2="78" stroke="#edf0f5"/>
+
+      <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif">
+        <rect x="24" y="94" width="482" height="39" rx="8" fill="#f8faff" stroke="#dde6fc"/>
+        <circle cx="44" cy="113.5" r="9" fill="#ecf7f1" stroke="#b7dfc9"/>
+        <text x="44" y="117.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#146c43">✓</text>
+        <text x="64" y="118" font-size="13.5" fill="#0f1115" font-weight="600">Unicode 码点精确定位</text>
+        <rect x="330" y="102.5" width="164" height="22" rx="5" fill="#e9f0fe" stroke="#c2d4fa"/>
+        <text x="412" y="117.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11" fill="#1e40af" font-weight="700">span [12, 16) · sha256</text>
+
+        <rect x="24" y="143" width="482" height="39" rx="8" fill="#f8faff" stroke="#dde6fc"/>
+        <circle cx="44" cy="162.5" r="9" fill="#ecf7f1" stroke="#b7dfc9"/>
+        <text x="44" y="166.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#146c43">✓</text>
+        <text x="64" y="167" font-size="13.5" fill="#0f1115" font-weight="600">文件页与印刷页严格分列</text>
+        <rect x="330" y="151.5" width="164" height="22" rx="5" fill="#f3f4f6" stroke="#e5e7eb"/>
+        <text x="412" y="166.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11" fill="#374151" font-weight="600">文件页 3 · 印刷页 未核定</text>
+
+        <rect x="24" y="192" width="482" height="39" rx="8" fill="#f8faff" stroke="#dde6fc"/>
+        <circle cx="44" cy="211.5" r="9" fill="#ecf7f1" stroke="#b7dfc9"/>
+        <text x="44" y="215.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#146c43">✓</text>
+        <text x="64" y="216" font-size="13.5" fill="#0f1115" font-weight="600">修订失效自动显式标红</text>
+        <rect x="330" y="200.5" width="164" height="22" rx="5" fill="#fef3f2" stroke="#f3c4bf"/>
+        <text x="412" y="215.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11" fill="#b42318" font-weight="700">v1 → v2 · 需复核</text>
+
+        <rect x="24" y="241" width="482" height="39" rx="8" fill="#111318"/>
+        <circle cx="44" cy="260.5" r="9" fill="#2558d4"/>
+        <text x="44" y="264.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">!</text>
+        <text x="64" y="265" font-size="13.5" fill="#ffffff" font-weight="600">明确区分验证与学术裁定</text>
+        <text x="492" y="265" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11.5" fill="#93b4fb" font-weight="700">字面吻合 ≠ 学术核准</text>
+      </g>
+    </g>
+
+    <g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" fill="#6b7280" letter-spacing="0.8">
+      <text x="44" y="420">SCRIPTORIUM v3.6 PLUGIN &amp; 4.0 STUDIO</text>
+      <text x="1156" y="420" text-anchor="end">QUOTE HASH · REVISION CONFLICT · COST UNKNOWN ≠ ¥0</text>
+    </g>
+
+    <rect x="0.75" y="0.75" width="1198.5" height="438.5" rx="17.5" fill="none" stroke="#e2e5ec" stroke-width="1.5"/>
+  </g>
+</svg>

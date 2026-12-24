@@ -17,6 +17,8 @@ import type {
   FixtureScenario,
 } from "../adapters/fixturePort";
 import { PHASE_META } from "../domain/runState";
+import { BrandMark } from "./BrandMark";
+import { ContrastToggle } from "./ContrastToggle";
 
 interface TopBarProps {
   snapshot: Snapshot;
@@ -107,9 +109,7 @@ export function TopBar({
     <>
       <header className="topbar">
         <div className="topbar-left">
-          <div className="brand-mark" aria-hidden="true">
-            S
-          </div>
+          <BrandMark size={26} />
           <span className="brand-text">Scriptorium 4.0</span>
           <span className="topbar-divider" aria-hidden="true" />
           <h1 className="project-title" title={snapshot.project.name}>
@@ -174,6 +174,8 @@ export function TopBar({
               {phaseMeta.label}
             </button>
           )}
+
+          <ContrastToggle />
 
           <button
             type="button"
@@ -337,10 +339,11 @@ export function TopBar({
 
       <div className="question-bar">
         <div className="question-content">
-          <span className="question-label">研究问题</span>
+          <span className="question-label">+ 研究问题</span>
           <p className="question-text">{snapshot.project.question}</p>
         </div>
         <div className="shortcut-hints" aria-hidden="true">
+          <span className="ag-micro-spec">UTF-32 · CP // LOCAL</span>
           <span>
             <kbd className="kbd">Alt+C</kbd> 对照切换
           </span>

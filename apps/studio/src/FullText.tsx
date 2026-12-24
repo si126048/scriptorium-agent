@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import type { Desk } from "./ResearchBar";
 import type { Evidence } from "./contracts/studio-contract";
 
@@ -66,8 +67,18 @@ export function FullText({
       record.last !== Number(last));
   return (
     <div className="rt-stack">
+      <div className="rt-intro">
+        <div>
+          <h3 className="rt-section-title">全文检索</h3>
+          <p className="rt-section-desc">
+            三字及以上经 SQLite FTS5 三元组索引粗筛后逐字精确匹配；支持行号与章节限定及一键摘录。
+          </p>
+        </div>
+        <span className="badge mono">{available.length} 份可检索</span>
+      </div>
+
       <form
-        className="rt-stack"
+        className="rt-card rt-stack"
         onSubmit={(event) => {
           event.preventDefault();
           void search(0);
@@ -123,8 +134,8 @@ export function FullText({
               ))}
             </select>
           )}
-          <label>
-            起始行{" "}
+          <label className="rt-inline-label">
+            <span>起始行</span>
             <input
               type="number"
               min="1"
@@ -133,8 +144,8 @@ export function FullText({
               onChange={(e) => setFirst(Number(e.target.value))}
             />
           </label>
-          <label>
-            终止行{" "}
+          <label className="rt-inline-label">
+            <span>终止行</span>
             <input
               type="number"
               min={first}
@@ -151,10 +162,18 @@ export function FullText({
           </button>
         </div>
       </form>
-      {record && (
-        <>
+
+      {!record ? (
+        <div className="rt-empty">
+          <Search size={20} aria-hidden="true" />
+          <strong>输入原文片段开始检索</strong>
+          <p>检索范围、命中位置与回查记录均会随项目修订保存。</p>
+        </div>
+      ) : (
+        <section className="rt-card rt-stack">
           <div className="rt-row">
             <select
+              className="rt-flex"
               aria-label="最近检索"
               value={record.id}
               onChange={(event) => {
@@ -175,24 +194,25 @@ export function FullText({
                 </option>
               ))}
             </select>
-            <small>
-              共 {record.total} 处{" "}
+            <span className="badge mono">
+              共 {record.total} 处
               {record.hits.length > 0 &&
-                "· 第 " +
+                " · " +
                   (record.offset + 1) +
                   "–" +
-                  (record.offset + record.hits.length) +
-                  " 处"}
-            </small>
+                  (record.offset + record.hits.length)}
+            </span>
             <button
-              className="btn"
+              type="button"
+              className="btn btn-sm"
               disabled={!record.offset || edited}
               onClick={() => void search(Math.max(0, record.offset - 30))}
             >
               上一页
             </button>
             <button
-              className="btn"
+              type="button"
+              className="btn btn-sm"
               disabled={
                 record.offset + record.hits.length >= record.total || edited
               }
@@ -201,70 +221,80 @@ export function FullText({
               下一页
             </button>
           </div>
-          {record.hits.map((hit, index) => {
-            const src = available.find((x) => x.id === hit.sourceId);
-            if (!src) return <small key={index}>该版本当前不可用</small>;
-            const chars = texts.get(src.id)!;
-            const quote = chars.slice(hit.start, hit.end).join("");
-            if (quote !== record.phrase)
-              return <small key={index}>原文已变化，请重新检索</small>;
-            const read = work.accesses.some(
-              (a) =>
-                a.search === record.id &&
-                a.index === index &&
-                a.action === "locate",
-            );
-            const saved = s.evidence.some(
-              (e) =>
-                e.status === "matched" &&
-                e.sourceId === src.id &&
-                e.start === hit.start &&
-                e.end === hit.end,
-            );
-            const data = { search: record.id, index };
-            return (
-              <article className="rt-item" key={record.id + "-" + index}>
-                <div className="rt-row">
-                  <strong>
-                    {src.title} · {src.edition}
-                  </strong>
-                  <small>
-                    第 {hit.line} 行 {hit.page && " · PDF " + hit.page + " 页"}{" "}
-                    {read && " · 已回查"}
-                  </small>
-                  <span className="rt-spacer" />
-                  <button
-                    className="btn"
-                    onClick={async () => {
-                      if (await save("locate", data))
-                        locate({
-                          ...hit,
-                          sourceRevision: src.revision,
-                          id: "search-" + record.id + "-" + index,
-                          quote,
-                          status: "matched",
-                        });
-                    }}
-                  >
-                    回查原文
-                  </button>
-                  <button
-                    className="btn"
-                    disabled={saved}
-                    onClick={() => void save("extract", data)}
-                  >
-                    {saved ? "已摘录" : "摘录为证据"}
-                  </button>
-                </div>
-                <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                  {chars.slice(Math.max(0, hit.start - 55), hit.start).join("")}
-                  <mark>{quote}</mark>
-                  {chars.slice(hit.end, hit.end + 55).join("")}
-                </p>
-              </article>
-            );
-          })}
-        </>
+          {!record.hits.length ? (
+            <div className="rt-empty-inline">当前范围内未找到完全匹配的原文。</div>
+          ) : (
+            <div className="rt-list">
+              {record.hits.map((hit, index) => {
+                const src = available.find((x) => x.id === hit.sourceId);
+                if (!src) return <small key={index}>该版本当前不可用</small>;
+                const chars = texts.get(src.id)!;
+                const quote = chars.slice(hit.start, hit.end).join("");
+                if (quote !== record.phrase)
+                  return <small key={index}>原文已变化，请重新检索</small>;
+                const read = work.accesses.some(
+                  (a) =>
+                    a.search === record.id &&
+                    a.index === index &&
+                    a.action === "locate",
+                );
+                const saved = s.evidence.some(
+                  (e) =>
+                    e.status === "matched" &&
+                    e.sourceId === src.id &&
+                    e.start === hit.start &&
+                    e.end === hit.end,
+                );
+                const data = { search: record.id, index };
+                return (
+                  <article className="rt-item-card" key={record.id + "-" + index}>
+                    <div className="rt-row">
+                      <strong>
+                        {src.title} · {src.edition}
+                      </strong>
+                      <span className="rt-muted mono">
+                        第 {hit.line} 行{hit.page ? " · PDF " + hit.page + " 页" : ""}
+                      </span>
+                      {read && <span className="badge badge-matched">已回查</span>}
+                      <span className="rt-spacer" />
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={async () => {
+                          if (await save("locate", data))
+                            locate({
+                              ...hit,
+                              sourceRevision: src.revision,
+                              id: "search-" + record.id + "-" + index,
+                              quote,
+                              status: "matched",
+                            });
+                        }}
+                      >
+                        回查原文
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={saved}
+                        onClick={() => void save("extract", data)}
+                      >
+                        {saved ? "已摘录" : "摘录为证据"}
+                      </button>
+                    </div>
+                    <p className="rt-search-snippet">
+                      {chars
+                        .slice(Math.max(0, hit.start - 55), hit.start)
+                        .join("")}
+                      <mark className="rt-hit-mark">{quote}</mark>
+                      {chars.slice(hit.end, hit.end + 55).join("")}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

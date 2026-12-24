@@ -1,141 +1,120 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="Scriptorium: Read closely. Argue carefully.">
   <defs>
-    <linearGradient id="paperBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f8f5ee"/>
-      <stop offset="58%" stop-color="#f3eee3"/>
-      <stop offset="100%" stop-color="#ece5d6"/>
+    <linearGradient id="galleryBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbfcfd"/>
+      <stop offset="60%" stop-color="#f6f7f9"/>
+      <stop offset="100%" stop-color="#eef0f4"/>
     </linearGradient>
-    <linearGradient id="slateCard" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#223840"/>
-      <stop offset="100%" stop-color="#192a31"/>
+    <linearGradient id="darkCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14171d"/>
+      <stop offset="100%" stop-color="#0b0d11"/>
     </linearGradient>
-    <linearGradient id="terracottaRule" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#b64b27"/>
-      <stop offset="70%" stop-color="#c88a2e"/>
-      <stop offset="100%" stop-color="#c88a2e" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="warmAura" cx="85%" cy="18%" r="48%">
-      <stop offset="0%" stop-color="#d8ccb6" stop-opacity="0.52"/>
-      <stop offset="100%" stop-color="#f3eee3" stop-opacity="0"/>
-    </radialGradient>
-    <clipPath id="frameClip">
-      <rect width="1280" height="400" rx="22"/>
+    <clipPath id="heroClip">
+      <rect width="1280" height="400" rx="20"/>
     </clipPath>
   </defs>
 
-  <g clip-path="url(#frameClip)">
-    <!-- Paper canvas & subtle ambient tone -->
-    <rect width="1280" height="400" fill="url(#paperBg)"/>
-    <rect width="1280" height="400" fill="url(#warmAura)"/>
+  <g clip-path="url(#heroClip)">
+    <rect width="1280" height="400" fill="url(#galleryBg)"/>
 
-    <!-- Architectural manuscript grid (Qingxuan x Moshi) -->
-    <g stroke="#dfd7c8" stroke-width="1">
-      <line x1="0" y1="336" x2="1280" y2="336"/>
-      <line x1="0" y1="56" x2="1280" y2="56" stroke-opacity="0.55"/>
+    <!-- Whisper-thin Swiss architectural grid -->
+    <g stroke="#e6e8ee" stroke-width="1">
+      <line x1="0" y1="56" x2="1280" y2="56"/>
+      <line x1="0" y1="340" x2="1280" y2="340"/>
+      <line x1="56" y1="0" x2="56" y2="400"/>
       <line x1="760" y1="0" x2="760" y2="400"/>
-      <line x1="56" y1="0" x2="56" y2="400" stroke-opacity="0.45"/>
-      <line x1="1224" y1="0" x2="1224" y2="400" stroke-opacity="0.45"/>
+      <line x1="1224" y1="0" x2="1224" y2="400"/>
     </g>
 
-    <!-- Subtle circular calibration motif -->
-    <circle cx="1165" cy="70" r="168" fill="none" stroke="#d5cbb8" stroke-width="1" stroke-dasharray="4 6"/>
-    <circle cx="1165" cy="70" r="118" fill="#e9e1d2" fill-opacity="0.45"/>
+    <!-- Subtle circular calibration ring -->
+    <circle cx="1175" cy="72" r="154" fill="none" stroke="#e2e5ec" stroke-width="1"/>
+    <circle cx="1175" cy="72" r="98" fill="#ebedf2" fill-opacity="0.45"/>
 
-    <!-- Top registration marks -->
-    <g stroke="#b64b27" stroke-width="1.2" opacity="0.55">
-      <line x1="48" y1="24" x2="64" y2="24"/>
-      <line x1="56" y1="16" x2="56" y2="32"/>
-    </g>
-    <g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11.5" fill="#516268" letter-spacing="1.6">
-      <text x="74" y="29">SCRIPTORIUM · v3.6 PLUGIN &amp; 4.0 PREVIEW</text>
-      <text x="1212" y="29" text-anchor="end" fill="#6b6358">QINGXUAN / MOSHI</text>
+    <!-- Top meta strip -->
+    <g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11" letter-spacing="1.6" fill="#6b7280">
+      <circle cx="62" cy="28" r="3" fill="#2558d4"/>
+      <text x="74" y="32">SCRIPTORIUM · v3.6 PLUGIN &amp; 4.0 PREVIEW</text>
+      <text x="1212" y="32" text-anchor="end">PRECISION RESEARCH WORKBENCH</text>
     </g>
 
-    <!-- Left column: emblem + editorial typography -->
-    <g transform="translate(56 78)">
-      <!-- Spread-folio emblem inheriting mark.svg -->
-      <rect width="56" height="56" rx="12" fill="#1f333b"/>
-      <path d="M11 16C17 14 23 16 27 20V38C22 35 17 34 12 36V22C16 21 20 22 24 24V21C20 18 15 17 11 19ZM30 23C34 19 39 19 45 21V42C39 40 33 42 29 45V39C33 36 37 35 42 37V25C38 23 34 25 30 28Z" fill="#f7f2e8"/>
-      <rect x="26.5" y="13" width="3" height="3" rx="1.5" fill="#b64b27"/>
+    <!-- Brand mark + lockup -->
+    <g transform="translate(56 80)">
+      <rect width="52" height="52" rx="12" fill="#111318"/>
+      <path d="M10.5 15L24.5 12.2V37.8L10.5 35V15Z" fill="#ffffff"/>
+      <path d="M27.5 15.8L41.5 13V38.6L27.5 35.8V15.8Z" fill="#cbd2dc"/>
+      <circle cx="26" cy="9.8" r="2.4" fill="#2558d4"/>
     </g>
 
-    <text x="128" y="106" font-family="Georgia,'Times New Roman',serif" font-size="31" font-weight="700" fill="#1f333b" letter-spacing="0.4">Scriptorium</text>
-    <text x="129" y="128" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" fill="#5e686b" letter-spacing="0.4">人文原典精读 · 证据链论证 · 可修订论文工作台</text>
+    <text x="124" y="105" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#0f1115" letter-spacing="-0.4">Scriptorium</text>
+    <text x="125" y="125" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#6b7280">原典精读 · 证据核验 · 可修订学术工作台</text>
 
-    <!-- Hero Display Headline -->
-    <g font-family="Georgia,'Times New Roman',serif" font-size="50" font-weight="700" letter-spacing="-0.8">
-      <text x="56" y="206" fill="#1f333b">Read closely.</text>
-      <text x="56" y="258" fill="#b64b27">Argue carefully.</text>
+    <!-- Display headline -->
+    <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif" font-size="52" font-weight="700" letter-spacing="-1.6">
+      <text x="56" y="206" fill="#0f1115">Read closely.</text>
+      <text x="56" y="260" fill="#2558d4">Argue carefully.</text>
     </g>
 
-    <!-- Terracotta accent rule -->
-    <rect x="56" y="274" width="236" height="2.5" rx="1.2" fill="url(#terracottaRule)"/>
+    <!-- Crisp accent bar -->
+    <rect x="56" y="278" width="52" height="3" rx="1.5" fill="#2558d4"/>
+    <rect x="114" y="278" width="160" height="3" rx="1.5" fill="#0f1115" fill-opacity="0.14"/>
 
-    <!-- Bilingual Subtitle -->
-    <text x="56" y="302" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="16" fill="#2e3b3f">把阅读、论证与可修订论文写作，带进你的 Agent 与本地研究工作台。</text>
-    <text x="56" y="324" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif" font-size="13" fill="#656d6f">Evidence-grounded research tools for coding agents, with an offline Rust runtime &amp; Studio preview.</text>
+    <!-- Subtitle -->
+    <text x="56" y="308" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="15.5" fill="#374151">把精读、论证与可修订论文写作，带进你的 Agent 与现代研究工作台。</text>
+    <text x="56" y="328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif" font-size="12.5" fill="#717986">Evidence-grounded research tools for coding agents, offline Rust runtime &amp; Studio UI.</text>
 
-    <!-- Bottom Colophon Strip -->
-    <g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11.5" fill="#4f5b5e" letter-spacing="1.2">
-      <circle cx="62" cy="368" r="3.5" fill="#b64b27"/>
-      <text x="74" y="372">UNICODE CODE-POINT CITATIONS</text>
-      <text x="310" y="372" fill="#b6b0a3">·</text>
-      <text x="326" y="372">RUST WAL RUNTIME</text>
-      <text x="470" y="372" fill="#b6b0a3">·</text>
-      <text x="486" y="372">STUDIO PREVIEW</text>
-      <text x="614" y="372" fill="#b6b0a3">·</text>
-      <text x="630" y="372">MCP + ACP</text>
+    <!-- Bottom colophon -->
+    <g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11" fill="#6b7280" letter-spacing="1.2">
+      <text x="56" y="374">UNICODE CITATIONS</text>
+      <text x="206" y="374" fill="#cbd2dc">/</text>
+      <text x="224" y="374">RUST WAL RUNTIME</text>
+      <text x="366" y="374" fill="#cbd2dc">/</text>
+      <text x="384" y="374">STUDIO PREVIEW</text>
+      <text x="512" y="374" fill="#cbd2dc">/</text>
+      <text x="530" y="374">MCP + ACP</text>
     </g>
 
-    <!-- Right column: 4-stage evidence pipeline -->
-    <!-- Vertical spine connectors -->
-    <g stroke="#b64b27" stroke-width="1.8" stroke-linecap="round">
-      <line x1="836" y1="126" x2="836" y2="140"/>
-      <line x1="836" y1="196" x2="836" y2="210"/>
-      <line x1="836" y1="266" x2="836" y2="280"/>
+    <!-- Right column: 4-step minimal workflow cards -->
+    <g stroke="#d1d5db" stroke-width="1.5">
+      <line x1="836" y1="128" x2="836" y2="142"/>
+      <line x1="836" y1="198" x2="836" y2="212"/>
+      <line x1="836" y1="268" x2="836" y2="282"/>
     </g>
 
     <!-- Card 01 -->
-    <g transform="translate(804 70)">
-      <rect width="420" height="56" rx="10" fill="#fffdf8" stroke="#d9d0c0"/>
-      <rect width="4" height="56" rx="2" fill="#c88a2e"/>
-      <text x="20" y="23" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11" font-weight="700" fill="#b64b27" letter-spacing="1.1">01 / READ</text>
-      <text x="20" y="43" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif" font-size="15.5" font-weight="600" fill="#1f333b">Primary texts &amp; Unicode code-point spans</text>
-      <text x="402" y="23" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" fill="#7c7569">source_read</text>
+    <g transform="translate(804 72)">
+      <rect width="420" height="56" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+      <text x="20" y="23" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" font-weight="700" fill="#2558d4" letter-spacing="1.1">01 / READ</text>
+      <text x="20" y="42" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif" font-size="15" font-weight="600" fill="#0f1115">Primary texts &amp; Unicode code-point spans</text>
+      <text x="402" y="23" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" fill="#9ca3af">source_read</text>
     </g>
 
     <!-- Card 02 -->
-    <g transform="translate(804 140)">
-      <rect width="420" height="56" rx="10" fill="#fffdf8" stroke="#d9d0c0"/>
-      <rect width="4" height="56" rx="2" fill="#b64b27"/>
-      <text x="20" y="23" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11" font-weight="700" fill="#b64b27" letter-spacing="1.1">02 / VERIFY</text>
-      <text x="20" y="43" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif" font-size="15.5" font-weight="600" fill="#1f333b">Quote hashes &amp; stale-revision checks</text>
-      <text x="402" y="23" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" fill="#7c7569">quote_verify</text>
+    <g transform="translate(804 142)">
+      <rect width="420" height="56" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+      <text x="20" y="23" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" font-weight="700" fill="#2558d4" letter-spacing="1.1">02 / VERIFY</text>
+      <text x="20" y="42" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif" font-size="15" font-weight="600" fill="#0f1115">Quote hashes &amp; stale-revision detection</text>
+      <text x="402" y="23" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" fill="#9ca3af">quote_verify</text>
     </g>
 
     <!-- Card 03 -->
-    <g transform="translate(804 210)">
-      <rect width="420" height="56" rx="10" fill="#fffdf8" stroke="#d9d0c0"/>
-      <rect width="4" height="56" rx="2" fill="#1f333b"/>
-      <text x="20" y="23" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11" font-weight="700" fill="#1f333b" letter-spacing="1.1">03 / ARGUE</text>
-      <text x="20" y="43" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif" font-size="15.5" font-weight="600" fill="#1f333b">Context · Immanent Critique · Parallax</text>
-      <text x="402" y="23" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" fill="#7c7569">research_prepare</text>
+    <g transform="translate(804 212)">
+      <rect width="420" height="56" rx="10" fill="#ffffff" stroke="#e5e7eb"/>
+      <text x="20" y="23" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" font-weight="700" fill="#4b5563" letter-spacing="1.1">03 / ARGUE</text>
+      <text x="20" y="42" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif" font-size="15" font-weight="600" fill="#0f1115">Context · Immanent Critique · Parallax</text>
+      <text x="402" y="23" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" fill="#9ca3af">research_prepare</text>
     </g>
 
-    <!-- Card 04 (Highlight) -->
-    <g transform="translate(804 280)">
-      <rect width="420" height="62" rx="10" fill="url(#slateCard)"/>
-      <rect width="4" height="62" rx="2" fill="#b64b27"/>
-      <text x="20" y="24" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="11" font-weight="700" fill="#f0b678" letter-spacing="1.1">04 / WRITE &amp; STUDIO</text>
-      <text x="20" y="46" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif" font-size="15.5" font-weight="600" fill="#faf5ec">Revisable manuscripts &amp; collation workbench</text>
-      <rect x="352" y="13" width="52" height="18" rx="9" fill="#b64b27"/>
-      <text x="378" y="25.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="9.5" font-weight="700" fill="#fffaf1">4.0 UI</text>
+    <!-- Card 04 (Highlight Carbon Card) -->
+    <g transform="translate(804 282)">
+      <rect width="420" height="58" rx="10" fill="url(#darkCard)"/>
+      <text x="20" y="23" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" font-weight="700" fill="#93b4fb" letter-spacing="1.1">04 / WRITE &amp; STUDIO</text>
+      <text x="20" y="44" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif" font-size="15" font-weight="600" fill="#ffffff">Revisable manuscripts &amp; collation workbench</text>
+      <rect x="352" y="12" width="52" height="18" rx="9" fill="#2558d4"/>
+      <text x="378" y="24.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="9.5" font-weight="700" fill="#ffffff">4.0 UI</text>
     </g>
 
-    <!-- Bottom-right status caption -->
-    <text x="1224" y="372" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" fill="#6b6358">LITERAL MATCH ≠ SCHOLARLY APPROVAL</text>
+    <text x="1224" y="374" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" fill="#6b7280">LITERAL MATCH ≠ SCHOLARLY APPROVAL</text>
 
-    <!-- Outer crisp hairline border -->
-    <rect x="0.75" y="0.75" width="1278.5" height="398.5" rx="21.5" fill="none" stroke="#d5cbb8" stroke-width="1.5"/>
+    <rect x="0.75" y="0.75" width="1278.5" height="398.5" rx="19.5" fill="none" stroke="#e2e5ec" stroke-width="1.5"/>
   </g>
 </svg>

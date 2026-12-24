@@ -1,63 +1,157 @@
-/* 青宣 · 墨石 — Scriptorium 4.0 Studio Archival Design Tokens */
+/* Scriptorium 4.0 Studio — Optical Gallery × Architectural Hairline Tokens */
 :root {
-  /* Fonts — 100% local system font stacks, zero external CDN requests */
-  --font-reading: "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC",
-    "STSong", "FangSong", "SimSun", Georgia, "Times New Roman", serif;
-  --font-ui: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI",
+  color-scheme: light;
+  /* Local system font stacks — zero external CDN requests */
+  --font-reading: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC",
+    "STSong", Georgia, "Times New Roman", serif;
+  --font-ui: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI",
     "Microsoft YaHei", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
-  --font-mono: "Cascadia Mono", "Consolas", "Liberation Mono", "Courier New",
-    monospace;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", "Consolas",
+    "Liberation Mono", monospace;
 
-  /* Archival paper & slate palette */
-  --color-shell: #f2ede3;
-  --color-shell-deep: #e8e1d4;
-  --color-surface: #fbf9f4;
-  --color-surface-elevated: #fffdf9;
-  --color-surface-muted: #f5f1e8;
+  /* Gallery Light — high-key optical studio neutrals */
+  --color-shell: #f2f3f5;
+  --color-shell-deep: #e6e8ec;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-surface-muted: #f7f8fa;
 
-  --color-border: #dad2c2;
-  --color-border-strong: #c2b8a3;
-  --color-border-subtle: #e6dfd2;
+  /* Architectural 1px hairline borders */
+  --color-border: #d6dae2;
+  --color-border-strong: #b6bdc9;
+  --color-border-subtle: #e9ecf1;
 
-  --color-ink: #1e1b17;
-  --color-ink-secondary: #534c42;
-  --color-ink-muted: #70675a;
+  /* Ink & typography */
+  --color-ink: #0a0b0e;
+  --color-ink-secondary: #434a56;
+  --color-ink-muted: #666e7c;
 
-  /* Semantic accents tuned for high readability & low glare */
-  --color-accent: #1f4860;
-  --color-accent-hover: #17374a;
-  --color-accent-soft: #e6eef3;
-  --color-accent-border: #a5bfd0;
+  /* Primary interactive accent (Carbon primary + Swiss cobalt precision) */
+  --color-carbon: #0d0f14;
+  --color-carbon-hover: #222630;
+  --color-accent: #2558d4;
+  --color-accent-hover: #1d46b0;
+  --color-accent-soft: #edf2fe;
+  --color-accent-border: #b8ccf9;
 
-  --color-cinnabar: #9e3223;
-  --color-cinnabar-soft: #f9ebe8;
-  --color-cinnabar-border: #dfb3ac;
+  /* Restrained semantic states */
+  --color-cinnabar: #b42318;
+  --color-cinnabar-soft: #fef2f1;
+  --color-cinnabar-border: #f0beb9;
 
-  --color-amber: #82510d;
-  --color-amber-soft: #faf0da;
-  --color-amber-border: #dfc284;
+  --color-amber: #8a5a00;
+  --color-amber-soft: #fef6e4;
+  --color-amber-border: #e6cb8a;
 
-  --color-sage: #245c44;
-  --color-sage-soft: #e7f2ec;
-  --color-sage-border: #a7cbb8;
+  --color-sage: #146c43;
+  --color-sage-soft: #ebf6f0;
+  --color-sage-border: #aed8c1;
 
-  /* Highlight token for exact literal evidence spans */
-  --color-highlight-bg: #f6e4ad;
-  --color-highlight-border: #9a6700;
-  --color-highlight-tag-bg: #1e1b17;
-  --color-highlight-tag-ink: #fbf9f4;
+  /* Exact literal evidence highlight */
+  --color-highlight-bg: #e7effe;
+  --color-highlight-border: #2558d4;
+  --color-highlight-tag-bg: #0a0b0e;
+  --color-highlight-tag-ink: #ffffff;
 
-  /* Spacing & sizing */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  /* Avant-garde optical accents (used strictly as <2% hairline/focal markers) */
+  --spectrum-hairline: linear-gradient(
+    90deg,
+    #00b4d8 0%,
+    #2558d4 28%,
+    #0a0b0e 50%,
+    #e11d48 76%,
+    #f59e0b 100%
+  );
+  --ag-vf-color: #0a0b0e;
+  --ag-hatch-color: rgba(10, 11, 14, 0.042);
+  --ag-code-bg: #f1f3f7;
+  --ag-backdrop: rgba(10, 11, 14, 0.36);
+  --ag-curtain: #0b0d11;
+  --ag-on-carbon: #ffffff;
+  --ag-pilot-bg: #0d0f14;
+  --ag-pilot-ink: #ffffff;
+  --ag-pilot-sub: #c6cdd8;
+  --ag-pilot-accent: #7da5ff;
 
-  --shadow-paper: 0 1px 2px rgba(30, 27, 23, 0.04),
-    0 6px 20px rgba(30, 27, 23, 0.04);
-  --shadow-popover: 0 10px 30px rgba(30, 27, 23, 0.14),
-    0 2px 6px rgba(30, 27, 23, 0.06);
+  /* Precision micro-radii */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
 
-  --topbar-height: 52px;
+  /* Crisp flat elevation */
+  --shadow-paper: 0 1px 0 rgba(10, 11, 14, 0.04);
+  --shadow-popover: 0 14px 36px rgba(10, 11, 14, 0.14),
+    0 1px 2px rgba(10, 11, 14, 0.06);
+
+  /* Damped mechanical motion */
+  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --topbar-height: 54px;
   --questionbar-height: 36px;
-  --ledger-bar-height: 44px;
+  --ledger-bar-height: 42px;
+}
+
+/* Obsidian Ink — High-Contrast Avant-Garde Dark Mode */
+[data-theme="obsidian"] {
+  color-scheme: dark;
+  --color-shell: #0b0d11;
+  --color-shell-deep: #181c26;
+  --color-surface: #12151c;
+  --color-surface-elevated: #161a23;
+  --color-surface-muted: #0f1218;
+
+  --color-border: #272d3a;
+  --color-border-strong: #3b4354;
+  --color-border-subtle: #1e232e;
+
+  --color-ink: #f1f3f7;
+  --color-ink-secondary: #b4bcc9;
+  --color-ink-muted: #848e9f;
+
+  --color-carbon: #f1f3f7;
+  --color-carbon-hover: #d8dee8;
+  --color-accent: #6694ff;
+  --color-accent-hover: #86acff;
+  --color-accent-soft: rgba(102, 148, 255, 0.14);
+  --color-accent-border: rgba(102, 148, 255, 0.42);
+
+  --color-cinnabar: #ff7a6e;
+  --color-cinnabar-soft: rgba(235, 77, 65, 0.14);
+  --color-cinnabar-border: rgba(255, 122, 110, 0.42);
+
+  --color-amber: #f5b841;
+  --color-amber-soft: rgba(245, 184, 65, 0.13);
+  --color-amber-border: rgba(245, 184, 65, 0.4);
+
+  --color-sage: #52c98d;
+  --color-sage-soft: rgba(82, 201, 141, 0.13);
+  --color-sage-border: rgba(82, 201, 141, 0.4);
+
+  --color-highlight-bg: rgba(102, 148, 255, 0.22);
+  --color-highlight-border: #6694ff;
+  --color-highlight-tag-bg: #f1f3f7;
+  --color-highlight-tag-ink: #0a0b0e;
+
+  --spectrum-hairline: linear-gradient(
+    90deg,
+    #22d3ee 0%,
+    #6694ff 28%,
+    #f1f3f7 50%,
+    #fb7185 76%,
+    #fbbf24 100%
+  );
+  --ag-vf-color: #f1f3f7;
+  --ag-hatch-color: rgba(241, 243, 247, 0.045);
+  --ag-code-bg: #0d1016;
+  --ag-backdrop: rgba(0, 0, 0, 0.62);
+  --ag-curtain: #f2f3f5;
+  --ag-on-carbon: #0b0d11;
+  --ag-pilot-bg: #171c26;
+  --ag-pilot-ink: #f1f3f7;
+  --ag-pilot-sub: #b4bcc9;
+  --ag-pilot-accent: #7da5ff;
+
+  --shadow-paper: 0 1px 0 rgba(0, 0, 0, 0.28);
+  --shadow-popover: 0 18px 44px rgba(0, 0, 0, 0.56),
+    0 0 0 1px rgba(241, 243, 247, 0.06);
 }

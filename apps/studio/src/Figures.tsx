@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ChartNoAxesCombined } from "lucide-react";
 import { act, type Work } from "./adapters/runtime";
 import type { Desk } from "./ResearchBar";
 
@@ -45,54 +46,69 @@ function Plot({ figure, s, report, save }: Desk & { figure: Figure }) {
     }
   }
   return (
-    <details className="rt-item">
+    <details className="rt-card rt-disclosure" open>
       <summary>
-        {figure.caption} ·{" "}
-        {figure.status === "stale"
-          ? "来源失效"
-          : figure.review
-            ? "已审"
-            : "草稿"}
+        <span>{figure.caption}</span>{" "}
+        <span
+          className={`badge ${
+            figure.status === "stale"
+              ? "badge-stale"
+              : figure.review
+                ? "badge-matched"
+                : "badge-pending"
+          }`}
+        >
+          {figure.status === "stale"
+            ? "来源失效"
+            : figure.review
+              ? "已审"
+              : "草稿"}
+        </span>
       </summary>
       <div className="rt-stack">
         <p>
           “{figure.term}” ·{" "}
-          {figure.metric === "matches" ? "出现次数" : "每万字符频次"} · r
-          {figure.revision}
+          {figure.metric === "matches" ? "出现次数" : "每万字符频次"} ·{" "}
+          <span className="mono">r{figure.revision}</span>
         </p>
-        <table>
-          <thead>
-            <tr>
-              <th>版本</th>
-              <th>字符</th>
-              <th>次数</th>
-              <th>每万字符</th>
-            </tr>
-          </thead>
-          <tbody>
-            {figure.rows.map((row, i) => (
-              <tr key={row.source}>
-                <td>
-                  {i + 1} {row.edition}
-                </td>
-                <td>{row.characters}</td>
-                <td>{row.matches}</td>
-                <td>{row.per10000}</td>
+        <div className="rt-table-wrap">
+          <table className="rt-table">
+            <thead>
+              <tr>
+                <th>版本</th>
+                <th>字符</th>
+                <th>次数</th>
+                <th>每万字符</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        <p>{figure.alt}</p>
+            </thead>
+            <tbody>
+              {figure.rows.map((row, i) => (
+                <tr key={row.source}>
+                  <td>
+                    {i + 1}. {row.edition}
+                  </td>
+                  <td className="mono">{row.characters}</td>
+                  <td className="mono">{row.matches}</td>
+                  <td className="mono">{row.per10000}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <small>{figure.alt}</small>
         {figure.review && (
-          <p>
-            {figure.review.name} · {figure.review.note}
-          </p>
+          <div className="rt-item-card">
+            <small>
+              已审查 · {figure.review.name} · {figure.review.note}
+            </small>
+          </div>
         )}
         {figure.status !== "stale" && (
           <>
             <div className="rt-row">
               <button
-                className="btn"
+                type="button"
+                className="btn btn-primary btn-sm"
                 disabled={loading}
                 onClick={() => void render("plotPng")}
               >
@@ -100,8 +116,9 @@ function Plot({ figure, s, report, save }: Desk & { figure: Figure }) {
               </button>
               {["Svg", "Pdf", "Zip"].map((ext) => (
                 <button
+                  type="button"
                   key={ext}
-                  className="btn"
+                  className="btn btn-sm"
                   disabled={loading}
                   onClick={() => void render("plot" + ext)}
                 >
@@ -110,20 +127,24 @@ function Plot({ figure, s, report, save }: Desk & { figure: Figure }) {
               ))}
             </div>
             {preview && (
-              <>
-                <img
-                  style={{ width: "100%" }}
-                  src={preview.url}
-                  alt={figure.alt}
-                />
-                <a
-                  href={preview.url}
-                  download={"Scriptorium-" + figure.id + ".png"}
-                >
-                  保存 PNG
-                </a>
+              <div className="rt-stack">
+                <div className="rt-figure-frame">
+                  <img src={preview.url} alt={figure.alt} />
+                </div>
+                <div className="rt-row">
+                  <a
+                    className="btn btn-sm"
+                    href={preview.url}
+                    download={"Scriptorium-" + figure.id + ".png"}
+                  >
+                    保存 PNG
+                  </a>
+                  <span className="rt-muted mono">
+                    SHA-256: {preview.hash.slice(0, 12)}…
+                  </span>
+                </div>
                 <form
-                  className="rt-stack"
+                  className="rt-item-card rt-stack"
                   onSubmit={(event) => {
                     event.preventDefault();
                     void save("plotReview", {
@@ -139,11 +160,9 @@ function Plot({ figure, s, report, save }: Desk & { figure: Figure }) {
                     name="note"
                     placeholder="记录图题、数据、排版和字体的审查意见"
                   />
-                  <button className="btn" disabled={loading}>
-                    确认审查
-                  </button>
+                  <button className="btn">确认审查</button>
                 </form>
-              </>
+              </div>
             )}
           </>
         )}
@@ -151,6 +170,7 @@ function Plot({ figure, s, report, save }: Desk & { figure: Figure }) {
     </details>
   );
 }
+
 export function Figures(desk: Desk) {
   const { s, save } = desk;
   const [selected, select] = useState<string[]>([]);
@@ -159,8 +179,19 @@ export function Figures(desk: Desk) {
   );
   return (
     <div className="rt-stack">
+      <div className="rt-intro">
+        <div>
+          <h3 className="rt-section-title">科研图形</h3>
+          <p className="rt-section-desc">
+            统计跨版本术语出现次数与每万字符频次，导出 Matplotlib
+            矢量图及可复现数据包。
+          </p>
+        </div>
+        <span className="badge mono">{s.work!.figures.length} 幅图形</span>
+      </div>
+
       <form
-        className="rt-stack"
+        className="rt-card rt-stack"
         onSubmit={(event) => {
           event.preventDefault();
           void save("plot", {
@@ -171,6 +202,7 @@ export function Figures(desk: Desk) {
       >
         <div className="rt-row">
           <input
+            className="rt-flex"
             required
             name="term"
             placeholder="术语或连续原文"
@@ -199,7 +231,9 @@ export function Figures(desk: Desk) {
                   )
                 }
               />
-              {src.title} · {src.edition}
+              <span>
+                {src.title} · {src.edition}
+              </span>
             </label>
           ))}
         </div>
@@ -214,12 +248,21 @@ export function Figures(desk: Desk) {
           计算并保存图形
         </button>
       </form>
-      {s.work!.figures.length > 0 && (
-        <small>私有复现包含所选版本的完整正文。</small>
+
+      {!s.work!.figures.length ? (
+        <div className="rt-empty">
+          <ChartNoAxesCombined size={20} aria-hidden="true" />
+          <strong>尚未生成科研图形</strong>
+          <p>选择至少一个版本并填写术语与图题后，即可计算频次并渲染 PNG/SVG/PDF。</p>
+        </div>
+      ) : (
+        <>
+          <small>私有复现包含所选版本的完整正文。</small>
+          {[...s.work!.figures].reverse().map((figure) => (
+            <Plot key={figure.id} {...desk} figure={figure} />
+          ))}
+        </>
       )}
-      {[...s.work!.figures].reverse().map((figure) => (
-        <Plot key={figure.id} {...desk} figure={figure} />
-      ))}
     </div>
   );
 }

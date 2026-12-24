@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowRight, BookText, NotebookPen, Sigma } from "lucide-react";
 import { act } from "./adapters/runtime";
 import { Choose, type Desk } from "./ResearchBar";
-import { Bibliography } from "./Bibliography";
-import { NoteBridge } from "./NoteBridge";
-import { FormalArguments } from "./FormalArguments";
 
-export function Manuscript({ s, save, report }: Desk) {
+export function Manuscript({
+  s,
+  save,
+  report,
+  navigate,
+  confirmAction,
+}: Desk) {
   const w = s.work!;
   const [lang, language] = useState<"zh" | "en">("zh");
   const [drafts, set] = useState(w.drafts);
@@ -81,6 +85,10 @@ export function Manuscript({ s, save, report }: Desk) {
   );
   const missing = required.filter((id) => !cited.has(id));
   const extra = [...cited].filter((id) => !required.includes(id));
+  const bibConflicts = Object.keys(w.bibConflicts).length;
+  const pendingNotes = w.noteProposals.filter((p) => p.status === "pending").length;
+  const verifiedProofs = w.proofs.filter((p) => p.status === "verified").length;
+
   function outline() {
     const en = lang === "en";
     const lines = [
@@ -104,214 +112,312 @@ export function Manuscript({ s, save, report }: Desk) {
   }
   return (
     <div className="rt-stack">
-      <div className="rt-row">
-        <h3>独立文稿</h3>
-        {(["zh", "en"] as const).map((l) => (
-          <button
-            className={"btn " + (lang === l ? "btn-primary" : "")}
-            key={l}
-            disabled={dirty && lang !== l}
-            onClick={() => language(l)}
-          >
-            {l === "zh" ? "中文" : "English"}
-          </button>
-        ))}
-        <span className="rt-spacer" />
-        {dirty
-          ? "尚未保存"
-          : w.approved
-            ? "已由 " + w.approved.name + " 批准"
-            : "未审草稿"}
-        <button
-          className="btn btn-primary"
-          disabled={!dirty}
-          onClick={() =>
-            void save("draft", {
-              lang,
-              text: drafts[lang],
-              title: titles[lang],
-            })
-          }
+      <div className="rt-intro">
+        <div>
+          <h3 className="rt-section-title">独立文稿与出版</h3>
+          <p className="rt-section-desc">
+            分别撰写中英文独立文稿，按首次出现顺序自动生成脚注编号与多格式排版工程。
+          </p>
+        </div>
+        <span
+          className={`badge ${
+            dirty
+              ? "badge-warning"
+              : w.approved
+                ? "badge-matched"
+                : "badge-pending"
+          }`}
         >
-          保存文稿
+          {dirty
+            ? "尚未保存"
+            : w.approved
+              ? "已由 " + w.approved.name + " 批准"
+              : "未审草稿"}
+        </span>
+      </div>
+
+      <div className="rt-link-strip" aria-label="关联模块">
+        <button
+          type="button"
+          className="rt-link-card"
+          onClick={() => navigate("bibliography")}
+        >
+          <BookText size={15} aria-hidden="true" />
+          <div className="rt-link-copy">
+            <strong>书目管理</strong>
+            <small className="mono">
+              {w.bibliography.length} 条
+              {bibConflicts > 0 ? ` · ${bibConflicts} 冲突` : ""}
+            </small>
+          </div>
+          <ArrowRight size={14} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="rt-link-card"
+          onClick={() => navigate("notes")}
+        >
+          <NotebookPen size={15} aria-hidden="true" />
+          <div className="rt-link-copy">
+            <strong>Obsidian 笔记</strong>
+            <small className="mono">
+              {pendingNotes > 0
+                ? `${pendingNotes} 条待审`
+                : `${Object.keys(w.annotations).length} 条批注`}
+            </small>
+          </div>
+          <ArrowRight size={14} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="rt-link-card"
+          onClick={() => navigate("formal")}
+        >
+          <Sigma size={15} aria-hidden="true" />
+          <div className="rt-link-copy">
+            <strong>形式化推理</strong>
+            <small className="mono">
+              {w.proofs.length} 条 · 已证明 {verifiedProofs}
+            </small>
+          </div>
+          <ArrowRight size={14} aria-hidden="true" />
         </button>
       </div>
-      <Bibliography s={s} save={save} report={report} />
-      <NoteBridge s={s} save={save} report={report} />
-      <FormalArguments s={s} save={save} report={report} />
-      <input
-        aria-label="独立稿件标题"
-        maxLength={200}
-        value={titles[lang]}
-        onChange={(e) => setTitles({ ...titles, [lang]: e.target.value })}
-        placeholder={
-          lang === "zh"
-            ? "中文标题 · 留空沿用项目名"
-            : "English title · defaults to project name"
-        }
-      />
-      <div className="rt-row">
-        <button className="btn" disabled={!claims.length} onClick={outline}>
-          插入论证提纲
-        </button>
-        <small>
+
+      <section className="rt-card rt-stack">
+        <div className="rt-row">
+          {(["zh", "en"] as const).map((l) => (
+            <button
+              className={"btn " + (lang === l ? "btn-primary" : "")}
+              key={l}
+              disabled={dirty && lang !== l}
+              onClick={() => language(l)}
+            >
+              {l === "zh" ? "中文" : "English"}
+            </button>
+          ))}
+          <span className="rt-spacer" />
+          <button
+            className="btn"
+            disabled={!claims.length}
+            onClick={outline}
+          >
+            插入论证提纲
+          </button>
+          <button
+            className="btn btn-primary"
+            disabled={!dirty}
+            onClick={() =>
+              void save("draft", {
+                lang,
+                text: drafts[lang],
+                title: titles[lang],
+              })
+            }
+          >
+            保存文稿
+          </button>
+        </div>
+
+        <input
+          aria-label="独立稿件标题"
+          maxLength={200}
+          value={titles[lang]}
+          onChange={(e) => setTitles({ ...titles, [lang]: e.target.value })}
+          placeholder={
+            lang === "zh"
+              ? "中文标题 · 留空沿用项目名"
+              : "English title · defaults to project name"
+          }
+        />
+        <small className="mono">
           保留论证原语种。引文覆盖 {required.length - missing.length} /{" "}
           {required.length} · 未关联标记 {extra.length}
         </small>
-      </div>
-      <textarea
-        className="rt-paper"
-        data-unsaved={dirty}
-        ref={editor}
-        lang={lang}
-        value={drafts[lang]}
-        onChange={(e) => write(e.target.value)}
-        placeholder={
-          lang === "zh"
-            ? "撰写中文正文。使用下方按钮插入证据编号。"
-            : "Write your English manuscript here."
-        }
-      />
-      <div className="rt-row">
-        <small>插入出处</small>
-        {matched.map((e, i) => (
-          <button
-            className="btn"
-            key={e.id}
-            title={e.quote}
-            onClick={() => insert("[[" + e.id + "]]")}
-          >
-            {missing.includes(e.id) ? "待引 " : ""}[{i + 1}]{" "}
-            {s.sources.find((x) => x.id === e.sourceId)?.edition} · 行 {e.line}
-          </button>
-        ))}
-        {w.figures
-          .filter((f) => f.status !== "stale")
-          .map((f) => (
-            <button
-              key={f.id}
-              className="btn"
-              onClick={() => insert("{{fig:" + f.id + "}}")}
-            >
-              插图 · {f.caption}
-            </button>
-          ))}
-        {w.discussion
-          .filter((m) => m.role === (lang === "zh" ? "中文写作" : "英文写作"))
-          .slice(-1)
-          .map((m) => (
-            <button className="btn" key={m.time} onClick={() => insert(m.text)}>
-              插入最近写作建议
-            </button>
-          ))}
-      </div>
-      <small>
-        保留双括号引文标记。导出按首次出现顺序编号，修改正文后需重新审查。私有档案包含原文与研究记录，请勿直接公开。
-      </small>
-      <div className="rt-row">
-        {["md", "docx", "pdf", "tex", "typ"].map((f) => (
-          <button
-            className="btn"
-            disabled={dirty || loading || !drafts[lang].trim()}
-            key={f}
-            onClick={() =>
-              void download(
-                f === "tex" ||
-                  (!["docx", "pdf"].includes(f) &&
-                    drafts[lang].includes("{{fig:"))
-                  ? f + "Zip"
-                  : f,
-              )
-            }
-          >
-            {f === "tex"
-              ? "LaTeX 工程 ZIP"
-              : !["docx", "pdf"].includes(f) && drafts[lang].includes("{{fig:")
-                ? f.toUpperCase() + " + 图片 ZIP"
-                : f.toUpperCase()}
-          </button>
-        ))}
-        {(
-          [
-            ["svg", "证据图 SVG"],
-            ["figure", "图形数据"],
-            ["csl", "Zotero CSL-JSON"],
-            ["vault", "Obsidian 私有笔记"],
-            ["graphml", "证据网络 GraphML"],
-            ["zip", "私有档案 ZIP"],
-            ["summary", "脱敏清单"],
-          ] as const
-        ).map(([f, label]) => (
-          <button
-            className="btn"
-            key={f}
-            disabled={dirty || loading}
-            onClick={() => void download(f)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <h3>人工审查</h3>
-      <div className="rt-row">
-        {["文献", "方法", "论证", "语言"].map((area) => (
-          <span key={area} className="badge" title={w.reviews[area]?.note}>
-            {area} · {w.reviews[area]?.name ?? "待审"}
-          </span>
-        ))}
-      </div>
-      <input
-        value={reviewer}
-        onChange={(e) => name(e.target.value)}
-        placeholder="审查人姓名"
-      />
-      <form
-        className="rt-row"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const f = e.currentTarget;
-          if (
-            await save("review", {
-              name: reviewer,
-              ...Object.fromEntries(new FormData(f)),
-            })
-          )
-            f.reset();
-        }}
-      >
-        <select name="area">
-          {["文献", "方法", "论证", "语言"].map((x) => (
-            <option key={x}>{x}</option>
-          ))}
-        </select>
-        <input
-          className="rt-flex"
-          name="note"
-          required
-          placeholder="核对依据、范围与结论"
-        />
-        <button className="btn" disabled={dirty || !reviewer.trim()}>
-          记录通过
-        </button>
-      </form>
-      <div className="rt-row">
-        <button
-          className="btn btn-primary"
-          disabled={
-            dirty ||
-            !!w.approved ||
-            Object.keys(w.reviews).length !== 4 ||
-            !reviewer.trim()
+        <textarea
+          className="rt-paper"
+          data-unsaved={dirty}
+          ref={editor}
+          lang={lang}
+          value={drafts[lang]}
+          onChange={(e) => write(e.target.value)}
+          placeholder={
+            lang === "zh"
+              ? "撰写中文正文。使用下方按钮插入证据编号。"
+              : "Write your English manuscript here."
           }
-          onClick={() => {
-            if (confirm("已人工核实两篇文稿、引文和争议处理，批准当前版本？"))
-              void save("approve", { name: reviewer });
+        />
+        <div className="rt-row">
+          <small>插入出处</small>
+          {matched.map((e, i) => (
+            <button
+              className="btn btn-sm"
+              key={e.id}
+              title={e.quote}
+              onClick={() => insert("[[" + e.id + "]]")}
+            >
+              {missing.includes(e.id) ? "待引 " : ""}[{i + 1}]{" "}
+              {s.sources.find((x) => x.id === e.sourceId)?.edition} · 行 {e.line}
+            </button>
+          ))}
+          {w.figures
+            .filter((f) => f.status !== "stale")
+            .map((f) => (
+              <button
+                key={f.id}
+                className="btn btn-sm"
+                onClick={() => insert("{{fig:" + f.id + "}}")}
+              >
+                插图 · {f.caption}
+              </button>
+            ))}
+          {w.discussion
+            .filter((m) => m.role === (lang === "zh" ? "中文写作" : "英文写作"))
+            .slice(-1)
+            .map((m) => (
+              <button
+                className="btn btn-sm"
+                key={m.time}
+                onClick={() => insert(m.text)}
+              >
+                插入最近写作建议
+              </button>
+            ))}
+        </div>
+        <small>
+          保留双括号引文标记。导出按首次出现顺序编号，修改正文后需重新审查。私有档案包含原文与研究记录，请勿直接公开。
+        </small>
+      </section>
+
+      <section className="rt-card rt-stack">
+        <div className="rt-card-head">
+          <h4>导出与交换</h4>
+        </div>
+        <div className="rt-row">
+          {["md", "docx", "pdf", "tex", "typ"].map((f) => (
+            <button
+              className="btn"
+              disabled={dirty || loading || !drafts[lang].trim()}
+              key={f}
+              onClick={() =>
+                void download(
+                  f === "tex" ||
+                    (!["docx", "pdf"].includes(f) &&
+                      drafts[lang].includes("{{fig:"))
+                    ? f + "Zip"
+                    : f,
+                )
+              }
+            >
+              {f === "tex"
+                ? "LaTeX 工程 ZIP"
+                : !["docx", "pdf"].includes(f) && drafts[lang].includes("{{fig:")
+                  ? f.toUpperCase() + " + 图片 ZIP"
+                  : f.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        <div className="rt-row">
+          {(
+            [
+              ["svg", "证据图 SVG"],
+              ["figure", "图形数据"],
+              ["csl", "Zotero CSL-JSON"],
+              ["vault", "Obsidian 私有笔记"],
+              ["graphml", "证据网络 GraphML"],
+              ["zip", "私有档案 ZIP"],
+              ["summary", "脱敏清单"],
+            ] as const
+          ).map(([f, label]) => (
+            <button
+              className="btn btn-sm"
+              key={f}
+              disabled={dirty || loading}
+              onClick={() => void download(f)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="rt-card rt-stack">
+        <div className="rt-card-head">
+          <h4>人工审查与本地定稿</h4>
+          <span className="badge mono">
+            {Object.keys(w.reviews).length} / 4 项通过
+          </span>
+        </div>
+        <div className="rt-row">
+          {["文献", "方法", "论证", "语言"].map((area) => (
+            <span
+              key={area}
+              className={`badge ${w.reviews[area] ? "badge-matched" : ""}`}
+              title={w.reviews[area]?.note}
+            >
+              {area} · {w.reviews[area]?.name ?? "待审"}
+            </span>
+          ))}
+        </div>
+        <input
+          value={reviewer}
+          onChange={(e) => name(e.target.value)}
+          placeholder="审查人姓名"
+        />
+        <form
+          className="rt-row"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const f = e.currentTarget;
+            if (
+              await save("review", {
+                name: reviewer,
+                ...Object.fromEntries(new FormData(f)),
+              })
+            )
+              f.reset();
           }}
         >
-          批准本地定稿
-        </button>
-        <small>只写入项目，不向外发布。</small>
-      </div>
+          <select name="area">
+            {["文献", "方法", "论证", "语言"].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+          <input
+            className="rt-flex"
+            name="note"
+            required
+            placeholder="核对依据、范围与结论"
+          />
+          <button className="btn" disabled={dirty || !reviewer.trim()}>
+            记录通过
+          </button>
+        </form>
+        <div className="rt-row">
+          <button
+            className="btn btn-primary"
+            disabled={
+              dirty ||
+              !!w.approved ||
+              Object.keys(w.reviews).length !== 4 ||
+              !reviewer.trim()
+            }
+            onClick={async () => {
+              const ok = await confirmAction({
+                title: "批准当前本地定稿？",
+                message:
+                  "请确认已人工核实中英文文稿、引文锚点、书目绑定与未决争议处理。批准记录仅写入本地项目，不会向外发布。",
+                confirmLabel: "批准定稿",
+                tone: "primary",
+              });
+              if (ok) void save("approve", { name: reviewer });
+            }}
+          >
+            批准本地定稿
+          </button>
+          <small>只写入项目，不向外发布。</small>
+        </div>
+      </section>
     </div>
   );
 }
@@ -375,281 +481,352 @@ export function ModelDesk({ s, home, save, report }: Desk) {
   }
   return (
     <div className="rt-stack">
-      <h3>角色与模型</h3>
-      <div className="rt-row">
-        <select
-          aria-label="角色"
-          value={role}
-          onChange={(e) => {
-            pickRole(e.target.value);
-            selectProvider(w.roles[e.target.value] ?? "Ollama", e.target.value);
-          }}
-        >
-          {home.roles.map((r) => (
-            <option key={r}>{r}</option>
-          ))}
-        </select>
-        <select
-          aria-label="供应商"
-          value={provider}
-          onChange={(e) => selectProvider(e.target.value)}
-        >
-          {Object.keys(home.providers).map((k) => (
-            <option key={k}>{k}</option>
-          ))}
-        </select>
-        <input
-          className="rt-flex"
-          placeholder="模型 ID，勿输入密钥"
-          value={model}
-          onChange={(e) => {
-            setModel(e.target.value);
-            reset();
-          }}
-        />
+      <div className="rt-intro">
+        <div>
+          <h3 className="rt-section-title">模型与费用</h3>
+          <p className="rt-section-desc">
+            按角色独立绑定本机或云端文本模型。凭据仅从启动环境变量读取，每次调用均需手工确认预览与预留预算。
+          </p>
+        </div>
+        {blocked && <span className="badge badge-stale">有待对账调用</span>}
       </div>
-      <small>
-        {meta.protocol} · {url}
-        <br />
-        {meta.env
-          ? meta.env +
-            (meta.configured
-              ? " 已配置，未探测"
-              : " 未配置，请在启动前设置环境变量")
-          : "本机回环服务"}
-        。{meta.capabilities.join("、")} ·{" "}
-        {recent ? "最近调用 " + recent.state : "尚无调用记录"}
-      </small>
-      {meta.local && (
-        <label>
-          本地端口{" "}
-          <input
-            type="number"
-            min="1"
-            max="65535"
-            value={port}
+
+      <section className="rt-card rt-stack">
+        <div className="rt-card-head">
+          <h4>角色与模型配置</h4>
+          <span
+            className={`badge ${
+              meta.local
+                ? "badge-runtime"
+                : meta.configured
+                  ? "badge-matched"
+                  : "badge-pending"
+            }`}
+          >
+            {meta.local
+              ? "本机回环"
+              : meta.configured
+                ? "密钥已配置"
+                : "未配置密钥"}
+          </span>
+        </div>
+        <div className="rt-row">
+          <select
+            aria-label="角色"
+            value={role}
             onChange={(e) => {
-              setPort(e.target.value);
+              pickRole(e.target.value);
+              selectProvider(
+                w.roles[e.target.value] ?? "Ollama",
+                e.target.value,
+              );
+            }}
+          >
+            {home.roles.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+          <select
+            aria-label="供应商"
+            value={provider}
+            onChange={(e) => selectProvider(e.target.value)}
+          >
+            {Object.keys(home.providers).map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+          <input
+            className="rt-flex"
+            placeholder="模型 ID，勿输入密钥"
+            value={model}
+            onChange={(e) => {
+              setModel(e.target.value);
               reset();
             }}
           />
-        </label>
-      )}
-      <form
-        className="rt-row"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const d = new FormData(e.currentTarget);
-          reset();
-          await save("configure", {
-            role,
-            provider,
-            model,
-            port: meta.local ? port : undefined,
-            currency: d.get("currency"),
-            budget: Math.round(Number(d.get("budget")) * 1e6),
-          });
-        }}
-      >
-        项目预算
-        <input
-          type="number"
-          name="budget"
-          min="0"
-          step="0.000001"
-          required
-          defaultValue={(s.run.budgetMicros ?? 0) / 1e6}
-        />
-        <select name="currency" defaultValue={s.run.currency ?? "CNY"}>
-          <option>CNY</option>
-          <option>USD</option>
-        </select>
-        <button
-          className="btn"
-          disabled={
-            !model.trim() ||
-            (meta.local && (!port || Number(port) < 1 || Number(port) > 65535))
-          }
-        >
-          保存配置
-        </button>
-      </form>
-      <h3>单次请求</h3>
-      <button
-        className="btn"
-        disabled={!active || blocked || s.run.phase !== "Running"}
-        onClick={() => {
-          reset();
-          setProbe(true);
-          setPreview("Reply with the single word OK.");
-          rev(s.run.revision);
-        }}
-      >
-        预览连通性检查 · 仅发送固定短句
-      </button>
-      <textarea
-        value={brief}
-        maxLength={1200}
-        placeholder="本轮研究任务，例如逐条回应审稿意见，指出哪些结论需要缩小范围"
-        onChange={(e) => {
-          instruct(e.target.value);
-          reset();
-        }}
-      />
-      {!!w.discussion.length && (
-        <details>
-          <summary>转交讨论记录 · 已选 {handoff.length} / 6</summary>
-          <p>
-            仅转交勾选的记录。模型意见作为待审材料，不能代替原典。涉及的引文需在下方一并勾选。
-          </p>
-          <div className="rt-choices">
-            {w.discussion.map((m, i) => (
-              <label key={i}>
-                <input
-                  type="checkbox"
-                  checked={handoff.includes(i)}
-                  disabled={!handoff.includes(i) && handoff.length >= 6}
-                  onChange={(e) => {
-                    reset();
-                    pass(
-                      e.target.checked
-                        ? [...handoff, i]
-                        : handoff.filter((n) => n !== i),
-                    );
-                  }}
-                />
-                <span>
-                  {m.role} · {m.via} · {m.text.slice(0, 150)}
-                </span>
-              </label>
-            ))}
-          </div>
-        </details>
-      )}
-      <Choose
-        s={s}
-        refs={refs}
-        change={(r) => {
-          reset();
-          choose(r);
-        }}
-      />
-      <button
-        className="btn"
-        disabled={
-          !active || !refs.length || blocked || s.run.phase !== "Running"
-        }
-        onClick={() => void inspect()}
-      >
-        预览完整请求文本
-      </button>
-      {preview && previewRev === s.run.revision && (
-        <>
-          <pre>{preview}</pre>
+        </div>
+        <small className="mono">
+          {meta.protocol} · {url}
+          <br />
+          {meta.env
+            ? meta.env +
+              (meta.configured
+                ? " 已配置，未探测"
+                : " 未配置，请在启动前设置环境变量")
+            : "本机回环服务"}
+          。{meta.capabilities.join("、")} ·{" "}
+          {recent ? "最近调用 " + recent.state : "尚无调用记录"}
+        </small>
+        {meta.local && (
           <div className="rt-row">
-            本次预留金额{" "}
-            <input
-              type="number"
-              min={meta.local ? "0" : "0.000001"}
-              step="0.000001"
-              value={limit}
-              onChange={(e) => {
-                amount(e.target.value);
-                consent(false);
-              }}
-            />
-            {s.run.currency}
+            <label className="rt-inline-label">
+              <span>本地端口</span>
+              <input
+                type="number"
+                min="1"
+                max="65535"
+                style={{ width: 112 }}
+                value={port}
+                onChange={(e) => {
+                  setPort(e.target.value);
+                  reset();
+                }}
+              />
+            </label>
           </div>
-          <small>
-            预算按预留金额检查。供应商的真实账单可能更高。费用未知时，下一次请求会暂停等待对账。
-          </small>
-          <label>
-            <input
-              type="checkbox"
-              checked={ack}
-              onChange={(e) => consent(e.target.checked)}
-            />
-            我确认有权将以上内容发送至 {provider} 的 {model}
-            ，同意本次调用及其费用。
-          </label>
+        )}
+        <form
+          className="rt-row"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const d = new FormData(e.currentTarget);
+            reset();
+            await save("configure", {
+              role,
+              provider,
+              model,
+              port: meta.local ? port : undefined,
+              currency: d.get("currency"),
+              budget: Math.round(Number(d.get("budget")) * 1e6),
+            });
+          }}
+        >
+          <span>项目预算</span>
+          <input
+            type="number"
+            name="budget"
+            min="0"
+            step="0.000001"
+            required
+            defaultValue={(s.run.budgetMicros ?? 0) / 1e6}
+          />
+          <select name="currency" defaultValue={s.run.currency ?? "CNY"}>
+            <option>CNY</option>
+            <option>USD</option>
+          </select>
           <button
             className="btn btn-primary"
             disabled={
-              !ack ||
-              meta.configured === false ||
-              !active ||
-              blocked ||
-              (!meta.local && Number(limit) <= 0)
+              !model.trim() ||
+              (meta.local &&
+                (!port || Number(port) < 1 || Number(port) > 65535))
             }
-            onClick={async () => {
-              consent(false);
-              await save(probe ? "probe" : "invoke", {
-                provider,
-                role,
-                refs,
-                preview,
-                handoff,
-                brief,
-                consent: true,
-                limit: Math.round(Number(limit) * 1e6),
-              });
+          >
+            保存配置
+          </button>
+        </form>
+      </section>
+
+      <section className="rt-card rt-stack">
+        <div className="rt-card-head">
+          <h4>单次请求与预览授权</h4>
+          <button
+            className="btn btn-sm"
+            disabled={!active || blocked || s.run.phase !== "Running"}
+            onClick={() => {
               reset();
+              setProbe(true);
+              setPreview("Reply with the single word OK.");
+              rev(s.run.revision);
             }}
           >
-            {probe ? "执行连通性检查" : "发送一次 · 结果写入研究讨论"}
+            预览连通性检查 · 仅发送固定短句
           </button>
-        </>
-      )}
-      <h3>调用与对账</h3>
-      {!w.calls.length && <small>还没有调用记录。</small>}
-      {[...w.calls].reverse().map((c) => (
-        <div key={c.id} className="rt-item">
-          <b>
-            {c.role} · {c.provider} / {c.model}
-            {c.probe &&
-              " · 连通性检查 " +
-                (c.probeResult === "ok"
-                  ? "通过"
-                  : c.probeResult
-                    ? "回复不符"
-                    : c.state === "failed" || c.previous === "failed"
-                      ? "失败"
-                      : "待确认")}
-          </b>
-          <p>
-            {c.state} · 输入 {c.input ?? "未知"} / 输出 {c.output ?? "未知"} ·
-            预留 {c.limit / 1e6} {s.run.currency}
-          </p>
-          {c.cost === null ? (
-            <form
-              className="rt-row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void save("settle", {
-                  id: c.id,
-                  cost: Math.round(
-                    Number(new FormData(e.currentTarget).get("actual")) * 1e6,
-                  ),
-                });
-              }}
-            >
+        </div>
+        <textarea
+          value={brief}
+          maxLength={1200}
+          placeholder="本轮研究任务，例如逐条回应审稿意见，指出哪些结论需要缩小范围"
+          onChange={(e) => {
+            instruct(e.target.value);
+            reset();
+          }}
+        />
+        {!!w.discussion.length && (
+          <details className="rt-disclosure">
+            <summary>转交讨论记录 · 已选 {handoff.length} / 6</summary>
+            <p>
+              仅转交勾选的记录。模型意见作为待审材料，不能代替原典。涉及的引文需在下方一并勾选。
+            </p>
+            <div className="rt-choices">
+              {w.discussion.map((m, i) => (
+                <label key={i}>
+                  <input
+                    type="checkbox"
+                    checked={handoff.includes(i)}
+                    disabled={!handoff.includes(i) && handoff.length >= 6}
+                    onChange={(e) => {
+                      reset();
+                      pass(
+                        e.target.checked
+                          ? [...handoff, i]
+                          : handoff.filter((n) => n !== i),
+                      );
+                    }}
+                  />
+                  <span>
+                    {m.role} · {m.via} · {m.text.slice(0, 150)}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </details>
+        )}
+        <Choose
+          s={s}
+          refs={refs}
+          change={(r) => {
+            reset();
+            choose(r);
+          }}
+        />
+        <div className="rt-row">
+          <button
+            className="btn"
+            disabled={
+              !active || !refs.length || blocked || s.run.phase !== "Running"
+            }
+            onClick={() => void inspect()}
+          >
+            预览完整请求文本
+          </button>
+        </div>
+        {preview && previewRev === s.run.revision && (
+          <div className="rt-item-card rt-stack">
+            <pre className="rt-code">{preview}</pre>
+            <div className="rt-row">
+              <span>本次预留金额</span>
               <input
                 type="number"
-                name="actual"
-                required
-                min="0"
+                min={meta.local ? "0" : "0.000001"}
                 step="0.000001"
-                placeholder="账单实付"
+                value={limit}
+                onChange={(e) => {
+                  amount(e.target.value);
+                  consent(false);
+                }}
               />
-              <button className="btn">确认实际金额</button>
-            </form>
-          ) : (
+              <span className="mono">{s.run.currency}</span>
+            </div>
             <small>
-              已记账 {c.cost / 1e6} {s.run.currency}
+              预算按预留金额检查。供应商的真实账单可能更高。费用未知时，下一次请求会暂停等待对账。
             </small>
-          )}
+            <label className="rt-checkbox-row">
+              <input
+                type="checkbox"
+                checked={ack}
+                onChange={(e) => consent(e.target.checked)}
+              />
+              <span>
+                我确认有权将以上内容发送至 {provider} 的 {model}
+                ，同意本次调用及其费用。
+              </span>
+            </label>
+            <button
+              className="btn btn-primary"
+              disabled={
+                !ack ||
+                meta.configured === false ||
+                !active ||
+                blocked ||
+                (!meta.local && Number(limit) <= 0)
+              }
+              onClick={async () => {
+                consent(false);
+                await save(probe ? "probe" : "invoke", {
+                  provider,
+                  role,
+                  refs,
+                  preview,
+                  handoff,
+                  brief,
+                  consent: true,
+                  limit: Math.round(Number(limit) * 1e6),
+                });
+                reset();
+              }}
+            >
+              {probe ? "执行连通性检查" : "发送一次 · 结果写入研究讨论"}
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section className="rt-card rt-stack">
+        <div className="rt-card-head">
+          <h4>调用与对账</h4>
+          <span className="badge mono">{w.calls.length} 笔</span>
         </div>
-      ))}
+        {!w.calls.length ? (
+          <div className="rt-empty-inline">还没有调用记录。</div>
+        ) : (
+          <div className="rt-list">
+            {[...w.calls].reverse().map((c) => (
+              <div key={c.id} className="rt-item-card rt-stack">
+                <div className="rt-row">
+                  <b>
+                    {c.role} · {c.provider} / {c.model}
+                  </b>
+                  <span
+                    className={`badge mono ${
+                      c.cost === null ? "badge-stale" : "badge-matched"
+                    }`}
+                  >
+                    {c.state}
+                  </span>
+                  {c.probe && (
+                    <span className="badge">
+                      连通性检查{" "}
+                      {c.probeResult === "ok"
+                        ? "通过"
+                        : c.probeResult
+                          ? "回复不符"
+                          : c.state === "failed" || c.previous === "failed"
+                            ? "失败"
+                            : "待确认"}
+                    </span>
+                  )}
+                </div>
+                <small className="mono">
+                  输入 {c.input ?? "未知"} / 输出 {c.output ?? "未知"} · 预留{" "}
+                  {c.limit / 1e6} {s.run.currency}
+                </small>
+                {c.cost === null ? (
+                  <form
+                    className="rt-row"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void save("settle", {
+                        id: c.id,
+                        cost: Math.round(
+                          Number(new FormData(e.currentTarget).get("actual")) *
+                            1e6,
+                        ),
+                      });
+                    }}
+                  >
+                    <input
+                      type="number"
+                      name="actual"
+                      required
+                      min="0"
+                      step="0.000001"
+                      placeholder="账单实付"
+                    />
+                    <button className="btn btn-primary btn-sm">
+                      确认实际金额
+                    </button>
+                  </form>
+                ) : (
+                  <small className="mono">
+                    已记账 {c.cost / 1e6} {s.run.currency}
+                  </small>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

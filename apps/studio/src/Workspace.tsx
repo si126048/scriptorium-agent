@@ -10,6 +10,8 @@ import {
 import { request, type Home } from "./adapters/runtime";
 import type { Snapshot } from "./contracts/studio-contract";
 import { App } from "./App";
+import { BrandMark } from "./components/BrandMark";
+import { ContrastToggle } from "./components/ContrastToggle";
 
 export function Workspace() {
   const [data, setData] = useState<Home>();
@@ -59,12 +61,19 @@ export function Workspace() {
     <main className="folio">
       <div className="shelf">
         <header>
-          <span className="brand-mark">S</span> Scriptorium{" "}
+          <BrandMark size={28} />
+          <span className="shelf-brand">Scriptorium</span>
           <small>4.0 / STUDIO</small>
           <span className="shelf-end">
-            <LibraryBig size={16} /> {data?.catalog.length ?? "—"} 篇本地馆藏
+            <LibraryBig size={15} /> {data?.catalog.length ?? "—"} 篇本地馆藏
           </span>
+          <ContrastToggle />
         </header>
+        <div className="ag-telemetry-strip" aria-hidden="true">
+          <span>+ SCRIPTORIUM 4.0 // OPTICAL COLLATION</span>
+          <span>MODE: LOCAL LOOPBACK</span>
+          <span>TRACE: UNICODE CODE-POINT</span>
+        </div>
         <section className="shelf-title">
           <div>
             <small>RESEARCH PROJECTS</small>
@@ -137,7 +146,7 @@ export function Workspace() {
           <p>从一份文献开始，或打开下方双稿对读案例。</p>
         )}
         {data?.catalog.some((e) => e.id === "94143b9fa738473c") && (
-          <section className="pilot">
+          <section className="pilot ag-viewfinder">
             <small>PHILOFORGE / 原典校读</small>
             <h2>《关于费尔巴哈的提纲》</h2>
             <p>对照 1845 年稿本与 1888 年发表稿，回查第三条中的“自我改变”。</p>

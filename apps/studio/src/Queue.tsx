@@ -12,6 +12,18 @@ const stages: Record<string, string> = {
   completed: "已完成",
   stopped: "已结束",
 };
+
+const stageTone: Record<string, string> = {
+  waiting: "",
+  running: "badge-runtime",
+  review: "badge-warning",
+  accepted: "badge-matched",
+  rejected: "badge-stale",
+  failed: "badge-stale",
+  completed: "badge-matched",
+  stopped: "",
+};
+
 const defaults: Record<string, string> = {
   主研: "独立初读，给出可反驳的解释与证据边界。",
   校勘: "核对异文、版本及字面差异。",
@@ -25,17 +37,22 @@ function newTask(role: string) {
 }
 function TaskList({ tasks }: { tasks: Task[] }) {
   return (
-    <ol>
+    <ol className="rt-queue-list">
       {tasks.map((task, index) => (
-        <li key={index}>
-          <strong>
-            {task.role} · {stages[task.status]}
-          </strong>{" "}
-          · {task.provider} / {task.model}
+        <li className="rt-item-card" key={index}>
+          <div className="rt-row">
+            <strong>{task.role}</strong>
+            <span className={`badge ${stageTone[task.status] ?? ""}`}>
+              {stages[task.status] ?? task.status}
+            </span>
+            <span className="rt-muted mono">
+              {task.provider} / {task.model}
+            </span>
+          </div>
           <p>
             {task.brief} {task.passPrevious ? "· 参考上一步意见" : ""}
           </p>
-          {task.reason && <p>{task.reason}</p>}
+          {task.reason && <p className="rt-muted">说明：{task.reason}</p>}
         </li>
       ))}
     </ol>
@@ -70,9 +87,9 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
     }
   }
   return (
-    <details open={!!queue}>
+    <details className="rt-disclosure" open={!!queue}>
       <summary>
-        研究队列 {step && "· " + step.role + " · " + stages[step.status]}
+        研究队列 {step ? "· " + step.role + " · " + stages[step.status] : ""}
       </summary>
       <div className="rt-stack">
         {!queue ? (
@@ -85,7 +102,7 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
           >
             <p>按顺序执行。每步单独预览、授权和审阅，最多八步。</p>
             {tasks.map((task, index) => (
-              <div key={index} className="rt-item">
+              <div key={index} className="rt-item-card rt-stack">
                 <div className="rt-row">
                   <select
                     aria-label="研究角色"
@@ -96,11 +113,11 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
                       <option key={role}>{role}</option>
                     ))}
                   </select>
-                  <small>
+                  <small className="rt-flex">
                     {work.roles[task.role] ?? "请在模型与费用中配置"}
                   </small>
                   {index > 0 && (
-                    <label>
+                    <label className="rt-checkbox-row">
                       <input
                         type="checkbox"
                         checked={task.passPrevious}
@@ -108,12 +125,12 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
                           update(index, { passPrevious: e.target.checked })
                         }
                       />
-                      转交上一步意见
+                      <span>转交上一步意见</span>
                     </label>
                   )}
                   <button
                     type="button"
-                    className="btn"
+                    className="btn btn-sm"
                     disabled={tasks.length === 1}
                     onClick={() => edit(tasks.filter((_, i) => i !== index))}
                   >
@@ -128,14 +145,16 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
                 />
               </div>
             ))}
-            <button
-              type="button"
-              className="btn"
-              disabled={tasks.length >= 8}
-              onClick={() => edit([...tasks, newTask("中文写作")])}
-            >
-              添加任务
-            </button>
+            <div className="rt-row">
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={tasks.length >= 8}
+                onClick={() => edit([...tasks, newTask("中文写作")])}
+              >
+                添加任务
+              </button>
+            </div>
             <strong>共享证据 · {refs.length} / 12</strong>
             <div className="rt-choices">
               {s.evidence
@@ -155,10 +174,12 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
                       }
                     />
                     <span>
-                      {
-                        s.sources.find((source) => source.id === e.sourceId)
-                          ?.edition
-                      }{" "}
+                      <strong className="rt-choice-edition">
+                        {
+                          s.sources.find((source) => source.id === e.sourceId)
+                            ?.edition
+                        }
+                      </strong>{" "}
                       · {e.quote}
                     </span>
                   </label>
@@ -181,17 +202,24 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
               <TaskList tasks={queue.steps} />
               {step.status === "waiting" && (
                 <>
-                  {blocked && <p>请先在模型与费用中核对上次账单。</p>}
-                  <button
-                    className="btn"
-                    disabled={!enabled || blocked}
-                    onClick={() => void inspect()}
-                  >
-                    预览本步请求
-                  </button>
+                  {blocked && (
+                    <div className="rt-alert-card">
+                      请先在模型与费用中核对上次账单。
+                    </div>
+                  )}
+                  <div className="rt-row">
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={!enabled || blocked}
+                      onClick={() => void inspect()}
+                    >
+                      预览本步请求
+                    </button>
+                  </div>
                   {preview.revision === s.run.revision && (
                     <form
-                      className="rt-stack"
+                      className="rt-item-card rt-stack"
                       onSubmit={(e) => {
                         e.preventDefault();
                         approve(false);
@@ -202,9 +230,9 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
                         });
                       }}
                     >
-                      <pre>{preview.text}</pre>
-                      <label>
-                        预留金额 · {s.run.currency}{" "}
+                      <pre className="rt-code">{preview.text}</pre>
+                      <div className="rt-row">
+                        <span>预留金额 · {s.run.currency}</span>
                         <input
                           required
                           type="number"
@@ -218,15 +246,17 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
                             approve(false);
                           }}
                         />
-                      </label>
-                      <label>
+                      </div>
+                      <label className="rt-checkbox-row">
                         <input
                           type="checkbox"
                           checked={approved}
                           onChange={(e) => approve(e.target.checked)}
                         />
-                        我授权向 {step.provider} 的 {step.model} {step.url}
-                        发送以上内容并承担本次费用。
+                        <span>
+                          我授权向 {step.provider} 的 {step.model} {step.url}
+                          发送以上内容并承担本次费用。
+                        </span>
                       </label>
                       <button
                         className="btn btn-primary"
@@ -239,10 +269,11 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
                 </>
               )}
               {message && step.status === "review" && (
-                <>
-                  <pre>{message.text}</pre>
+                <div className="rt-item-card rt-stack">
+                  <pre className="rt-code">{message.text}</pre>
                   <div className="rt-row">
                     <button
+                      type="button"
                       className="btn btn-primary"
                       onClick={() =>
                         void save("decide", { decision: "accept" })
@@ -251,12 +282,14 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
                       采纳意见并推进
                     </button>
                     <input
+                      className="rt-flex"
                       value={reason}
                       placeholder="驳回理由"
                       onChange={(e) => explain(e.target.value)}
                     />
                     <button
-                      className="btn"
+                      type="button"
+                      className="btn btn-danger"
                       disabled={!reason.trim()}
                       onClick={() =>
                         void save("decide", { decision: "reject", reason })
@@ -265,23 +298,28 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
                       驳回并结束
                     </button>
                   </div>
-                </>
+                </div>
               )}
               {step.status === "running" && (
-                <p>请求结果待确认。若服务已中断，请结束队列并核对账单。</p>
+                <div className="rt-alert-card">
+                  请求结果待确认。若服务已中断，请结束队列并核对账单。
+                </div>
               )}
-              <button
-                className="btn"
-                disabled={s.run.phase === "InFlight"}
-                onClick={() => void save("stop")}
-              >
-                结束队列
-              </button>
+              <div className="rt-row">
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={s.run.phase === "InFlight"}
+                  onClick={() => void save("stop")}
+                >
+                  结束队列
+                </button>
+              </div>
             </>
           )
         )}
         {[...work.completedQueues].reverse().map((q) => (
-          <details key={q.id}>
+          <details className="rt-disclosure" key={q.id}>
             <summary>
               r{q.revision} · {stages[q.status ?? ""]} · {q.cursor}/
               {q.steps.length} 步
