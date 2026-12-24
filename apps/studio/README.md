@@ -39,6 +39,14 @@ python -m pip install -r apps/host/requirements.txt
 
 队列进度随项目修订保存。中断后若显示请求已发出，可结束队列并核对账单。重新安排任务需要重新授权。恢复历史内容会结束当前队列，保留已记录的调用和队列历史。
 
+## Obsidian 笔记
+
+在“文稿与出版”导出 Obsidian 私有笔记，解压到独立笔记库。Index.md 是入口，Research.canvas 展示主张、引文和版本，Research.graph.json 保留完整关系及状态。请保留笔记头和编辑区标记，修改两条标记之间的文字。文件名和目录可变。
+
+在“Obsidian 笔记”选择修改过的 Markdown 文件，或导入插件生成的 scriptorium-review.json。每批最多 100 个笔记、共 4 MB。系统根据对象标识和原始修订核对基线。审阅时可合并三方内容、采纳或驳回。主张修订保留原有证据引用，重置审查。原文和引文仅接受独立批注。清空已有批注可提出删除，移除笔记文件不会删除研究对象。历史修订保留修改前的内容。
+
+可选桌面插件位于 apps/obsidian。将 manifest.json 和 main.js 放入笔记库的 .obsidian/plugins/scriptorium-bridge 目录，启用 Scriptorium Bridge。在命令面板导出当前笔记，或在文件列表多选笔记后使用 Export for Scriptorium review。插件只读取所选文件，生成本地提案文件。
+
 ## 全文检索
 
 在“全文检索”输入连续原文，按版本和正文行号限定范围。选定版本后，可用 Markdown 标题自动填入章节行号。三字及以上使用 SQLite FTS5 三元组索引筛选文献，再逐字定位。短词直接匹配。每页显示 30 处，支持重叠命中。点击“回查原文”在阅读器高亮定位，点击“摘录为证据”将命中原句写入证据簿。

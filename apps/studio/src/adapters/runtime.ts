@@ -47,6 +47,18 @@ export type Queue = {
   status?: string;
 };
 export interface Work {
+  annotations: Record<string, string>;
+  noteProposals: {
+    id: string;
+    key: string;
+    revision: number;
+    current: string;
+    base: string;
+    incoming: string;
+    conflict: boolean;
+    status: "pending" | "accepted" | "rejected" | "superseded";
+    applied?: string;
+  }[];
   bibliography: BibliographyItem[];
   bibHistory: {
     library: string;

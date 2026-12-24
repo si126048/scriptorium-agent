@@ -14,13 +14,15 @@ from pathlib import Path
 from time import monotonic
 from urllib.parse import urlsplit
 
-from . import bibliography, connectors, figures, providers, schedule, search, topology
+from . import bibliography, connectors, figures, obsidian, providers, schedule, search, topology
 from . import domain as dom
 from . import publishing as pub
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "apps/studio/dist"
 NAMES = {
+    "noteImport": "导入笔记提案",
+    "noteDecision": "审阅笔记提案",
     "bibApply": "同步外部书目",
     "bibImport": "导入书目",
     "bibResolve": "处理书目冲突",
@@ -184,6 +186,8 @@ class Workspace:
                 for e in reversed(history)
             ],
             "work": {
+                "noteProposals": p.get("noteProposals", []),
+                "annotations": p.get("annotations", {}),
                 "bibliography": p.get("bibliography", []),
                 "bibHistory": p.get("bibHistory", [])[-10:],
                 "bibConflicts": p.get("bibConflicts", {}),
@@ -300,7 +304,11 @@ class Workspace:
                 self.save(p, "probe" if op == "probe" else "reserve", key)
                 self.busy.add(p["id"])
             else:
-                if op == "bibApply":
+                if op == "noteImport":
+                    obsidian.propose(p, d, self.read)
+                elif op == "noteDecision":
+                    obsidian.decide(p, d, self.library)
+                elif op == "bibApply":
                     token, revision, expiry, batch = self.pending_books.get(
                         p["id"], (None, None, 0, None)
                     )
@@ -352,6 +360,8 @@ class Workspace:
                     p["bibConflicts"] = old.get("bibConflicts", {})
                     p["bibCursors"] = old.get("bibCursors", {})
                     p["bibHistory"] = old.get("bibHistory", [])
+                    p["annotations"] = old.get("annotations", {})
+                    p["noteProposals"] = old.get("noteProposals", [])
                     for name in (
                         "question",
                         "method",

@@ -1,8 +1,6 @@
 """Offline, one-way exports. Only include user selections in the notes."""
 
-from io import BytesIO
 from xml.etree import ElementTree as ET
-from zipfile import ZIP_DEFLATED, ZipFile
 
 from .bibliography import csl
 from .domain import current
@@ -78,36 +76,9 @@ def graphml(p):
 
 
 def vault(p):
-    out = BytesIO()
+    from .obsidian import vault as build_vault
 
-    # Show imported text literally. Never turn its markup into external embeds.
-    def literal(text):
-        return "\n".join("    " + line for line in text.splitlines())
-
-    details = {"S" + s["id"]: "SHA256 " + s["hash"] for s in p["sources"]}
-    for e in p["evidence"]:
-        details["E" + e["id"]] = (
-            f"Line {e['line']} · [{e['start']}, {e['end']}) · SHA256 {e['hash']}"
-        )
-    for c in p["claims"]:
-        details["C" + c["id"]] = (
-            "Objection\n\n" + literal(c["objection"]) + "\n\nReply\n\n" + literal(c["reply"])
-        )
-    with ZipFile(out, "w", ZIP_DEFLATED) as z:
-        index = ["# Scriptorium · r" + str(p["rev"]), literal(p["title"]), literal(p["question"])]
-        for key, kind, label, status, refs in network(p):
-            index.append(f"- {kind} [[{key}]] · {status}")
-            lines = [
-                f"---\ntype: {kind}\nrevision: {p['rev']}\n---",
-                f"# {kind} · {key}",
-                literal(status),
-                literal(label),
-                details[key],
-                " · ".join(f"[[{r}]]" for r in refs),
-            ]
-            z.writestr(key + ".md", "\n\n".join(lines))
-        z.writestr("Index.md", "\n\n".join(index))
-    return out.getvalue()
+    return build_vault(p, network)
 
 
 def exchange(p, fmt):
