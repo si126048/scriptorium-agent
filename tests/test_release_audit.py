@@ -37,5 +37,5 @@ def test_secret_scanner_detects_synthetic_credentials():
     mod = _load_module()
     assert "openai-proj-key" in mod.scan_text_for_secrets("sk-proj-" + "aB12" * 8)
     assert "anthropic-key" in mod.scan_text_for_secrets("sk-ant-api03-" + "zY98" * 8)
-    assert "private-key-pem" in mod.scan_text_for_secrets("-----BEGIN RSA PRIVATE KEY-----")
+    assert "private-key-pem" in mod.scan_text_for_secrets("-----BEGIN " + "RSA PRIVATE KEY-----")
     assert mod.scan_text_for_secrets("ordinary humanities text with no secret") == []
