@@ -65,6 +65,48 @@ export interface Work {
       counterexample: Record<string, boolean> | null;
     };
   }[];
+  debateEvents?: {
+    id: string;
+    action: string;
+    actor: string;
+    via: string;
+    claimId: string | null;
+    branchId: string | null;
+    refs: string[];
+    text: string;
+    independentWarning: boolean;
+    diff: { before: string; after: string; reason: string } | null;
+    revision: number;
+    time: number;
+  }[];
+  branches?: {
+    id: string;
+    premise: string;
+    scope: string;
+    status: string;
+    refs: string[];
+    createdRev: number;
+  }[];
+  divergences?: {
+    id: string;
+    kind: string;
+    note: string;
+    revision: number;
+  }[];
+  figureIrs?: {
+    id: string;
+    revision: number;
+    snapshot_id: string;
+    figure_type: "argument_graph" | "version_timeline";
+    data_class: string;
+    caption: string;
+    alt_text: string;
+    data_hash: string;
+    status: "stale" | "draft" | "reviewed";
+    nodes: unknown[];
+    edges: unknown[];
+    review: { name: string; note: string } | null;
+  }[];
   annotations: Record<string, string>;
   noteProposals: {
     id: string;

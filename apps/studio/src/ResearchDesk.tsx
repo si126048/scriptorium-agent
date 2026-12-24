@@ -433,6 +433,18 @@ export function ModelDesk({ s, home, save, report }: Desk) {
   const [probe, setProbe] = useState(false);
   const [refs, choose] = useState<string[]>([]);
   const [preview, setPreview] = useState("");
+  const [contextMeta, setContextMeta] = useState<{
+    cacheKey: string;
+    tokenEstimate: number;
+    maxTokens: number;
+    omitted: { layer: string; index: number; reason: string }[];
+    methodCheck: {
+      methodId: string;
+      status: string;
+      validated: boolean;
+      experimentalWarning: string | null;
+    };
+  } | null>(null);
   const [limit, amount] = useState("0");
   const [ack, consent] = useState(false);
   const [previewRev, rev] = useState(0);
@@ -450,6 +462,7 @@ export function ModelDesk({ s, home, save, report }: Desk) {
   function reset() {
     setProbe(false);
     setPreview("");
+    setContextMeta(null);
     consent(false);
   }
   function selectProvider(v: string, nextRole = role) {
@@ -466,13 +479,32 @@ export function ModelDesk({ s, home, save, report }: Desk) {
   async function inspect() {
     reset();
     try {
-      const reply = await act<{ text: string }>(s, "preview", {
+      const reply = await act<{
+        text: string;
+        cacheKey: string;
+        tokenEstimate: number;
+        maxTokens: number;
+        omitted: { layer: string; index: number; reason: string }[];
+        methodCheck: {
+          methodId: string;
+          status: string;
+          validated: boolean;
+          experimentalWarning: string | null;
+        };
+      }>(s, "contextPreview", {
         refs,
         role,
         handoff,
         brief,
       });
       setPreview(reply.text);
+      setContextMeta({
+        cacheKey: reply.cacheKey,
+        tokenEstimate: reply.tokenEstimate,
+        maxTokens: reply.maxTokens,
+        omitted: reply.omitted,
+        methodCheck: reply.methodCheck,
+      });
       rev(s.run.revision);
       consent(false);
     } catch (e) {
@@ -693,6 +725,33 @@ export function ModelDesk({ s, home, save, report }: Desk) {
         </div>
         {preview && previewRev === s.run.revision && (
           <div className="rt-item-card rt-stack">
+            {contextMeta && (
+              <div className="rt-row">
+                <span className="badge mono">
+                  cache:{contextMeta.cacheKey.slice(0, 12)}
+                </span>
+                <span className="badge mono">
+                  {contextMeta.tokenEstimate}/{contextMeta.maxTokens} tok
+                </span>
+                <span
+                  className={`badge ${
+                    contextMeta.methodCheck.validated
+                      ? "badge-matched"
+                      : "badge-warning"
+                  }`}
+                >
+                  {contextMeta.methodCheck.methodId} ·{" "}
+                  {contextMeta.methodCheck.validated
+                    ? "B01–B10 强制护栏"
+                    : "实验性方法（待 Phase 0 核验）"}
+                </span>
+                {contextMeta.omitted.length > 0 && (
+                  <span className="badge badge-pending">
+                    已裁剪 {contextMeta.omitted.length} 条 C5 意见
+                  </span>
+                )}
+              </div>
+            )}
             <pre className="rt-code">{preview}</pre>
             <div className="rt-row">
               <span>本次预留金额</span>

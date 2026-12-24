@@ -263,6 +263,209 @@ export function Figures(desk: Desk) {
           ))}
         </>
       )}
+
+      <FigureIrSection {...desk} />
     </div>
+  );
+}
+
+type FigureIr = NonNullable<Work["figureIrs"]>[number];
+
+function FigureIrCard({ fig, s, report, save }: Desk & { fig: FigureIr }) {
+  const [preview, setPreview] = useState<{ url: string; hash: string }>();
+  const [loading, setLoading] = useState(false);
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview.url);
+    },
+    [preview],
+  );
+  async function fetchExport(format: string) {
+    setLoading(true);
+    report("");
+    try {
+      const blob = await act<Blob>(s, "export", { format, figure: fig.id });
+      if (format === "figureIrSvg") {
+        const digest = await crypto.subtle.digest(
+          "SHA-256",
+          await blob.arrayBuffer(),
+        );
+        const hash = Array.from(new Uint8Array(digest), (v) =>
+          v.toString(16).padStart(2, "0"),
+        ).join("");
+        setPreview({
+          url: URL.createObjectURL(new Blob([blob], { type: "image/svg+xml" })),
+          hash,
+        });
+      } else {
+        const ext =
+          format === "figureIrTikz"
+            ? "tex"
+            : format === "figureIrJson"
+              ? "json"
+              : "zip";
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `Scriptorium-FigureIR-${fig.id}.${ext}`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      }
+    } catch (error) {
+      report(String(error));
+    } finally {
+      setLoading(false);
+    }
+  }
+  return (
+    <details className="rt-card rt-disclosure">
+      <summary>
+        <span>{fig.caption}</span>{" "}
+        <span className="badge mono">{fig.figure_type}</span>{" "}
+        <span
+          className={`badge ${
+            fig.status === "stale"
+              ? "badge-stale"
+              : fig.status === "reviewed"
+                ? "badge-matched"
+                : "badge-pending"
+          }`}
+        >
+          {fig.status === "stale"
+            ? "来源失效"
+            : fig.status === "reviewed"
+              ? "已审"
+              : "草稿"}
+        </span>
+      </summary>
+      <div className="rt-stack">
+        <small className="mono">
+          {fig.snapshot_id} · sha256:{fig.data_hash.slice(0, 12)} ·{" "}
+          {fig.nodes.length} 节点 / {fig.edges.length} 边
+        </small>
+        {fig.review && (
+          <div className="rt-item-card">
+            <small>
+              已审查 · {fig.review.name} · {fig.review.note}
+            </small>
+          </div>
+        )}
+        {fig.status !== "stale" && (
+          <>
+            <div className="rt-row">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={loading}
+                onClick={() => void fetchExport("figureIrSvg")}
+              >
+                {loading ? "生成中…" : "预览净化 SVG"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={loading}
+                onClick={() => void fetchExport("figureIrTikz")}
+              >
+                TikZ (.tex)
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={loading}
+                onClick={() => void fetchExport("figureIrJson")}
+              >
+                JSON IR
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={loading}
+                onClick={() => void fetchExport("figureIrZip")}
+              >
+                清单包 ZIP
+              </button>
+            </div>
+            {preview && (
+              <div className="rt-stack">
+                <div className="rt-figure-frame">
+                  <img src={preview.url} alt={fig.alt_text} />
+                </div>
+                <form
+                  className="rt-item-card rt-stack"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void save("figureIrReview", {
+                      ...Object.fromEntries(new FormData(event.currentTarget)),
+                      figure: fig.id,
+                      hash: preview.hash,
+                    });
+                  }}
+                >
+                  <input required name="name" placeholder="审查人" />
+                  <textarea
+                    required
+                    name="note"
+                    placeholder="核对节点来源、图例与 SVG 哈希"
+                  />
+                  <button className="btn">确认 Figure IR 审查</button>
+                </form>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function FigureIrSection(desk: Desk) {
+  const { s, save } = desk;
+  const list = s.work?.figureIrs ?? [];
+  return (
+    <section className="rt-card rt-stack">
+      <div className="rt-card-head">
+        <h4>Figure IR v2（论证图 / 版本时间轴）</h4>
+        <span className="badge mono">{list.length} 份 IR</span>
+      </div>
+      <form
+        className="rt-stack"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          if (
+            await save(
+              "figureIrCreate",
+              Object.fromEntries(new FormData(form)),
+            )
+          ) {
+            form.reset();
+          }
+        }}
+      >
+        <div className="rt-row">
+          <select name="type" aria-label="Figure IR 类型">
+            <option value="argument_graph">论证关系图 (argument_graph)</option>
+            <option value="version_timeline">版本时间轴 (version_timeline)</option>
+          </select>
+          <input
+            className="rt-flex"
+            required
+            name="caption"
+            maxLength={120}
+            placeholder="图题（单行）"
+          />
+        </div>
+        <input
+          required
+          name="alt"
+          maxLength={400}
+          placeholder="替代文本，说明节点关系与数据来源"
+        />
+        <button className="btn btn-primary">生成 Figure IR v2</button>
+      </form>
+      {[...list].reverse().map((fig) => (
+        <FigureIrCard key={fig.id} {...desk} fig={fig} />
+      ))}
+    </section>
   );
 }

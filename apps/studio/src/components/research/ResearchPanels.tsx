@@ -191,7 +191,7 @@ export function CollectionPanel({ s, home, save, report }: Desk) {
             name="file"
             required
             type="file"
-            accept=".txt,.md,.markdown,.docx,.pdf"
+            accept=".txt,.md,.markdown,.docx,.pdf,.tei,.xml"
           />
           <input
             className="rt-flex"
@@ -202,7 +202,7 @@ export function CollectionPanel({ s, home, save, report }: Desk) {
           <button className="btn">导入</button>
         </form>
         <small>
-          按文本导入 TXT、Markdown、DOCX 段落或 PDF 文字层。扫描件需先完成 OCR。
+          按文本导入 TXT、Markdown、DOCX 段落、PDF 文字层或 TEI-XML（保留印刷页码锚点）。扫描件需先完成 OCR。
         </small>
       </section>
 
@@ -495,6 +495,8 @@ export function DiscussionPanel(desk: Desk) {
         <ResearchQueue {...desk} />
       </section>
 
+      <StructuredDebateCard {...desk} />
+
       <section className="rt-card rt-stack">
         <div className="rt-card-head">
           <h4>本地对读与手记</h4>
@@ -574,5 +576,123 @@ export function DiscussionPanel(desk: Desk) {
         </div>
       )}
     </div>
+  );
+}
+
+const DEBATE_ACTIONS = [
+  "propose",
+  "support",
+  "challenge",
+  "clarify",
+  "request_evidence",
+  "revise",
+  "concede",
+  "distinguish",
+  "defer",
+  "branch",
+  "synthesize",
+] as const;
+
+function StructuredDebateCard({ s, save }: Desk) {
+  const [action, setAction] = useState<(typeof DEBATE_ACTIONS)[number]>("challenge");
+  const [refs, setRefs] = useState<string[]>([]);
+  const events = s.work?.debateEvents ?? [];
+  const branches = s.work?.branches ?? [];
+  const divergences = s.work?.divergences ?? [];
+  return (
+    <details className="rt-card rt-disclosure">
+      <summary>
+        <span>结构化研讨（11 动作与分支）</span>{" "}
+        <span className="badge mono">
+          {events.length} 动作 · {branches.length} 分支 · {divergences.length} 分歧
+        </span>
+      </summary>
+      <div className="rt-stack">
+        <form
+          className="rt-stack"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const fd = new FormData(form);
+            const payload: Dict = {
+              action,
+              actor: fd.get("actor"),
+              via: fd.get("via"),
+              text: fd.get("text"),
+              refs,
+            };
+            const claimId = String(fd.get("claimId") || "");
+            if (claimId) payload.claimId = claimId;
+            if (action === "branch") {
+              payload.premise = fd.get("premise");
+              payload.scope = fd.get("scope");
+            }
+            if (await save("debateAction", payload)) {
+              form.reset();
+              setRefs([]);
+            }
+          }}
+        >
+          <div className="rt-row">
+            <select
+              aria-label="研讨动作"
+              value={action}
+              onChange={(e) =>
+                setAction(e.target.value as (typeof DEBATE_ACTIONS)[number])
+              }
+            >
+              {DEBATE_ACTIONS.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+            <input name="actor" required placeholder="参与者" defaultValue="研究者" />
+            <input name="via" required placeholder="来源/模型" defaultValue="human" />
+          </div>
+          {action !== "propose" && action !== "branch" && action !== "synthesize" && (
+            <select name="claimId" aria-label="目标主张">
+              <option value="">选择目标主张…</option>
+              {s.claims.map((c, idx) => (
+                <option key={c.id} value={c.id}>
+                  主张 {idx + 1}: {c.text.slice(0, 28)}
+                </option>
+              ))}
+            </select>
+          )}
+          {action === "branch" && (
+            <div className="rt-row">
+              <input className="rt-flex" name="premise" required placeholder="分支前提" />
+              <input className="rt-flex" name="scope" required placeholder="适用范围" />
+            </div>
+          )}
+          <textarea name="text" required placeholder="记录论据、异议、修订或暂缓理由" />
+          <Choose s={s} refs={refs} change={setRefs} />
+          <button className="btn btn-primary">提交研讨动作</button>
+        </form>
+        {!!events.length && (
+          <div className="rt-list">
+            {[...events].reverse().map((ev) => (
+              <div className="rt-item-card rt-stack" key={ev.id}>
+                <div className="rt-row">
+                  <span className="badge mono">{ev.action}</span>
+                  <b>{ev.actor}</b>
+                  <span className="rt-muted mono">{ev.via}</span>
+                  {ev.independentWarning && (
+                    <span className="badge badge-warning">同模型非独立赞同</span>
+                  )}
+                </div>
+                <p>{ev.text}</p>
+                {ev.diff && (
+                  <small className="mono">
+                    {ev.diff.before} → {ev.diff.after}
+                  </small>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </details>
   );
 }

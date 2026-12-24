@@ -12,6 +12,8 @@ from time import time
 from scriptorium.plugin.core import _body_start
 from scriptorium.plugin.security import has_credentials
 
+from . import sources as source_id
+
 
 def uid():
     return uuid.uuid4().hex[:16]
@@ -51,7 +53,7 @@ def catalog(root):
 def source(title, edition, text, raw_id, **extra):
     require(text.strip() and len(text.encode()) <= 4_000_000, "正文为空或超过 4 MB，请按章节导入")
     require(not has_credentials(text), "发现疑似凭据，请在原文件副本中检查并脱敏")
-    return dict(
+    record = dict(
         id=uid(),
         title=title,
         edition=edition,
@@ -61,6 +63,10 @@ def source(title, edition, text, raw_id, **extra):
         status="待人工核对",
         **extra,
     )
+    record.setdefault("printedPages", [])
+    record.setdefault("format", "text")
+    record["identity"] = source_id.identity_card(record)
+    return record
 
 
 def from_library(root, key, entries=None):
@@ -161,6 +167,21 @@ def uploaded(d):
         with ZipFile(io.BytesIO(raw)) as z:
             require(sum(f.file_size for f in z.infolist()) < 64 << 20, "文档解压后过大")
         text = "\n".join(p.text for p in Document(io.BytesIO(raw)).paragraphs)
+    elif suffix in (".xml", ".tei"):
+        parsed = source_id.parse_tei_xml(raw, name)
+        edition = (d.get("edition") or "").strip() or parsed["edition"]
+        return source(
+            parsed["title"],
+            edition,
+            parsed["text"],
+            digest(raw),
+            pages=pages,
+            printedPages=parsed["printedPages"],
+            format=parsed["format"],
+            author=parsed["author"],
+            lang=parsed["lang"],
+            date=parsed["date"],
+        )
     else:
         require(suffix in (".txt", ".md", ".markdown"), "不支持此格式")
         text = raw.decode("utf-8-sig").replace("\r\n", "\n")
@@ -206,6 +227,7 @@ def evidence(p, s, a, b):
             return e
     quote = s["text"][a:b]
     require(quote.strip(), "请选择原文")
+    loc = source_id.locate_pages(s, a)
     e = {
         "id": uid(),
         "source": s["id"],
@@ -215,7 +237,8 @@ def evidence(p, s, a, b):
         "hash": s["hash"],
         "status": "matched",
         "line": s["text"].count("\n", 0, a) + 1,
-        "page": sum(1 for n in s.get("pages", []) if n <= a) or None,
+        "page": loc["filePage"],
+        "printedPage": loc["printedPage"],
     }
     p["evidence"].append(e)
     return e
