@@ -22,18 +22,92 @@ pub enum Error {
     Budget,
     #[error("projection and journal disagree")]
     Integrity,
+    #[error("invalid or expired task lease")]
+    Lease,
+    #[error("task was canceled")]
+    Canceled,
 }
 type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub enum TaskStatus {
+    Queued,
+    Leased,
+    WaitingReview,
+    Succeeded,
+    Failed,
+    Canceled,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TaskState {
+    pub id: String,
+    pub kind: String,
+    pub role: String,
+    pub status: TaskStatus,
+    pub attempt: u32,
+    pub lease_id: Option<String>,
+    pub lease_expires_at: Option<u64>,
+    pub cancel_requested: bool,
+    pub result_ref: Option<String>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Event {
-    Start { budget_micros: u64 },
+    Start {
+        budget_micros: u64,
+    },
     Pause,
     Resume,
-    Reserve { call: String, limit: u64 },
-    Settle { call: String, cost: Option<u64> },
-    Reconcile { call: String, cost: u64 },
+    Reserve {
+        call: String,
+        limit: u64,
+    },
+    Settle {
+        call: String,
+        cost: Option<u64>,
+    },
+    Reconcile {
+        call: String,
+        cost: u64,
+    },
     Finish,
+    TaskQueued {
+        task: String,
+        kind: String,
+        role: String,
+    },
+    TaskLeased {
+        task: String,
+        lease_id: String,
+        expires_at: u64,
+        now: u64,
+    },
+    TaskHeartbeat {
+        task: String,
+        lease_id: String,
+        expires_at: u64,
+        now: u64,
+    },
+    TaskCancelRequested {
+        task: String,
+    },
+    TaskCompleted {
+        task: String,
+        lease_id: String,
+        result_ref: String,
+        needs_review: bool,
+    },
+    TaskFailed {
+        task: String,
+        lease_id: String,
+        reason: String,
+    },
+    TaskCanceled {
+        task: String,
+        lease_id: Option<String>,
+    },
 }
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Phase {
@@ -53,6 +127,8 @@ pub struct State {
     pub spent: u64,
     pub pending: Option<String>,
     pub calls: std::collections::BTreeSet<String>,
+    #[serde(default)]
+    pub tasks: std::collections::BTreeMap<String, TaskState>,
 }
 fn valid(id: &str) -> bool {
     !id.is_empty()
@@ -108,6 +184,174 @@ impl State {
                 };
             }
             (Running, Finish) => self.phase = Finished,
+            (Running, TaskQueued { task, kind, role }) => {
+                if !valid(task) || !valid(kind) || !valid(role) {
+                    return Err(Error::Identifier);
+                }
+                if self.tasks.contains_key(task) {
+                    return Err(Error::Conflict);
+                }
+                self.tasks.insert(
+                    task.clone(),
+                    TaskState {
+                        id: task.clone(),
+                        kind: kind.clone(),
+                        role: role.clone(),
+                        status: TaskStatus::Queued,
+                        attempt: 0,
+                        lease_id: None,
+                        lease_expires_at: None,
+                        cancel_requested: false,
+                        result_ref: None,
+                        error: None,
+                    },
+                );
+            }
+            (
+                Running,
+                TaskLeased {
+                    task,
+                    lease_id,
+                    expires_at,
+                    now,
+                },
+            ) => {
+                if !valid(task) || !valid(lease_id) || *expires_at <= *now {
+                    return Err(Error::Lease);
+                }
+                let entry = self.tasks.get_mut(task).ok_or(Error::Transition)?;
+                if entry.cancel_requested {
+                    return Err(Error::Canceled);
+                }
+                match entry.status {
+                    TaskStatus::Queued => (),
+                    TaskStatus::Leased => {
+                        if entry.lease_expires_at.is_none_or(|exp| *now < exp) {
+                            return Err(Error::Conflict);
+                        }
+                    }
+                    _ => return Err(Error::Transition),
+                }
+                entry.attempt = entry.attempt.checked_add(1).ok_or(Error::Conflict)?;
+                entry.status = TaskStatus::Leased;
+                entry.lease_id = Some(lease_id.clone());
+                entry.lease_expires_at = Some(*expires_at);
+            }
+            (
+                _,
+                TaskHeartbeat {
+                    task,
+                    lease_id,
+                    expires_at,
+                    now,
+                },
+            ) => {
+                let entry = self.tasks.get_mut(task).ok_or(Error::Transition)?;
+                if entry.status != TaskStatus::Leased {
+                    return Err(Error::Transition);
+                }
+                if entry.cancel_requested {
+                    return Err(Error::Canceled);
+                }
+                if entry.lease_id.as_deref() != Some(lease_id.as_str())
+                    || entry.lease_expires_at.is_none_or(|exp| *now >= exp)
+                    || *expires_at <= *now
+                {
+                    return Err(Error::Lease);
+                }
+                entry.lease_expires_at = Some(*expires_at);
+            }
+            (_, TaskCancelRequested { task }) => {
+                let entry = self.tasks.get_mut(task).ok_or(Error::Transition)?;
+                match entry.status {
+                    TaskStatus::Queued => {
+                        entry.cancel_requested = true;
+                        entry.status = TaskStatus::Canceled;
+                    }
+                    TaskStatus::Leased | TaskStatus::WaitingReview => {
+                        entry.cancel_requested = true;
+                    }
+                    _ => return Err(Error::Transition),
+                }
+            }
+            (
+                _,
+                TaskCompleted {
+                    task,
+                    lease_id,
+                    result_ref,
+                    needs_review,
+                },
+            ) => {
+                if result_ref.trim().is_empty() || result_ref.len() > 256 {
+                    return Err(Error::Identifier);
+                }
+                let entry = self.tasks.get_mut(task).ok_or(Error::Transition)?;
+                if entry.status != TaskStatus::Leased {
+                    return Err(Error::Transition);
+                }
+                if entry.lease_id.as_deref() != Some(lease_id.as_str()) {
+                    return Err(Error::Lease);
+                }
+                if entry.cancel_requested {
+                    return Err(Error::Canceled);
+                }
+                entry.lease_id = None;
+                entry.lease_expires_at = None;
+                entry.result_ref = Some(result_ref.clone());
+                entry.status = if *needs_review {
+                    TaskStatus::WaitingReview
+                } else {
+                    TaskStatus::Succeeded
+                };
+            }
+            (
+                _,
+                TaskFailed {
+                    task,
+                    lease_id,
+                    reason,
+                },
+            ) => {
+                let entry = self.tasks.get_mut(task).ok_or(Error::Transition)?;
+                if entry.status != TaskStatus::Leased {
+                    return Err(Error::Transition);
+                }
+                if entry.lease_id.as_deref() != Some(lease_id.as_str()) {
+                    return Err(Error::Lease);
+                }
+                entry.lease_id = None;
+                entry.lease_expires_at = None;
+                entry.error = Some(reason.chars().take(500).collect());
+                entry.status = if entry.cancel_requested {
+                    TaskStatus::Canceled
+                } else {
+                    TaskStatus::Failed
+                };
+            }
+            (_, TaskCanceled { task, lease_id }) => {
+                let entry = self.tasks.get_mut(task).ok_or(Error::Transition)?;
+                match entry.status {
+                    TaskStatus::Queued => {
+                        entry.cancel_requested = true;
+                        entry.status = TaskStatus::Canceled;
+                    }
+                    TaskStatus::Leased => {
+                        if let Some(lid) = lease_id {
+                            if entry.lease_id.as_deref() != Some(lid.as_str()) {
+                                return Err(Error::Lease);
+                            }
+                        } else if !entry.cancel_requested {
+                            return Err(Error::Transition);
+                        }
+                        entry.lease_id = None;
+                        entry.lease_expires_at = None;
+                        entry.cancel_requested = true;
+                        entry.status = TaskStatus::Canceled;
+                    }
+                    _ => return Err(Error::Transition),
+                }
+            }
             _ => return Err(Error::Transition),
         }
         self.revision += 1;

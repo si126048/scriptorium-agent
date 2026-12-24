@@ -1,12 +1,16 @@
 use scriptorium_model_gateway::{Capability, Catalog, Class, Policy, Request};
 use scriptorium_storage::{Event, Store};
 use std::error::Error;
+mod ipc;
 mod research;
 mod search;
 mod workspace;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.first().is_some_and(|s| s == "ipc-probe") {
+        return ipc::cli_probe(&args[1..]);
+    }
     if let [cmd, path] = args.as_slice() {
         if cmd == "workspace" {
             return workspace::execute(path);

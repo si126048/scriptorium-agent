@@ -286,7 +286,14 @@ class Workspace:
                 self.save(p, op, dom.uid())
                 return self.snapshot(p)
             p = self.read(q["id"])
-            if op not in ("preview", "export", "stepPreview", "topology"):
+            if op not in (
+                "preview",
+                "contextPreview",
+                "methodCheck",
+                "export",
+                "stepPreview",
+                "topology",
+            ):
                 key = dom.field(q, "command", 120)
                 fingerprint = dom.digest(json.dumps(q, sort_keys=True, ensure_ascii=False))
                 if p["rev"] != q["expected"]:
@@ -302,6 +309,29 @@ class Workspace:
                         p, d["role"], d["refs"], d.get("handoff"), d.get("brief", "")
                     )
                 }
+            if op == "contextPreview":
+                from . import context_compiler
+
+                role = d["role"]
+                dom.require(role in providers.ROLES, "未知角色")
+                pack = context_compiler.compile_context_pack(
+                    p,
+                    role,
+                    providers.ROLES[role],
+                    d["refs"],
+                    handoff=d.get("handoff"),
+                    brief=d.get("brief", ""),
+                    max_tokens=int(d.get("maxTokens", 7500)),
+                    permission_profile=str(d.get("permissionProfile", "local-only")),
+                    method_id=d.get("methodId"),
+                )
+                return {**pack.metadata(), "text": pack.prompt_text}
+            if op == "methodCheck":
+                from . import methods
+
+                return methods.evaluate_eligibility(
+                    p, d.get("refs", []), method_id=d.get("methodId")
+                )
             if op == "export":
                 return self.export(p, d)
             if op == "topology":
