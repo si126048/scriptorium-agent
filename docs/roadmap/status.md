@@ -1,68 +1,92 @@
-# Scriptorium 4.0 开发进度
+# Scriptorium 4.0 开发进度与 Gate 验收状态
 
-## 本地 Studio 联调
+更新：2026-12-24（本机 Windows 验证；**远端 GitHub Actions CI 尚未触发推送**）。
 
-使用 [本地启动入口](../../apps/studio/README.md) 连接 React、Python 和 Rust 项目快照。已有项目创建、馆藏与个人导入、摘录和证据回查、主张及回应、规则对读、角色配置、文稿编辑、审批记录、导出和历史恢复。浏览器联调用合成文本走通两种语言、下载和重开。真实云端、C01 学术验收、外部连接器和模型训练未据此判定通过。下方保留各轮历史。
+> **数据与范围声明：** 下表所有 `verified` 结论均仅覆盖**本机临时目录中的合成文本 / 明确公版短文本与本地回环 Mock 模型服务**，不含私人书库读取、付费云端 API 调用或正式学术同行评审。**局部工程通过不等于阶段全面通过。** C01 指定四份原典（《1844 年经济学哲学手稿》《关于费尔巴哈的提纲》核定本、《1857 年导言》《资本论》卷一第一章第四节）的完整授权版本与人工学术评审仍处于 **blocked** 状态。
 
-## Studio 首轮前端交付
+---
 
-Gemini 的 [Studio 工作台](../../apps/studio/README.md) 已加入本地工作树，使用合成数据和 FixturePort。前端支持双稿对照、证据回查、模拟修订及运行状态操作。真实数据桥接尚未完成，见 [契约联调建议](../../apps/studio/CONTRACT-NOTES.md)。
+## P0–P6 工作包状态总览
 
-Rust 工作区快照命令和 apps/host 内的研究、模型与出版模块为开发中的基础代码，尚未接到 Studio。下方各轮记录反映当时的状态。
+| 阶段 | 工作包 | 状态 | 已验证证据 / 命令 | 尚缺项与阻塞原因 |
+| :--- | :--- | :---: | :--- | :--- |
+| **P0** | P0-E01–E04 工程审计与 ADR | `verified` | [审计摘要](../audit/overview.md)、[ADR 草案](../adr/ADRs.md)、[插件 3.6 验收](../acceptance/plugin-3.6-20261027.md) | 仅为技术基线审计，不含授权原典准备 |
+| **P0** | P0-R C01 授权原典与方法卡 | `blocked` | 未访问私人库或未授权版本 | 四处指定原典版本、译者、页码、使用许可及 24/12 题评测集未备齐 |
+| **P1** | 事件存储、幂等回执与离线网关 | `verified` | `cargo fmt --all --check`、`cargo clippy --workspace --all-targets --locked -- -D warnings`、`cargo test --workspace --locked`（**21/21**，含 6 项 `protocol.rs`）；`verify-studio-gate.py` `G06` / `G07` | 仅覆盖离线策略与 SQLite WAL；未做强制断电/OS 级沙箱压测；Rust 尚未直接承担 HTTP 套接字 |
+| **P1** | 统一流式协议、Mock 可靠性、预算与队列（P1-M02/M03） | `partial` | `pytest`（**38/38**，含 16 项 `test_transport_protocol.py` 四协议 SSE/JSON + 回环 401/403/429/302/超时/取消/断流/缺用量/泄密/只读工具提案 + Qwen/百炼兼容测试）；`verify-studio-gate.py` `G05`（真 SSE 分块、请求 ID、断流 `partial`/`cost=None` 阻断续调直到人工 `settle`、单步队列） | **待办**：统一由 Rust 网关承担网络执行（见 [ADR-004](../adr/ADRs.md)）、7 大系列真实云端异常/限流采样及由用户按 [Qwen 验收指南](../qwen-acceptance.md) 执行付费账户实测 |
+| **P1** | 真实云端模型联网验收 | `blocked` | 仅完成静态端点与凭据引用校验 | 缺少获准的账号、地域、预算上限与计费对账实测 |
+| **P2** | 原典身份、YAML 排除、Unicode 引文与失效检测 | `verified` | `pytest`（22/22）、`verify-studio-gate.py` `G01` / `G02` / `G03`、`apps/studio` `Vitest`（25/25） | 纸本页码核定与扫描版 OCR 仍待补齐；非 C01 正式底本 |
+| **P2** | FTS5 三元组检索、LCS 逐字对读与 Studio 工作台 | `partial` | `apps/studio` `typecheck` / `lint` / `build` / `Vitest`（**26/26**）/ `test:e2e`（2/2）/ `runtime-smoke.mjs`；**20 视图**双主题（画廊白 `LAB` + 深墨 `INK`）实机截图（零溢出/零报错） | PDF.js 原生版面渲染、长卷分页加载与真实用户可用性评测待补 |
+| **P3** | 科研图形与可复现导出 | `verified` | `verify-studio-gate.py` `G04` / `G10`（Matplotlib PNG、SHA-256 审查哈希门禁、私有档案 `render.py` 逐字节重建 SVG） | 需在实际目标排版字体环境中人工目检复杂长图题与多组数据 |
+| **P3** | 中英文稿件、四项审查门禁、实编译与恢复 | `partial` | `verify-studio-gate.py` `G10`（MD/DOCX/Typst PDF/XeLaTeX 工程 ZIP、未审草稿标识、缺语种/伪引用/3-of-4 拦截、非破坏性恢复）；本机 MiKTeX `xelatex` 中英实编译 exit 0 | **阻塞**：C01 真实双语长篇样稿（4 份样稿）及外部人工学术审校尚未进行 |
+| **P4** | 研究图谱、书目冲突与 Obsidian 三方合并 | `partial` | `verify-studio-gate.py` `G03` / `G08`（NetworkX 路径与修订差异、CSL-JSON 冲突拦截、Obsidian 导出与三方冲突拒绝/确认门禁） | **待办**：Zotero 桌面端/在线库与 Crossref 真实远端服务联调 |
+| **P4** | 形式化推理（命题逻辑 + Lean 4.19.0） | `verified` | `verify-studio-gate.py` `G09` + 独立复测（本机 Lean 4.19.0：`verified` 空公理依赖、`counterexample`、`inconsistent`、改主张自动 `stale`、ZIP 导出） | 仅限最多 6 个命题符号与 8 条前提的受限命题逻辑；不含一阶逻辑或历史事实认证 |
+| **P5** | 训练数据集与许可治理 | `blocked` | 未启动 | 需先具备明确训练许可与人工复核数据；未建训练流水线 |
+| **P6** | Studio CI、桌面打包与正式验收 | `partial` | `.github/workflows/ci.yml` 新增 `studio` job（YAML 校验通过）；全部等价命令已在本机通过 | **待办**：推送后跑远端 GitHub Actions CI、Tauri 2 原生桌面安装包、C01 正式学术验收 |
 
-## P1 第二轮 · 本地稿本核对
+---
 
-Rust CLI 经本地网关策略检查，按 PhiloForge 目录读取指定条目并校验来源和正文哈希。使用稿本首尾标识限定检索区间，按词句生成待核位置，通过临时目录内的独立 Python 进程驱动固定版本 Misaka，用模拟流调用引文工具。Rust 对返回的位置与哈希再校验，保存独立的 verified.json 和 note.md。文件仅在本地生成。
+## T01–T22 工程与学术测试矩阵
 
-在仓库根目录用 PowerShell 复现。首次运行可依次执行 prepare、verify、run、replay。后续直接执行 run 或 replay。演示配置引用本机已有的资料库编号，不包含整篇阅读稿。
+| 编号 | 验收项 | 状态 | 实测命令 / 证据 | 局限与待补 |
+| :--- | :--- | :---: | :--- | :--- |
+| **T01** | 插件 3.6 MCP 协议与空库启动 | `verified` | `python -m scriptorium doctor`、`python scripts/verify-plugin.py` | 不涵盖未安装的 Qoder / DSH / Zed 原生宿主实测 |
+| **T02** | 原典原始文件与正文双哈希 + YAML 头排除 | `verified` | `verify-studio-gate.py` `G01`、`pytest` `test_front_matter.py` | 仅在临时合成 Markdown 验证 |
+| **T03** | 馆藏源篡改 / 错版警报与禁止引证/审查 | `verified` | `verify-studio-gate.py` `G01`（篡改后触发 alert、主张 `stale`、阻断 `quote` 与 `review`、`freeze` 恢复） | 未覆盖外部文件系统并发写入压测 |
+| **T04** | Unicode 码点切片（含非 BMP emoji 与 CJK） | `verified` | `verify-studio-gate.py` `G02`（`idx_a == 8`）、`apps/studio` `evidence.test.ts` | 未覆盖长卷（>4 MB）分段偏移 |
+| **T05** | 伪造引文 / 错误偏移 / 幻觉标记拦截 | `verified` | `verify-studio-gate.py` `G02` / `G10`（拒绝伪造 `quote`、不存在证据 ID 与 `[[0000000000000000]]`） | 不自动判定学术意义上的误引或断章取义 |
+| **T06** | 竞争主张、异议与未决争议阻断定稿 | `verified` | `verify-studio-gate.py` `G03`（`disputed` 状态阻断 `approve`） | 异议质量须研究者人工判断 |
+| **T07** | 撤销证据自动使关联主张与审查失效 | `verified` | `verify-studio-gate.py` `G01`（`revoke` 后依赖主张标为 `stale`）、`App.test.tsx` | 待补充多级图谱关系与形式化记录连锁失效回归用例 |
+| **T08** | 逐字 LCS 异文对读与主张回写 | `verified` | `apps/studio` 实机截图 `06-arguments-collation.png` | 重复字可能存在多种合法对齐 |
+| **T09** | FTS5 三元组全文检索与精确高亮 | `verified` | `apps/studio` 实机截图 `04-fulltext.png`、`runtime-smoke.mjs` 链路 | 未做百万字级性能基准 |
+| **T10** | Matplotlib 术语频次图与 SHA-256 审查门禁 | `verified` | `verify-studio-gate.py` `G04`（错误哈希被拒，精确哈希通过）、截图 `runtime-figures-png.png` | 尚需在 CI Linux 环境确认中文字体安装与字形覆盖 |
+| **T11** | 中英文稿件未审草稿标识与缺语种阻断 | `verified` | `verify-studio-gate.py` `G10`（`未审草稿` / `DRAFT`；缺英文阻断 `approve`） | — |
+| **T12** | 四项人工审查（文献/方法/论证/语言）门禁 | `verified` | `verify-studio-gate.py` `G10`（3/4 阻断 `approve`，4/4 通过） | **不可**替代真实人工学术审校 |
+| **T13** | Typst PDF、DOCX 与 MiKTeX XeLaTeX 实编译 | `verified` | `verify-studio-gate.py` `G10` + 本机 `xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error main.tex`（中英均 exit 0） | 无 TeX 发行版环境仅可用内置 Typst 生成 PDF |
+| **T14** | 私有档案导出、脱敏清单与 `render.py` 离线重建 | `verified` | `verify-studio-gate.py` `G10`（`redacted: true` 清单；`rebuilt.svg == figure.svg`） | 私有档案未加密，禁止公开分发 |
+| **T15** | 非破坏性历史恢复（重置审查、保留账目） | `verified` | `verify-studio-gate.py` `G10`（恢复新建修订、`approved=None`、`calls` 与预算保留） | — |
+| **T16** | 预算超限、未授权、篡改预览拦截、四协议流式归一化与断流对账 | `partial` | `pytest` `test_transport_protocol.py`（16 项，覆盖 `chat`/`responses`/`messages`/`gemini` SSE 拆包与 JSON、Qwen/百炼 Bearer 与未知费用、只读工具提案、401/403/429/302/超时/取消/断流/缺用量/凭据脱敏）；`cargo test` `protocol.rs`（6/6）；`verify-studio-gate.py` `G05`（真 SSE 断流标 `partial`/`cost=None` 阻断后续调用直到 `settle`） | **未覆盖**真实云端付费账单、7 系列在线限流行为与 Rust 原生 HTTP 传输 |
+| **T17** | 暂停/恢复幂等回执与 HTTP 409 并发冲突 | `verified` | `verify-studio-gate.py` `G06`、`crates/storage/tests/journal.rs`、`crates/cli/tests/restart.rs` | 未做强制断电与进程强杀压测 |
+| **T18** | 跨项目隔离与 CSRF / Origin / Host 403 防护 | `verified` | `verify-studio-gate.py` `G07`（跨项目引用返回 400；非法令牌/Origin/Host 返回 403） | 单用户可信本机模型，不含多租户鉴权 |
+| **T19** | 书目冲突拦截与 Obsidian 三方冲突门禁 | `partial` | `verify-studio-gate.py` `G08`（CSL-JSON 冲突阻断 `approve`；Obsidian 冲突未确认返回 400） | Zotero 桌面/Web 与 Crossref 真实远端联调待做 |
+| **T20** | 研究图谱拓扑分析、最短路径与修订差异 | `verified` | `verify-studio-gate.py` `G03`、截图 `runtime-research-graph.png` | 中心性仅描述连接结构，不构成学术判断 |
+| **T21** | 形式化推理与 Lean 4.19.0 零公理校验 | `verified` | `verify-studio-gate.py` `G09`（`verified`/`counterexample`/`inconsistent` + ZIP） | 无 Lean 的机器优雅降级为 `unavailable` |
+| **T22** | Studio 远端 CI、Tauri 打包与 C01 正式学术验收 | `blocked` | 本地 CI 等价命令与 `17/17` 实机视图均已通过 | 远端 CI 未推送运行；Tauri 2 未打包；C01 原典与人工评审缺失 |
 
-```powershell
-cargo build --locked
-foreach ($topic in 'theses','theses-1888') {
-  $a = @('research',"examples/$topic.json",'../PhiloForge-Library','../Scriptorium-P0/reference/Misaka-Agent','output/theses')
-  .\target\debug\scriptorium-cli.exe @a run
-  .\target\debug\scriptorium-cli.exe @a replay
-}
+---
+
+## 本机等价 CI 执行记录（2026-12-24）
+
+```text
+# Rust 离线核心
+cargo fmt --all --check                                         # PASS (exit 0)
+cargo clippy --workspace --all-targets --locked -- -D warnings  # PASS (exit 0)
+cargo test --workspace --locked                                 # PASS (21/21, incl. 6 protocol)
+
+# Python 插件、Host 与工程门禁
+ruff check scriptorium tests scripts apps/host                  # PASS (0 errors)
+python -m scriptorium doctor                                    # PASS (3.6.0, mcp_available=true)
+python -m pytest -q                                             # PASS (38/38, incl. 16 transport/SSE/Qwen)
+python scripts/verify-plugin.py                                 # PASS (qwen_requested=false)
+python scripts/verify-studio-gate.py                            # PASS (G01–G10, synthetic + loopback SSE mock + Lean 4.19.0)
+
+# Studio 前端（apps/studio）
+npm.cmd run typecheck                                           # PASS (0 errors)
+npm.cmd run lint                                                # PASS (0 warnings)
+npm.cmd test                                                    # PASS (26/26)
+npm.cmd run build                                               # PASS
+npm.cmd run test:e2e                                            # PASS (2/2)
+node runtime-smoke.mjs                                          # PASS
+
+# 出版实编译（独立临时目录）
+MiKTeX xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error main.tex  # zh/en PASS (1 page each)
 ```
 
-- 两份稿本各核对 3 句。prepare 后状态暂停，verify 后版本 5，run 后版本 6，replay 只读检查已生成笔记。verify 之后的两步均未启动 Worker。37 项本地测试通过，其中 Rust 15 项、Python 22 项。
-- 这是明确边界与关键词下的字面核验。尚无自主研究、语义判断、联网模型、正式页码或学术批准。仅离线只读工具允许在未保存结果时重试。尚未验证强制断电、付费调用恢复与操作系统级沙箱。
-- 前端未实现。[Studio 交接说明](../handoff/README.md) 含合成数据和提议契约。下一项是确定只读项目快照与稿本定位映射，随后再接入受控运行命令。
+---
 
-## P1 第一轮 · 离线验证
+## 历史轮次摘要
 
-在 [P0 审计基线](../audit/overview.md) 上增量开发。现有 3.6 插件仍可使用。下表仅涵盖本地 Windows 测试，未验证真实供应商或完整 C01 案例。
-
-| 工作包 | 通过的检查 | 下一项验收 |
-|---|---|---|
-| [P1-M01 模型网关](../../crates/model-gateway/src/lib.rs) | 配置往返、别名冲突、角色默认与覆盖、端点授权、拒绝缺失能力和超限请求、模拟调用 | 实现消息块、工具事件与用量协议。补齐七系列与本地端点的离线契约样例 |
-| [P1-R01 事件存储](../../crates/storage/src/lib.rs) | SQLite WAL、事务快照、项目与运行分区、版本冲突、并发去重、失败回滚、重启重放、未知费用暂停、备份重开 | 进程意外退出测试、持久化待发队列、执行权限与产物引用 |
-| [命令行演示](../../crates/cli/src/main.rs) | 启动、暂停、关库重开、恢复、预留、结算、结束。相同数据库执行两次，模拟调用次数为 1 和 0，版本均为 6 | 用 Rust 调度受控 Python Worker，做中断恢复演练 |
-| [Misaka 实验](../../scripts/verify-misaka-offline.py) | 固定上游版本，模拟两轮模型输出，Agent 调用 Scriptorium 引文工具，接受正文并拒绝标题 | 当前为独立 Python 测试。需经 Rust 网关、进程隔离、取消和超时验证 |
-| [资料库引文](../../tests/test_front_matter.py) | 引文定位排除开头 YAML 区域，保留原字符偏移。使用《提纲》候选稿临时复测，正文通过，篡改句和标题被拒 | 搜索和阅读仍保留原文件内容。继续区分编者注、正文、译本和纸本页码。安全拦截的 1 篇仍待核查 |
-
-## 本地复现
-
-在仓库根目录运行。首次构建需要 Rust 工具链、C 编译器与依赖下载。Python 使用已有开发环境。示例仅处理合成数据，请给演示使用独立的新文件名。
-
-```powershell
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
-cargo run -p scriptorium-cli -- check crates/model-gateway/examples/offline.json
-cargo run -p scriptorium-cli -- demo demo-local.sqlite3
-cargo run -p scriptorium-cli -- demo demo-local.sqlite3
-python -m ruff check scriptorium tests scripts
-python -m pytest -q --tb=short
-python scripts/verify-plugin.py
-python scripts/verify-misaka-offline.py ../Scriptorium-P0/reference/Misaka-Agent
-```
-
-本轮 11 项 Rust 测试、22 项 Python 测试及两个独立联调脚本通过。最后一条需要 [固定提交的干净 Misaka 源码](../audit/misaka-integration.md) 和相应依赖。CI 增加了 Rust 工作区检查，远程 CI 尚未运行。
-
-## 边界与下一步
-
-- 当前只执行 Mock。配置用环境变量名引用密钥，不可将密钥写入端点或标识符。联网前需验证地址解析、禁用未授权重定向、检查各供应商凭据及项目外发政策。
-- 运行日志每次追加前全量重放并核对快照，适用于短演示。预算使用同一币种的百万分之一单位，示例预算为零。运行中只允许一笔待结算请求。中断后遇到已预留但未确认的调用禁止自动重试，后续需补人工对账入口。
-- 下一轮先把两个独立验证接成一条流程。用合成片段驱动 Rust 任务、Python 单工具与引文核验，在工具结果返回前后中断，确认能够恢复或明确暂停，且不会重复执行。
-- 学术线同步补齐 1844 手稿、1857《导言》与《资本论》卷一第一章第四节，核定《提纲》版本。原典使用、外发范围、API 预算及评审安排仍按 P0 清单落实。
+- **本地 Studio 联调**：打通 React、Python Host 与 Rust 快照，完成项目创建、馆藏与上传导入、Unicode 摘录、主张回应、规则对读、文稿编辑、导出与历史恢复。
+- **Studio 首轮前端交付**：基于合成数据 `studio-demo.json` 与 `FixtureStudioPort` 建立三栏精读界面、失效提示与契约建议（见 [CONTRACT-NOTES.md](../../apps/studio/CONTRACT-NOTES.md)）。
+- **P1 第二轮 · 本地稿本核对**：Rust CLI 经本地网关策略与临时 Python 进程核对样本稿本并校验双哈希。
+- **P1 第一轮 · 离线验证**：落地 `crates/model-gateway`、`crates/storage` SQLite WAL 事件日志与 `crates/cli` 演示命令。

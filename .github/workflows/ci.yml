@@ -21,7 +21,7 @@ jobs:
           python-version: '3.12'
           cache: pip
       - run: pip install -e ".[dev,build]"
-      - run: ruff check scriptorium/ tests/ scripts/
+      - run: ruff check scriptorium/ tests/ scripts/ apps/host/
       - run: python -m scriptorium doctor
       - run: pytest -q --tb=short
       - run: python scripts/verify-plugin.py
@@ -33,3 +33,33 @@ jobs:
             output/plugin36-smoke/mcp-check.json
             output/plugin36-smoke/research-context.json
             output/scriptorium-3.6.0/
+  studio:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/studio/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - run: pip install -e ".[dev]"
+      - run: pip install -r apps/host/requirements.txt
+      - run: cargo build --locked -p scriptorium-cli
+      - run: npm --prefix apps/studio ci --no-audit --no-fund
+      - run: npm --prefix apps/studio run typecheck
+      - run: npm --prefix apps/studio run lint
+      - run: npm --prefix apps/studio test
+      - run: npm --prefix apps/studio run build
+      - working-directory: apps/studio
+        run: npx playwright install --with-deps chromium
+      - run: npm --prefix apps/studio run test:e2e
+      - run: node apps/studio/runtime-smoke.mjs
+      - run: pytest -q tests/test_transport_protocol.py
+      - run: python scripts/verify-studio-gate.py
