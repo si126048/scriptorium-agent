@@ -17,6 +17,8 @@ from urllib.parse import urlsplit
 from . import (
     bibliography,
     connectors,
+    dialectic,
+    figure_ir,
     figures,
     obsidian,
     proofs,
@@ -201,6 +203,13 @@ class Workspace:
                 "proofs": [
                     {**item, "status": proofs.status(p, item)} for item in p.get("proofs", [])
                 ],
+                "debateEvents": p.get("debateEvents", []),
+                "branches": p.get("branches", []),
+                "divergences": p.get("divergences", []),
+                "figureIrs": [
+                    {**item, "status": figure_ir.status(p, item)}
+                    for item in p.get("figureIrs", [])
+                ],
                 "noteProposals": p.get("noteProposals", []),
                 "annotations": p.get("annotations", {}),
                 "bibliography": p.get("bibliography", []),
@@ -290,6 +299,7 @@ class Workspace:
                 "preview",
                 "contextPreview",
                 "methodCheck",
+                "debateStatus",
                 "export",
                 "stepPreview",
                 "topology",
@@ -332,6 +342,8 @@ class Workspace:
                 return methods.evaluate_eligibility(
                     p, d.get("refs", []), method_id=d.get("methodId")
                 )
+            if op == "debateStatus":
+                return dialectic.status(p)
             if op == "export":
                 return self.export(p, d)
             if op == "topology":
@@ -351,6 +363,12 @@ class Workspace:
             else:
                 if op == "formalize":
                     proofs.create(p, d)
+                elif op == "debateAction":
+                    dialectic.record_action(p, d)
+                elif op == "figureIrCreate":
+                    figure_ir.create(p, d, self.sql("history", id=p["id"]))
+                elif op == "figureIrReview":
+                    figure_ir.review(p, d)
                 elif op == "proofRetry":
                     proofs.retry(p, d)
                 elif op == "noteImport":
@@ -404,6 +422,10 @@ class Workspace:
                         schedule.close(p, "stopped")
                     old = self.read(p["id"], int(d["revision"]))
                     p["figures"] = old.get("figures", [])
+                    p["figureIrs"] = old.get("figureIrs", [])
+                    p["debateEvents"] = old.get("debateEvents", [])
+                    p["branches"] = old.get("branches", [])
+                    p["divergences"] = old.get("divergences", [])
                     p["proofs"] = old.get("proofs", [])
                     p["relations"] = old.get("relations", [])
                     p["bibliography"] = old.get("bibliography", [])
@@ -476,6 +498,8 @@ class Workspace:
             return proofs.archive(p, d["id"])
         if fmt in ("plotPng", "plotSvg", "plotPdf", "plotZip"):
             return figures.export(p, d)
+        if fmt in ("figureIrSvg", "figureIrTikz", "figureIrJson", "figureIrZip"):
+            return figure_ir.export(p, d)
         if fmt in ("csl", "vault", "graphml"):
             from .exchange import exchange
 
