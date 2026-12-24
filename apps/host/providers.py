@@ -3,12 +3,12 @@
 import json
 import os
 import re
+import threading
 import time
-
-import httpx
 
 from scriptorium.plugin.security import has_credentials
 
+from . import transport
 from .domain import current, field, pick, require, uid
 
 # Endpoint, protocol, credential reference. Models and pricing are configured by the researcher.
@@ -59,7 +59,7 @@ def available():
             "env": key,
             "configured": bool(os.getenv(key)) if key else None,
             "local": not key,
-            "capabilities": ["text"],
+            "capabilities": ["text", "streaming"],
         }
         for name, (url, proto, key) in CATALOG.items()
     }
@@ -184,7 +184,16 @@ def reserve(p, d, *, probe=False):
     return call, text
 
 
-def invoke(call, text):
+def invoke(
+    call,
+    text,
+    *,
+    stream=True,
+    cancel: threading.Event | None = None,
+    allowed_tools=(),
+    required_capabilities=None,
+    timeout=90.0,
+):
     url, proto, env = CATALOG[call["provider"]]
     if not env:
         url = call["url"]
@@ -213,43 +222,71 @@ def invoke(call, text):
         if proto == "responses":
             body = {"model": model, "input": text, "max_output_tokens": tokens, "store": False}
     # No fallback, redirect, retries, environment proxies or response bodies in logs.
-    with httpx.Client(follow_redirects=False, trust_env=False, timeout=90) as client:
-        res = client.post(url, json=body, headers=headers)
-        res.raise_for_status()
-        data = res.json()
-    if proto == "messages":
-        answer = "".join(part["text"] for part in data["content"] if part["type"] == "text")
-    elif proto == "gemini":
-        answer = "".join(
-            part.get("text", "")
-            for part in data["candidates"][0]["content"]["parts"]
-            if not part.get("thought")
+    try:
+        result = transport.execute_http(
+            provider=call["provider"],
+            protocol=proto,
+            model=model,
+            url=url,
+            headers=headers,
+            body=body,
+            declared_capabilities=("text", "streaming"),
+            required_capabilities=required_capabilities or ("text",),
+            allowed_tools=allowed_tools,
+            stream=stream,
+            local_free_when_complete=not env,
+            cancel=cancel,
+            timeout=timeout,
         )
-    elif proto == "responses":
-        answer = "".join(
-            part["text"]
-            for item in data["output"]
-            for part in item.get("content", [])
-            if part.get("type") == "output_text"
+    except transport.TransportError as exc:
+        call.update(
+            state="failed",
+            completion=exc.completion,
+            errorKind=exc.kind,
+            usageKnown=False,
+            requestId=exc.request_id,
+            cost=None,
         )
-    else:
-        answer = data["choices"][0]["message"]["content"]
+        raise
+
+    call.update(
+        input=result.input_tokens,
+        output=result.output_tokens,
+        usageKnown=result.usage_known,
+        completion=result.status,
+        streamed=bool(result.provenance and result.provenance.streamed),
+        requestId=result.provenance.request_id if result.provenance else None,
+        cost=result.cost_micros,
+    )
+    if result.status != "complete":
+        call.update(state="failed", errorKind=result.error_kind or "incomplete", cost=None)
+        raise transport.TransportError(
+            result.error_kind or "truncated",
+            f"Incomplete model response ({result.status})",
+            request_id=call["requestId"],
+            partial_text=result.text,
+            usage_known=False,
+            completion=result.status,
+        )
+    answer = result.text
     require(
         isinstance(answer, str) and answer.strip() and not has_credentials(answer), "无可用回答"
     )
-    usage = data.get("usage", data.get("usageMetadata", {}))
-    call.update(
-        input=usage.get("input_tokens", usage.get("prompt_tokens", usage.get("promptTokenCount"))),
-        output=usage.get(
-            "output_tokens", usage.get("completion_tokens", usage.get("candidatesTokenCount"))
-        ),
-        state="returned",
-        cost=None if env else 0,
-    )
-    return {
+    call["state"] = "returned"
+    reply = {
         "text": answer[:50000],
         "role": call["role"],
         "via": call["provider"] + " / " + model,
         "time": int(time.time()),
         "refs": call["refs"],
+        "streamed": call["streamed"],
+        "usageKnown": call["usageKnown"],
     }
+    if call["requestId"]:
+        reply["requestId"] = call["requestId"]
+    if result.tool_proposals:
+        reply["toolProposals"] = [
+            {"id": p.id, "name": p.name, "arguments_json": p.arguments_json}
+            for p in result.tool_proposals
+        ]
+    return reply

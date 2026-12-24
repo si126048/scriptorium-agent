@@ -2,8 +2,17 @@
 
 import json
 import re
+import sys
 
 TOKEN = re.compile(r"\[\[([a-f0-9]{16})\]\]")
+
+
+def _font_stack():
+    if sys.platform.startswith("linux"):
+        return '("Libertinus Serif", "Noto Sans CJK SC")'
+    if sys.platform == "darwin":
+        return '("Libertinus Serif", "PingFang SC")'
+    return '("Libertinus Serif", "Noto Sans SC", "SimSun")'
 
 
 def literal(value):
@@ -24,7 +33,9 @@ def template(m):
     content = [
         '#set page(paper: "a4", margin: (x: 26mm, y: 25mm), numbering: "1",',
         '  header: align(right, text(size: 9pt, fill: rgb("#58685f"), ' + status + ")))",
-        '#set text(font: ("Libertinus Serif", "Noto Sans SC", "SimSun"), lang: "'
+        "#set text(font: "
+        + _font_stack()
+        + ', lang: "'
         + language
         + '", size: 11pt)',
         "#set par(justify: true, leading: 0.75em, spacing: 1em)",
