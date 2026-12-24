@@ -314,28 +314,45 @@ export function ModelDesk({ s, home, save, report }: Desk) {
   const w = s.work!;
   const [role, pickRole] = useState("主研");
   const [provider, pickProvider] = useState(w.roles[role] ?? "Ollama");
-  const [model, setModel] = useState(w.profiles[provider]?.model ?? "");
+  const [model, setModel] = useState(w.roleProfiles[role]?.model ?? "");
+  const [port, setPort] = useState(
+    new URL(w.roleProfiles[role]?.url ?? home.providers[provider]!.url).port,
+  );
+  const [probe, setProbe] = useState(false);
   const [refs, choose] = useState<string[]>([]);
   const [preview, setPreview] = useState("");
   const [limit, amount] = useState("0");
   const [ack, consent] = useState(false);
   const [previewRev, rev] = useState(0);
   const meta = home.providers[provider]!;
+  const url = meta.local
+    ? "http://127.0.0.1:" + port + "/v1/chat/completions"
+    : meta.url;
   const active =
-    w.roles[role] === provider && w.profiles[provider]?.model === model;
+    w.roles[role] === provider &&
+    w.roleProfiles[role]?.model === model &&
+    w.roleProfiles[role]?.url === url;
+  const recent = [...w.calls]
+    .reverse()
+    .find((c) => c.provider === provider && c.model === model && c.url === url);
   function reset() {
+    setProbe(false);
     setPreview("");
     consent(false);
   }
-  function selectProvider(v: string) {
+  function selectProvider(v: string, nextRole = role) {
     pickProvider(v);
-    setModel(w.profiles[v]?.model ?? "");
+    const saved =
+      w.roles[nextRole] === v ? w.roleProfiles[nextRole] : undefined;
+    setModel(saved?.model ?? "");
+    setPort(new URL(saved?.url ?? home.providers[v]!.url).port);
     reset();
   }
   const blocked = w.calls.some((c) => c.cost === null);
   const [handoff, pass] = useState<number[]>([]);
   const [brief, instruct] = useState("");
   async function inspect() {
+    reset();
     try {
       const reply = await act<{ text: string }>(s, "preview", {
         refs,
@@ -359,7 +376,7 @@ export function ModelDesk({ s, home, save, report }: Desk) {
           value={role}
           onChange={(e) => {
             pickRole(e.target.value);
-            selectProvider(w.roles[e.target.value] ?? "Ollama");
+            selectProvider(w.roles[e.target.value] ?? "Ollama", e.target.value);
           }}
         >
           {home.roles.map((r) => (
@@ -386,16 +403,32 @@ export function ModelDesk({ s, home, save, report }: Desk) {
         />
       </div>
       <small>
-        {meta.protocol} · {meta.url}
+        {meta.protocol} · {url}
         <br />
         {meta.env
           ? meta.env +
             (meta.configured
               ? " 已配置，未探测"
               : " 未配置，请在启动前设置环境变量")
-          : "本机回环服务，需已启动 Ollama"}
-        。同一供应商的角色共用模型 ID。
+          : "本机回环服务"}
+        。{meta.capabilities.join("、")} ·{" "}
+        {recent ? "最近调用 " + recent.state : "尚无调用记录"}
       </small>
+      {meta.local && (
+        <label>
+          本地端口{" "}
+          <input
+            type="number"
+            min="1"
+            max="65535"
+            value={port}
+            onChange={(e) => {
+              setPort(e.target.value);
+              reset();
+            }}
+          />
+        </label>
+      )}
       <form
         className="rt-row"
         onSubmit={async (e) => {
@@ -406,6 +439,7 @@ export function ModelDesk({ s, home, save, report }: Desk) {
             role,
             provider,
             model,
+            port: meta.local ? port : undefined,
             currency: d.get("currency"),
             budget: Math.round(Number(d.get("budget")) * 1e6),
           });
@@ -424,11 +458,29 @@ export function ModelDesk({ s, home, save, report }: Desk) {
           <option>CNY</option>
           <option>USD</option>
         </select>
-        <button className="btn" disabled={!model.trim()}>
+        <button
+          className="btn"
+          disabled={
+            !model.trim() ||
+            (meta.local && (!port || Number(port) < 1 || Number(port) > 65535))
+          }
+        >
           保存配置
         </button>
       </form>
       <h3>单次请求</h3>
+      <button
+        className="btn"
+        disabled={!active || blocked || s.run.phase !== "Running"}
+        onClick={() => {
+          reset();
+          setProbe(true);
+          setPreview("Reply with the single word OK.");
+          rev(s.run.revision);
+        }}
+      >
+        预览连通性检查 · 仅发送固定短句
+      </button>
       <textarea
         value={brief}
         maxLength={1200}
@@ -492,10 +544,13 @@ export function ModelDesk({ s, home, save, report }: Desk) {
             本次预留金额{" "}
             <input
               type="number"
-              min="0"
+              min={meta.local ? "0" : "0.000001"}
               step="0.000001"
               value={limit}
-              onChange={(e) => amount(e.target.value)}
+              onChange={(e) => {
+                amount(e.target.value);
+                consent(false);
+              }}
             />
             {s.run.currency}
           </div>
@@ -513,10 +568,16 @@ export function ModelDesk({ s, home, save, report }: Desk) {
           </label>
           <button
             className="btn btn-primary"
-            disabled={!ack || meta.configured === false || !active || blocked}
+            disabled={
+              !ack ||
+              meta.configured === false ||
+              !active ||
+              blocked ||
+              (!meta.local && Number(limit) <= 0)
+            }
             onClick={async () => {
               consent(false);
-              await save("invoke", {
+              await save(probe ? "probe" : "invoke", {
                 provider,
                 role,
                 refs,
@@ -529,7 +590,7 @@ export function ModelDesk({ s, home, save, report }: Desk) {
               reset();
             }}
           >
-            发送一次 · 结果写入研究讨论
+            {probe ? "执行连通性检查" : "发送一次 · 结果写入研究讨论"}
           </button>
         </>
       )}
@@ -539,6 +600,15 @@ export function ModelDesk({ s, home, save, report }: Desk) {
         <div key={c.id} className="rt-item">
           <b>
             {c.role} · {c.provider} / {c.model}
+            {c.probe &&
+              " · 连通性检查 " +
+                (c.probeResult === "ok"
+                  ? "通过"
+                  : c.probeResult
+                    ? "回复不符"
+                    : c.state === "failed" || c.previous === "failed"
+                      ? "失败"
+                      : "待确认")}
           </b>
           <p>
             {c.state} · 输入 {c.input ?? "未知"} / 输出 {c.output ?? "未知"} ·

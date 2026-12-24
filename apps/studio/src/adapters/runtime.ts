@@ -16,11 +16,19 @@ export interface Home {
   roles: string[];
   providers: Record<
     string,
-    { env: string; configured: boolean | null; url: string; protocol: string }
+    {
+      env: string;
+      configured: boolean | null;
+      url: string;
+      protocol: string;
+      local: boolean;
+      capabilities: string[];
+    }
   >;
 }
 type Language = "zh" | "en";
 export type Task = {
+  url?: string;
   role: string;
   brief: string;
   passPrevious: boolean;
@@ -101,8 +109,13 @@ export interface Work {
   approved: { name: string; time: number } | null;
   reviews: Record<string, { name: string; note: string; time: number }>;
   roles: Record<string, string>;
+  roleProfiles: Record<string, { model: string; url: string }>;
   profiles: Record<string, { model: string }>;
   calls: {
+    probe?: boolean;
+    probeResult?: string;
+    previous?: string;
+    url?: string;
     id: string;
     provider: string;
     model: string;

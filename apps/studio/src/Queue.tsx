@@ -209,7 +209,9 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
                           required
                           type="number"
                           step="0.000001"
-                          min={step.provider === "Ollama" ? 0 : 0.000001}
+                          min={
+                            home.providers[step.provider]?.local ? 0 : 0.000001
+                          }
                           value={amount}
                           onChange={(e) => {
                             limit(e.target.value);
@@ -223,7 +225,7 @@ export function ResearchQueue({ s, home, save, report }: Desk) {
                           checked={approved}
                           onChange={(e) => approve(e.target.checked)}
                         />
-                        我授权向 {step.provider} 的 {step.model}{" "}
+                        我授权向 {step.provider} 的 {step.model} {step.url}
                         发送以上内容并承担本次费用。
                       </label>
                       <button

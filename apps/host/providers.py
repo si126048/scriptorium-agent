@@ -28,8 +28,20 @@ CATALOG = {
     ),
     "GLM": ("https://open.bigmodel.cn/api/paas/v4/chat/completions", "chat", "ZHIPU_API_KEY"),
     "Kimi": ("https://api.moonshot.cn/v1/chat/completions", "chat", "MOONSHOT_API_KEY"),
+    "MiniMax": ("https://api.minimax.io/v1/chat/completions", "chat", "MINIMAX_API_KEY"),
+    "Ark / 豆包": (
+        "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+        "chat",
+        "ARK_API_KEY",
+    ),
+    "硅基流动": ("https://api.siliconflow.cn/v1/chat/completions", "chat", "SILICONFLOW_API_KEY"),
+    "OpenRouter": ("https://openrouter.ai/api/v1/chat/completions", "chat", "OPENROUTER_API_KEY"),
     "Ollama": ("http://127.0.0.1:11434/v1/chat/completions", "chat", ""),
+    "vLLM": ("http://127.0.0.1:8000/v1/chat/completions", "chat", ""),
+    "llama.cpp": ("http://127.0.0.1:8080/v1/chat/completions", "chat", ""),
+    "LM Studio": ("http://127.0.0.1:1234/v1/chat/completions", "chat", ""),
 }
+PROBE = "Reply with the single word OK."
 ROLES = {
     "主研": "提出可反驳的回答，并列明证据范围。",
     "校勘": "逐字比较，明确标出不能推断的内容。",
@@ -46,9 +58,17 @@ def available():
             "protocol": proto,
             "env": key,
             "configured": bool(os.getenv(key)) if key else None,
+            "local": not key,
+            "capabilities": ["text"],
         }
         for name, (url, proto, key) in CATALOG.items()
     }
+
+
+def profile(p, role):
+    name = p["roles"][role]
+    saved = p.get("roleProfiles", {}).get(role) or p["profiles"][name]
+    return {"model": saved["model"], "url": saved.get("url", CATALOG[name][0])}
 
 
 def configure(p, d):
@@ -68,7 +88,14 @@ def configure(p, d):
     require(d["currency"] in ["CNY", "USD"], "货币无效")
     p["budget"] = budget
     p["currency"] = d["currency"]
-    p["profiles"][name] = {"model": model}
+    url = CATALOG[name][0]
+    if not CATALOG[name][2] and d.get("port"):
+        port = int(d["port"])
+        require(1 <= port <= 65535, "端口范围为 1 到 65535")
+        url = f"http://127.0.0.1:{port}/v1/chat/completions"
+    if name == "Gemini":
+        require(re.fullmatch("[A-Za-z0-9_.-]+", model), "请使用 Gemini 模型短名称")
+    p.setdefault("roleProfiles", {})[d["role"]] = {"model": model, "url": url}
     p["roles"][d["role"]] = name
 
 
@@ -121,19 +148,19 @@ def prompt(p, role, refs, handoff=None, brief=""):
     )
 
 
-def reserve(p, d):
+def reserve(p, d, *, probe=False):
     require(p["phase"] == "Running" and d.get("consent") is True, "需要明确本次调用授权")
     role = d["role"]
     name = p["roles"].get(role)
     require(name in CATALOG and name == d["provider"], "请先配置角色和模型")
-    text = prompt(p, role, d["refs"], d.get("handoff"), d.get("brief", ""))
+    text = PROBE if probe else prompt(p, role, d["refs"], d.get("handoff"), d.get("brief", ""))
     require(text == d["preview"], "预览已经变化")
     key = CATALOG[name][2]
     require(not key or os.getenv(key), "未设置供应商环境变量")
     require(not any(c["cost"] is None for c in p["calls"]), "上次费用未知，请先对账")
     limit = int(d["limit"])
     require(
-        limit >= 0
+        0 <= limit <= 10**12
         and (not key or limit > 0)
         and sum(c["cost"] for c in p["calls"]) + limit <= p["budget"],
         "预算不足，或本次预留金额未填写",
@@ -141,11 +168,12 @@ def reserve(p, d):
     call = {
         "id": uid(),
         "provider": name,
-        "model": p["profiles"][name]["model"],
+        **profile(p, role),
+        "probe": probe,
         "role": role,
-        "refs": d["refs"],
-        "handoff": d.get("handoff", []),
-        "brief": d.get("brief", ""),
+        "refs": [] if probe else d["refs"],
+        "handoff": [] if probe else d.get("handoff", []),
+        "brief": "" if probe else d.get("brief", ""),
         "revision": p["rev"],
         "time": int(time.time()),
         "limit": limit,
@@ -158,11 +186,17 @@ def reserve(p, d):
 
 def invoke(call, text):
     url, proto, env = CATALOG[call["provider"]]
+    if not env:
+        url = call["url"]
+        require(
+            re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}/v1/chat/completions", url), "本地地址无效"
+        )
     key = os.getenv(env, "") if env else ""
     headers = {}
     model = call["model"]
     msg = [{"role": "user", "content": text}]
-    body = {"model": model, "messages": msg, "max_tokens": 2048}
+    tokens = 64 if call.get("probe") else 2048
+    body = {"model": model, "messages": msg, "max_tokens": tokens}
     if proto == "messages":
         headers = {"x-api-key": key, "anthropic-version": "2023-06-01"}
     elif proto == "gemini":
@@ -171,13 +205,13 @@ def invoke(call, text):
         headers = {"x-goog-api-key": key}
         body = {
             "contents": [{"parts": [{"text": text}]}],
-            "generationConfig": {"maxOutputTokens": 2048},
+            "generationConfig": {"maxOutputTokens": tokens},
         }
     else:
         if key:
             headers["Authorization"] = "Bearer " + key
         if proto == "responses":
-            body = {"model": model, "input": text, "max_output_tokens": 2048, "store": False}
+            body = {"model": model, "input": text, "max_output_tokens": tokens, "store": False}
     # No fallback, redirect, retries, environment proxies or response bodies in logs.
     with httpx.Client(follow_redirects=False, trust_env=False, timeout=90) as client:
         res = client.post(url, json=body, headers=headers)

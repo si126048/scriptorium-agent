@@ -24,7 +24,7 @@ def create(p, data):
             {
                 "role": role,
                 "provider": provider,
-                "model": p["profiles"][provider]["model"],
+                **providers.profile(p, role),
                 "brief": brief,
                 "passPrevious": bool(index and task.get("passPrevious")),
                 "status": "waiting",
@@ -45,7 +45,9 @@ def prepare(p):
     provider = step["provider"]
     dom.require(
         p["roles"].get(step["role"]) == provider
-        and p["profiles"][provider]["model"] == step["model"],
+        and providers.profile(p, step["role"])["model"] == step["model"]
+        and providers.profile(p, step["role"])["url"]
+        == step.get("url", providers.CATALOG[provider][0]),
         "模型配置已变化，请重建队列",
     )
     handoff = []

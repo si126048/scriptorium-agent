@@ -29,6 +29,12 @@ python -m pip install -r apps/host/requirements.txt
 
 ## 研究队列
 
+每个角色独立设置模型 ID。旧项目沿用已有供应商配置，重新保存后按角色分别记录。队列保存模型与端点，变更后需重新建立队列。支持本地 Ollama、vLLM、llama.cpp、LM Studio 的文本接口，端口可调，地址限定为 127.0.0.1。
+
+新增云端配置包括 [MiniMax](https://platform.minimax.io/docs/guides/text-generation)、[火山方舟](https://docs.volcengine.com/docs/ark/chat-api?lang=en)、[硅基流动](https://docs.siliconflow.cn/docs/usercases/use-siliconcloud-in-hougong-fushenglu) 和 [OpenRouter](https://learn.openrouter.ai/courses/first-request/make-a-request)。依次从启动环境读取 MINIMAX_API_KEY、ARK_API_KEY、SILICONFLOW_API_KEY 和 OPENROUTER_API_KEY。
+
+在“模型与费用”中可单独预览并授权连通性检查。请求只发送固定短句，最多生成 64 个 token。检查结果记录在调用账目中。云端请求需要预留预算，费用待核对时暂停后续调用。连通性检查只覆盖文本回复。
+
 在“模型与费用”配置各角色后，进入“研究讨论”安排最多八步任务。每步默认独立阅读同一组引文。勾选“转交上一步意见”后，该步的请求预览会包含上一条已采纳的回答。每次发送都需要单独确认，费用待核对时请先对账。采纳只推进队列，要将意见写入论证，请在讨论记录中提取主张并保留引文标记。
 
 队列进度随项目修订保存。中断后若显示请求已发出，可结束队列并核对账单。重新安排任务需要重新授权。恢复历史内容会结束当前队列，保留已记录的调用和队列历史。

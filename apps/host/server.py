@@ -20,6 +20,7 @@ from . import publishing as pub
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "apps/studio/dist"
 NAMES = {
+    "probe": "模型连通性检查",
     "link": "建立主张关系",
     "unlink": "移除主张关系",
     "plot": "计算术语频次",
@@ -177,6 +178,7 @@ class Workspace:
                 for e in reversed(history)
             ],
             "work": {
+                "roleProfiles": {role: providers.profile(p, role) for role in p["roles"]},
                 "figures": [
                     {**fig, "status": figures.status(p, fig)} for fig in p.get("figures", [])
                 ],
@@ -262,9 +264,13 @@ class Workspace:
             if op == "stepPreview":
                 return schedule.prepare(p)
             dom.require(p["id"] not in self.busy, "当前调用尚未结束")
-            if op in ("invoke", "step"):
-                call, text = schedule.reserve(p, d) if op == "step" else providers.reserve(p, d)
-                self.save(p, "reserve", key)
+            if op in ("invoke", "step", "probe"):
+                call, text = (
+                    schedule.reserve(p, d)
+                    if op == "step"
+                    else providers.reserve(p, d, probe=op == "probe")
+                )
+                self.save(p, "probe" if op == "probe" else "reserve", key)
                 self.busy.add(p["id"])
             else:
                 if op in ("link", "unlink"):
@@ -335,6 +341,8 @@ class Workspace:
             with self.lock:
                 if op == "step":
                     schedule.finish(p, call, result)
+                elif op == "probe" and result is not None:
+                    call["probeResult"] = "ok" if result["text"].strip() == "OK" else "unexpected"
                 elif result is not None:
                     result["call"] = call["id"]
                     p["discussion"].append(result)
