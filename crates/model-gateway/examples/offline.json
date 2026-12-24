@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "id": "demo",
+      "provider": "offline",
+      "deployment": "fixture-v1",
+      "model": "synthetic",
+      "region": "local",
+      "protocol": "Mock",
+      "endpoint": null,
+      "credential_env": null,
+      "max_tokens": 128,
+      "capabilities": [
+        "Text",
+        "Tools"
+      ],
+      "aliases": [
+        "sample"
+      ]
+    }
+  ],
+  "roles": {
+    "researcher": "sample"
+  }
+}

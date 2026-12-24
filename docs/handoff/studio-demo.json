@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "mode": "fixture",
+  "project": {
+    "id": "demo-project",
+    "name": "桥东札记校读",
+    "question": "两份稿本对刻痕数量的记载是否一致？"
+  },
+  "sources": [
+    {
+      "id": "src-a",
+      "title": "桥东札记",
+      "edition": "甲稿",
+      "language": "zh",
+      "locator": "第三节",
+      "text": "🌿 春水退后，桥下才露出三道刻痕。船工说，水一落，刻痕就能看清。",
+      "review": "pending",
+      "printedPage": null,
+      "filePage": 3,
+      "revision": 1
+    },
+    {
+      "id": "src-b",
+      "title": "桥东札记",
+      "edition": "乙稿",
+      "language": "zh",
+      "locator": "第三节",
+      "text": "🌿 春水退后，桥下才露出两道刻痕。船工说，刻痕本来就在那里。",
+      "review": "pending",
+      "printedPage": null,
+      "filePage": 4,
+      "revision": 1
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-a",
+      "sourceId": "src-a",
+      "sourceRevision": 1,
+      "start": 12,
+      "end": 16,
+      "quote": "三道刻痕",
+      "status": "matched"
+    },
+    {
+      "id": "ev-b",
+      "sourceId": "src-b",
+      "sourceRevision": 1,
+      "start": 12,
+      "end": 16,
+      "quote": "两道刻痕",
+      "status": "matched"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "text": "两份稿本对刻痕数量的记载不同。",
+      "evidenceIds": [
+        "ev-a",
+        "ev-b"
+      ],
+      "status": "pending",
+      "objection": "数量差异是否来自抄写错误？现有材料无法裁定。"
+    }
+  ],
+  "run": {
+    "id": "demo-run",
+    "phase": "Paused",
+    "revision": 2,
+    "spentMicros": null,
+    "budgetMicros": 1000000,
+    "currency": "CNY",
+    "pending": null
+  },
+  "events": [
+    {
+      "revision": 1,
+      "kind": "Start",
+      "label": "建立合成研究任务"
+    },
+    {
+      "revision": 2,
+      "kind": "Pause",
+      "label": "等待核对稿本"
+    }
+  ]
+}

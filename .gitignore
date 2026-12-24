@@ -22,6 +22,9 @@ __pycache__/
 htmlcov/
 
 # Builds and local test evidence
+/target/
+*.sqlite3-wal
+*.sqlite3-shm
 output/
 tmp/
 build/
@@ -37,3 +40,10 @@ src-tauri/
 desktop-build/
 tools/
 node_modules/
+/apps/studio/test-results/
+/apps/studio/playwright-report/
+/apps/studio/coverage/
+
+# Local audit reports contain workstation details and collection inventories
+/docs/audit/library.md
+/docs/audit/repository-audit.md

@@ -1,0 +1,9 @@
+[workspace]
+members = ["crates/model-gateway", "crates/storage", "crates/cli"]
+resolver = "2"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tempfile = "3"

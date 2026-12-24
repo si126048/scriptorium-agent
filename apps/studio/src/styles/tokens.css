@@ -1,0 +1,63 @@
+/* 青宣 · 墨石 — Scriptorium 4.0 Studio Archival Design Tokens */
+:root {
+  /* Fonts — 100% local system font stacks, zero external CDN requests */
+  --font-reading: "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC",
+    "STSong", "FangSong", "SimSun", Georgia, "Times New Roman", serif;
+  --font-ui: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI",
+    "Microsoft YaHei", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", "Liberation Mono", "Courier New",
+    monospace;
+
+  /* Archival paper & slate palette */
+  --color-shell: #f2ede3;
+  --color-shell-deep: #e8e1d4;
+  --color-surface: #fbf9f4;
+  --color-surface-elevated: #fffdf9;
+  --color-surface-muted: #f5f1e8;
+
+  --color-border: #dad2c2;
+  --color-border-strong: #c2b8a3;
+  --color-border-subtle: #e6dfd2;
+
+  --color-ink: #1e1b17;
+  --color-ink-secondary: #534c42;
+  --color-ink-muted: #70675a;
+
+  /* Semantic accents tuned for high readability & low glare */
+  --color-accent: #1f4860;
+  --color-accent-hover: #17374a;
+  --color-accent-soft: #e6eef3;
+  --color-accent-border: #a5bfd0;
+
+  --color-cinnabar: #9e3223;
+  --color-cinnabar-soft: #f9ebe8;
+  --color-cinnabar-border: #dfb3ac;
+
+  --color-amber: #82510d;
+  --color-amber-soft: #faf0da;
+  --color-amber-border: #dfc284;
+
+  --color-sage: #245c44;
+  --color-sage-soft: #e7f2ec;
+  --color-sage-border: #a7cbb8;
+
+  /* Highlight token for exact literal evidence spans */
+  --color-highlight-bg: #f6e4ad;
+  --color-highlight-border: #9a6700;
+  --color-highlight-tag-bg: #1e1b17;
+  --color-highlight-tag-ink: #fbf9f4;
+
+  /* Spacing & sizing */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --shadow-paper: 0 1px 2px rgba(30, 27, 23, 0.04),
+    0 6px 20px rgba(30, 27, 23, 0.04);
+  --shadow-popover: 0 10px 30px rgba(30, 27, 23, 0.14),
+    0 2px 6px rgba(30, 27, 23, 0.06);
+
+  --topbar-height: 52px;
+  --questionbar-height: 36px;
+  --ledger-bar-height: 44px;
+}

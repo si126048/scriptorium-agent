@@ -19,6 +19,19 @@ METHODS = {
 MAX_TEXT = 2 * 1024 * 1024
 
 
+def _body_start(text: str) -> int:
+    """Exclude YAML front matter while preserving original Unicode offsets."""
+    opening = re.match(r"\A\ufeff?---[ \t]*\r?\n", text)
+    if not opening:
+        return 0
+    closing = re.compile(r"^(?:---|\.\.\.)[ \t]*\r?$", re.MULTILINE).search(text, opening.end())
+    if closing:
+        return closing.end() + int(text[closing.end():].startswith("\n"))
+    # A leading thematic break alone is valid Markdown. Fail closed on an
+    # unterminated header with key/value lines.
+    return len(text) if re.search(r"(?m)^[\w-]+:[ \t]", text[opening.end():]) else 0
+
+
 class ResearchTools:
     """Workspace-scoped material and evidence operations. Never calls a model or shell."""
 
@@ -232,6 +245,11 @@ class ResearchTools:
                 positions = [
                     m.start() for m in re.finditer("(?=" + re.escape(quote) + ")", doc.text)
                 ]
+            body_start = _body_start(doc.text)
+            body_matches = [pos for pos in positions if pos >= body_start]
+            if positions and not body_matches:
+                return {"verified": False, "reason": "FRONT_MATTER_NOT_EVIDENCE"}
+            positions = body_matches
             if len(positions) != 1:
                 return {
                     "verified": False,
