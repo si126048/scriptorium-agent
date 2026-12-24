@@ -55,6 +55,10 @@ python -m pip install -r apps/host/requirements.txt
 
 ## 论文排版
 
+在“书目管理”中打开“读取外部书目”。[Zotero 桌面版](https://www.zotero.org/support/dev/web_api/v3/basics)需要开启本地 API，个人库可填写 0。在线库使用数字用户或群组 ID，启动前在环境变量 ZOTERO_API_KEY 中配置只读密钥。在线库按[版本号增量读取](https://www.zotero.org/support/dev/web_api/v3/syncing)，桌面版读取当前书目列表。单次最多 2000 条，每页最多 4 MB。远端删除会标记本地记录，已绑定的删除项需解除绑定或改绑后才能定稿。
+
+[Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)按 DOI 查询单项出版信息。预览与项目修订绑定，十分钟内确认导入。查询只读取元数据，项目正文、引文和讨论不参与请求。外部书目服务的实机联调待安排。
+
 “文稿与出版”中的书目管理可导入 Zotero JSON 或 CSL-JSON。输入书目库名称以区分不同来源，同一书目库请沿用原名称。每次最多 2000 条、4 MB。附件、批注和笔记会跳过。按库内标识和 DOI 检查重复，冲突记录可逐条对照。绑定原文后，脚注和 LaTeX 工程采用书目中的出版信息，保留原文版本、定位与哈希。书目变更会重置相关审查，已绑定的冲突需处理后才能定稿。CSL-JSON 导出包含项目书目及未绑定的文献。
 
 PDF 由 Typst 0.14.2 在独立进程中按 A4 模板生成，包含页码、审查状态、版本号、脚注和文末插图。使用一级至三级 Markdown 标题，其余正文按纯文本处理。编译时检查字体嵌入、页面边界和编译警告。中文排版需要 Noto Sans SC 或宋体。私有档案导出时若 PDF 生成失败，会在 manifest.json 的 skipped 字段列出缺失文件。

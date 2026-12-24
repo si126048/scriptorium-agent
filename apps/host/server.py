@@ -11,15 +11,17 @@ import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from time import monotonic
 from urllib.parse import urlsplit
 
-from . import bibliography, figures, providers, schedule, search, topology
+from . import bibliography, connectors, figures, providers, schedule, search, topology
 from . import domain as dom
 from . import publishing as pub
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "apps/studio/dist"
 NAMES = {
+    "bibApply": "同步外部书目",
     "bibImport": "导入书目",
     "bibResolve": "处理书目冲突",
     "bibBind": "绑定文献书目",
@@ -75,6 +77,7 @@ class Workspace:
         self.binary = Path(binary).resolve(strict=True)
         self.lock = threading.RLock()
         self.busy = set()
+        self.pending_books = {}
 
     def sql(self, op, **params):
         payload = pub.encoded(dict(op=op, **params))
@@ -182,6 +185,7 @@ class Workspace:
             ],
             "work": {
                 "bibliography": p.get("bibliography", []),
+                "bibHistory": p.get("bibHistory", [])[-10:],
                 "bibConflicts": p.get("bibConflicts", {}),
                 "bibBindings": {
                     s["id"]: s["bibliography"] for s in p["sources"] if s.get("bibliography")
@@ -235,7 +239,22 @@ class Workspace:
             "roles": list(providers.ROLES),
         }
 
+    def fetch_books(self, q):
+        with self.lock:
+            p = self.read(q["id"])
+            if p["rev"] != q["expected"]:
+                raise Conflict("项目已改变，请刷新以查看最新版本")
+        batch = connectors.fetch(q["data"], p.get("bibCursors", {}))
+        key = dom.uid()
+        with self.lock:
+            if self.read(p["id"])["rev"] != p["rev"]:
+                raise Conflict("读取期间项目已改变，请重新查询")
+            self.pending_books[p["id"]] = (key, p["rev"], monotonic() + 600, batch)
+        return {**batch, "token": key}
+
     def dispatch(self, q):
+        if q["op"] == "bibFetch":
+            return self.fetch_books(q)
         with self.lock:
             op = q["op"]
             if op == "bootstrap":
@@ -281,7 +300,16 @@ class Workspace:
                 self.save(p, "probe" if op == "probe" else "reserve", key)
                 self.busy.add(p["id"])
             else:
-                if op == "bibImport":
+                if op == "bibApply":
+                    token, revision, expiry, batch = self.pending_books.get(
+                        p["id"], (None, None, 0, None)
+                    )
+                    dom.require(
+                        token == d["token"] and revision == p["rev"] and expiry > monotonic(),
+                        "预览已失效，请重新读取",
+                    )
+                    connectors.apply(p, batch)
+                elif op == "bibImport":
                     bibliography.merge(p, d)
                 elif op == "bibResolve":
                     bibliography.resolve(p, d)
@@ -322,6 +350,8 @@ class Workspace:
                     p["relations"] = old.get("relations", [])
                     p["bibliography"] = old.get("bibliography", [])
                     p["bibConflicts"] = old.get("bibConflicts", {})
+                    p["bibCursors"] = old.get("bibCursors", {})
+                    p["bibHistory"] = old.get("bibHistory", [])
                     for name in (
                         "question",
                         "method",
@@ -337,12 +367,16 @@ class Workspace:
                 else:
                     dom.mutate(p, op, d, self.library)
                     if op == "approve":
+                        removed = {
+                            item["id"] for item in p.get("bibliography", []) if item.get("removed")
+                        }
                         dom.require(
                             not any(
                                 s.get("bibliography") in p.get("bibConflicts", {})
+                                or s.get("bibliography") in removed
                                 for s in p["sources"]
                             ),
-                            "请先处理已绑定书目的冲突",
+                            "请先处理已绑定书目的冲突或远端删除",
                         )
                         dom.require(
                             not any(
@@ -354,6 +388,7 @@ class Workspace:
                         for lang in ("zh", "en"):
                             pub.manuscript(p, lang)
                 self.save(p, op, key)
+                self.pending_books.pop(p["id"], None)
                 return self.snapshot(p)
         try:
             result = None

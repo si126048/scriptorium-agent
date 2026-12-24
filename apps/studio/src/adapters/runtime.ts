@@ -48,6 +48,13 @@ export type Queue = {
 };
 export interface Work {
   bibliography: BibliographyItem[];
+  bibHistory: {
+    library: string;
+    version: number | null;
+    revision: number;
+    records: number;
+    deleted: number;
+  }[];
   bibConflicts: Record<string, BibliographyItem>;
   bibBindings: Record<string, string>;
   figures: {
@@ -131,6 +138,7 @@ export interface Work {
   }[];
 }
 export type BibliographyItem = {
+  removed?: boolean;
   id: string;
   title: string;
   author: string;

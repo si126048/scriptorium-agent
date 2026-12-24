@@ -96,15 +96,25 @@ def parse(data):
 
 
 def merge(p, data):
+    merge_records(p, parse(data))
+
+
+def merge_records(p, records):
     current = {record["id"]: record for record in p.get("bibliography", [])}
     conflicts = p.setdefault("bibConflicts", {})
     known = {r["doi"].casefold(): r for r in current.values() if r["doi"]}
-    for item in parse(data):
+    for item in records:
         key = item["id"]
         old = current.get(key)
         if not old and item["doi"]:
             old = known.get(item["doi"].casefold())
         if old:
+            if (
+                old.get("removed")
+                and old["library"] == item["library"]
+                and old["key"] == item["key"]
+            ):
+                old.pop("removed")
             if old != {**item, "id": old["id"]}:
                 conflicts[old["id"]] = item
                 if any(s.get("bibliography") == old["id"] for s in p["sources"]):
@@ -131,6 +141,7 @@ def resolve(p, data):
                 int(incoming["version"]) >= int(record["version"]), "导入版本较旧，请保留当前书目"
             )
         record.update(incoming, id=key)
+        record.pop("removed", None)
         if any(s.get("bibliography") == key for s in p["sources"]):
             dom.invalidate(p)
     del p["bibConflicts"][key]
@@ -140,7 +151,7 @@ def bind(p, data):
     source = dom.pick(p["sources"], data["source"])
     key = data.get("id")
     if key:
-        dom.pick(p["bibliography"], key)
+        dom.require(not dom.pick(p["bibliography"], key).get("removed"), "该书目已在远端删除")
         source["bibliography"] = key
     else:
         source.pop("bibliography", None)
