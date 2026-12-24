@@ -5,8 +5,9 @@ from __future__ import annotations
 import base64
 from pathlib import Path
 
-import pymupdf
 import pytest
+
+pymupdf = pytest.importorskip("pymupdf")
 
 from apps.host import artifacts, domain
 
