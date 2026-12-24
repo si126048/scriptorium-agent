@@ -3,3 +3,4 @@ httpx>=0.28,<1
 python-docx>=1.2,<2
 pymupdf>=1.26,<2
 matplotlib>=3.10,<4
+typst==0.14.2

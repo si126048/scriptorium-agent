@@ -2,10 +2,6 @@
 
 import io
 import json
-import os
-import subprocess
-import sys
-import tempfile
 import zipfile
 from functools import lru_cache
 from pathlib import Path
@@ -13,6 +9,7 @@ from pathlib import Path
 from . import domain as dom
 from .figure_worker import MAX_INPUT, MAX_OUTPUT, compute
 from .publishing import encoded
+from .worker import execute
 
 WORKER = Path(__file__).with_name("figure_worker.py").resolve()
 
@@ -38,35 +35,13 @@ def run(payload, *, count_only=False):
 
 @lru_cache(maxsize=4)
 def worker(data, count_only, worker_hash):
-    with tempfile.TemporaryDirectory(prefix="scriptorium-worker-") as folder:
-        env = {key: os.environ[key] for key in ("SystemRoot", "WINDIR") if key in os.environ}
-        env.update(
-            HOME=folder,
-            USERPROFILE=folder,
-            TMP=folder,
-            TEMP=folder,
-            MPLCONFIGDIR=folder,
-            OPENBLAS_NUM_THREADS="1",
-            OMP_NUM_THREADS="1",
-        )
-        try:
-            process = subprocess.run(
-                [sys.executable, "-I", str(WORKER), *(["--compute"] if count_only else [])],
-                input=data,
-                cwd=folder,
-                env=env,
-                timeout=45,
-                capture_output=True,
-                check=False,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise ValueError("绘图超时，请减少版本数") from exc
-    dom.require(
-        process.returncode == 0 and len(process.stdout) <= MAX_OUTPUT,
-        "绘图失败，请检查 Matplotlib 和所需字体，或缩短图题",
+    return execute(
+        WORKER,
+        data,
+        args=("--compute",) if count_only else (),
+        limit=MAX_OUTPUT,
+        error="绘图失败，请检查 Matplotlib 和所需字体，或缩短图题",
     )
-    return process.stdout
 
 
 def create(p, d):

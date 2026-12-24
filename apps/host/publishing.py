@@ -2,10 +2,13 @@ import io
 import json
 import re
 import zipfile
+from pathlib import Path
 
+from . import latex
 from .domain import current, digest, pick, require
+from .paper import TOKEN, template
+from .worker import execute
 
-TOKEN = re.compile(r"\[\[([a-f0-9]{16})\]\]")
 PLOT = re.compile(r"\{\{fig:([a-f0-9]{16})\}\}")
 
 
@@ -126,6 +129,11 @@ def manuscript(p, lang):
         "figures": list(plots.values()),
         "references": notes,
         "anchors": refs,
+        "bibliography": [
+            {k: source[k] for k in ("id", "title", "author", "edition", "url") if k in source}
+            for source in p["sources"]
+            if any(e["source"] == source["id"] for e in refs)
+        ],
     }
 
 
@@ -206,7 +214,6 @@ def export_text(m, fmt):
     if fmt == "docx":
         return docx(m)
     title = m["title"] + " · " + m["status"]
-    lines = [title, m["body"], *m["references"]]
     plots = m.get("figures", [])
     captions = [plot["label"] + " · " + plot["caption"] for plot in plots]
     if fmt == "md":
@@ -221,36 +228,16 @@ def export_text(m, fmt):
         ]
         return ("# " + "\n\n".join([title, body, *images, *notes]) + "\n").encode()
     if fmt == "tex":
-        esc = {"\\": r"\textbackslash{}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
-
-        def escape(text):
-            return "".join(esc.get(c, "\\" + c if c in "#%&$_{}" else c) for c in text)
-
-        clean = escape("\n\n".join(lines))
-        for plot, caption in zip(plots, captions):
-            clean += (
-                "\n\n\\begin{center}\n\\includegraphics[width=0.9\\linewidth]{figures/"
-                + plot["id"]
-                + ".png}\n\\par "
-                + escape(caption)
-                + "\n\\end{center}"
-            )
-        return (
-            "\\documentclass[UTF8]{ctexart}\n\\usepackage{graphicx}\n\\begin{document}\n"
-            + clean
-            + "\n\\end{document}\n"
-        ).encode()
+        return latex.single(m)
     if fmt == "typ":
-        items = ["#text(" + json.dumps(line, ensure_ascii=False) + ")" for line in lines]
-        for plot, caption in zip(plots, captions):
-            items.append(
-                '#image("figures/'
-                + plot["id"]
-                + '.png",width:90%)\n#text('
-                + json.dumps(caption, ensure_ascii=False)
-                + ")"
-            )
-        return "\n\n".join(items).encode()
+        return template(m)
+    if fmt == "pdf":
+        return execute(
+            Path(__file__).with_name("paper_worker.py").resolve(),
+            source_package(m, "typ"),
+            limit=32 << 20,
+            error="PDF 排版失败，请检查 Typst、中文字体及文稿长度",
+        )
     raise ValueError("格式无效")
 
 
@@ -307,8 +294,14 @@ def bundle(p, history, redacted=False):
                     attach_images(p, m)
                     for key, blob in m["images"].items():
                         put(lang + "/figures/" + key + ".png", blob)
-                    for ext in ("md", "docx", "tex", "typ"):
-                        put(lang + "/paper." + ext, export_text(m, ext))
+                    put(lang + "/latex.zip", source_package(m, "tex"))
+                    for ext in ("md", "docx", "tex", "typ", "pdf"):
+                        try:
+                            put(lang + "/paper." + ext, export_text(m, ext))
+                        except ValueError:
+                            if ext != "pdf":
+                                raise
+                            summary.setdefault("skipped", []).append(lang + "/paper.pdf")
         put("manifest.json", encoded(summary))
     return out.getvalue()
 
@@ -323,17 +316,24 @@ def attach_images(p, m):
             m["images"][plot["id"]] = archive.read("figure.png")
 
 
+def source_package(m, extension):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+        if extension == "tex":
+            for path, content in latex.project(m).items():
+                archive.writestr(path, content)
+        else:
+            archive.writestr("paper." + extension, export_text(m, extension))
+        for key, blob in m["images"].items():
+            archive.writestr("figures/" + key + ".png", blob)
+    return out.getvalue()
+
+
 def download(p, lang, fmt):
     m = manuscript(p, lang)
-    if fmt == "docx":
+    if fmt in ("docx", "pdf"):
         attach_images(p, m)
     if fmt in ("mdZip", "texZip", "typZip"):
         attach_images(p, m)
-        out = io.BytesIO()
-        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
-            extension = fmt[:-3]
-            archive.writestr("paper." + extension, export_text(m, extension))
-            for key, blob in m["images"].items():
-                archive.writestr("figures/" + key + ".png", blob)
-        return out.getvalue()
+        return source_package(m, fmt[:-3])
     return export_text(m, fmt)

@@ -45,7 +45,13 @@ python -m pip install -r apps/host/requirements.txt
 
 预览 PNG 后填写审查意见。图形与原文快照绑定，来源失效时暂停导出。私有复现包包含所选正文、统计表、参数、渲染程序及输出校验值。解压后在可信环境安装包内指定的 Matplotlib 版本，使用 Python 将 input.json 的字节传给 worker.py 的标准输入，标准输出为重建的 ZIP。
 
-在“文稿与出版”插入图形引用，按首次出现顺序编号。定稿前须完成所引图形的审查。DOCX 内嵌图片，Markdown、TeX、Typst 与图片一并打包。图形统一置于文末。TeX 和 Typst 提供源文件。
+在“文稿与出版”插入图形引用，按首次出现顺序编号。定稿前须完成所引图形的审查。DOCX 内嵌图片，Markdown、TeX、Typst 与图片一并打包。图形统一置于文末。
+
+## 论文排版
+
+PDF 由 Typst 0.14.2 在独立进程中按 A4 模板生成，包含页码、审查状态、版本号、脚注和文末插图。使用一级至三级 Markdown 标题，其余正文按纯文本处理。编译时检查字体嵌入、页面边界和编译警告。中文排版需要 Noto Sans SC 或宋体。私有档案导出时若 PDF 生成失败，会在 manifest.json 的 skipped 字段列出缺失文件。
+
+LaTeX 工程包含 main.tex、章节、书目、引用图片和构建说明。用 XeLaTeX 编译，脚注已展开，书目可单独编辑。独立的 Typst 源文件可用于修改 PDF 模板。
 - 构建后在 apps/studio 执行 `node runtime-smoke.mjs`，可用临时项目和合成文本联调。需要 Playwright 的 Chromium 或指定 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH。
 
 ## 独立演示模式

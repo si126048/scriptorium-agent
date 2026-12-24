@@ -203,20 +203,26 @@ export function Manuscript({ s, save, report }: Desk) {
         保留双括号引文标记。导出按首次出现顺序编号，修改正文后需重新审查。私有档案包含原文与研究记录，请勿直接公开。
       </small>
       <div className="rt-row">
-        {["md", "docx", "tex", "typ"].map((f) => (
+        {["md", "docx", "pdf", "tex", "typ"].map((f) => (
           <button
             className="btn"
             disabled={dirty || loading || !drafts[lang].trim()}
             key={f}
             onClick={() =>
               void download(
-                f !== "docx" && drafts[lang].includes("{{fig:") ? f+"Zip" : f,
+                f === "tex" ||
+                  (!["docx", "pdf"].includes(f) &&
+                    drafts[lang].includes("{{fig:"))
+                  ? f + "Zip"
+                  : f,
               )
             }
           >
-            {f !== "docx" && drafts[lang].includes("{{fig:")
-              ? f.toUpperCase()+" + 图片 ZIP"
-              : f.toUpperCase()}
+            {f === "tex"
+              ? "LaTeX 工程 ZIP"
+              : !["docx", "pdf"].includes(f) && drafts[lang].includes("{{fig:")
+                ? f.toUpperCase() + " + 图片 ZIP"
+                : f.toUpperCase()}
           </button>
         ))}
         {(
