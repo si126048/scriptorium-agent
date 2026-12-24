@@ -6,9 +6,11 @@ export function Manuscript({ s, save, report }: Desk) {
   const w = s.work!;
   const [lang, language] = useState<"zh" | "en">("zh");
   const [drafts, set] = useState(w.drafts);
+  const [titles, setTitles] = useState(w.titles);
   const [loading, wait] = useState(false);
   const editor = useRef<HTMLTextAreaElement>(null);
-  const dirty = drafts[lang] !== w.drafts[lang];
+  const dirty =
+    drafts[lang] !== w.drafts[lang] || titles[lang] !== w.titles[lang];
   useEffect(() => {
     if (!dirty) return;
     const guard = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -37,9 +39,14 @@ export function Manuscript({ s, save, report }: Desk) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       const ext =
-        ({ figure: "json", summary: "zip" } as Record<string, string>)[
-          format
-        ] ?? format;
+        (
+          {
+            figure: "json",
+            summary: "zip",
+            vault: "zip",
+            csl: "json",
+          } as Record<string, string>
+        )[format] ?? format;
       a.download =
         "Scriptorium-" +
         s.project.id +
@@ -61,6 +68,34 @@ export function Manuscript({ s, save, report }: Desk) {
   }
   const [reviewer, name] = useState("");
   const matched = s.evidence.filter((e) => e.status === "matched");
+  const claims = s.claims.filter((c) => c.status !== "stale");
+  const required = [...new Set(claims.flatMap((c) => c.evidenceIds))];
+  const cited = new Set(
+    Array.from(drafts[lang].matchAll(/\[\[([a-f0-9]{16})\]\]/g), (m) => m[1]!),
+  );
+  const missing = required.filter((id) => !cited.has(id));
+  const extra = [...cited].filter((id) => !required.includes(id));
+  function outline() {
+    const en = lang === "en";
+    const lines = [
+      en ? "## Research question" : "## 研究问题",
+      s.project.question,
+      en ? "## Method" : "## 研究方法",
+      w.method,
+    ];
+    claims.forEach((c, i) => {
+      lines.push(
+        (en ? "## Argument " : "## 论证 ") + (i + 1),
+        c.text + c.evidenceIds.map((id) => "[[" + id + "]]").join(""),
+        (en ? "Objection — " : "异议　") +
+          (c.objection || (en ? "Pending" : "待补充")),
+        (en ? "Response — " : "回应　") +
+          (c.reply || (en ? "Pending" : "待补充")),
+      );
+    });
+    lines.push(en ? "## Conclusions and limitations" : "## 结论与局限");
+    insert("\n\n" + lines.join("\n\n") + "\n");
+  }
   return (
     <div className="rt-stack">
       <div className="rt-row">
@@ -84,10 +119,36 @@ export function Manuscript({ s, save, report }: Desk) {
         <button
           className="btn btn-primary"
           disabled={!dirty}
-          onClick={() => void save("draft", { lang, text: drafts[lang] })}
+          onClick={() =>
+            void save("draft", {
+              lang,
+              text: drafts[lang],
+              title: titles[lang],
+            })
+          }
         >
           保存文稿
         </button>
+      </div>
+      <input
+        aria-label="独立稿件标题"
+        maxLength={200}
+        value={titles[lang]}
+        onChange={(e) => setTitles({ ...titles, [lang]: e.target.value })}
+        placeholder={
+          lang === "zh"
+            ? "中文标题 · 留空沿用项目名"
+            : "English title · defaults to project name"
+        }
+      />
+      <div className="rt-row">
+        <button className="btn" disabled={!claims.length} onClick={outline}>
+          插入论证提纲
+        </button>
+        <small>
+          保留论证原语种。引文覆盖 {required.length - missing.length} /{" "}
+          {required.length} · 未关联标记 {extra.length}
+        </small>
       </div>
       <textarea
         className="rt-paper"
@@ -111,8 +172,8 @@ export function Manuscript({ s, save, report }: Desk) {
             title={e.quote}
             onClick={() => insert("[[" + e.id + "]]")}
           >
-            [{i + 1}] {s.sources.find((x) => x.id === e.sourceId)?.edition} · 行{" "}
-            {e.line}
+            {missing.includes(e.id) ? "待引 " : ""}[{i + 1}]{" "}
+            {s.sources.find((x) => x.id === e.sourceId)?.edition} · 行 {e.line}
           </button>
         ))}
         {w.discussion
@@ -142,6 +203,9 @@ export function Manuscript({ s, save, report }: Desk) {
           [
             ["svg", "证据图 SVG"],
             ["figure", "图形数据"],
+            ["csl", "Zotero CSL-JSON"],
+            ["vault", "Obsidian 私有笔记"],
+            ["graphml", "证据网络 GraphML"],
             ["zip", "私有档案 ZIP"],
             ["summary", "脱敏清单"],
           ] as const
@@ -243,9 +307,16 @@ export function ModelDesk({ s, home, save, report }: Desk) {
     reset();
   }
   const blocked = w.calls.some((c) => c.cost === null);
+  const [handoff, pass] = useState<number[]>([]);
+  const [brief, instruct] = useState("");
   async function inspect() {
     try {
-      const reply = await act<{ text: string }>(s, "preview", { refs, role });
+      const reply = await act<{ text: string }>(s, "preview", {
+        refs,
+        role,
+        handoff,
+        brief,
+      });
       setPreview(reply.text);
       rev(s.run.revision);
       consent(false);
@@ -332,6 +403,45 @@ export function ModelDesk({ s, home, save, report }: Desk) {
         </button>
       </form>
       <h3>单次请求</h3>
+      <textarea
+        value={brief}
+        maxLength={1200}
+        placeholder="本轮研究任务，例如逐条回应审稿意见，指出哪些结论需要缩小范围"
+        onChange={(e) => {
+          instruct(e.target.value);
+          reset();
+        }}
+      />
+      {!!w.discussion.length && (
+        <details>
+          <summary>转交讨论记录 · 已选 {handoff.length} / 6</summary>
+          <p>
+            仅转交勾选的记录。模型意见作为待审材料，不能代替原典。涉及的引文需在下方一并勾选。
+          </p>
+          <div className="rt-choices">
+            {w.discussion.map((m, i) => (
+              <label key={i}>
+                <input
+                  type="checkbox"
+                  checked={handoff.includes(i)}
+                  disabled={!handoff.includes(i) && handoff.length >= 6}
+                  onChange={(e) => {
+                    reset();
+                    pass(
+                      e.target.checked
+                        ? [...handoff, i]
+                        : handoff.filter((n) => n !== i),
+                    );
+                  }}
+                />
+                <span>
+                  {m.role} · {m.via} · {m.text.slice(0, 150)}
+                </span>
+              </label>
+            ))}
+          </div>
+        </details>
+      )}
       <Choose
         s={s}
         refs={refs}
@@ -385,6 +495,8 @@ export function ModelDesk({ s, home, save, report }: Desk) {
                 role,
                 refs,
                 preview,
+                handoff,
+                brief,
                 consent: true,
                 limit: Math.round(Number(limit) * 1e6),
               });

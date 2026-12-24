@@ -63,8 +63,8 @@ def source(title, edition, text, raw_id, **extra):
     )
 
 
-def from_library(root, key):
-    entry = pick(catalog(root), key)
+def from_library(root, key, entries=None):
+    entry = pick(catalog(root) if entries is None else entries, key)
 
     def checked(name, limit):
         path = (root / entry[name]).resolve()
@@ -111,6 +111,33 @@ def from_library(root, key):
     return [part(entry["title"], entry.get("edition") or "版本未核", 0, len(text))]
 
 
+def check_library(p, root):
+    watched = [s for s in p["sources"] if s.get("catalog") and not s.get("frozen")]
+    if not watched:
+        return
+    try:
+        entries = catalog(root)
+    except (OSError, ValueError):
+        entries = []
+    versions = {}
+    for s in watched:
+        key = s["catalog"]
+        if key not in versions:
+            try:
+                versions[key] = from_library(root, key, entries)
+            except (OSError, ValueError, KeyError, TypeError):
+                versions[key] = []
+        if any(
+            all(s.get(k) == v.get(k) for k in ("original", "bodyHash", "hash", "offset", "edition"))
+            for v in versions[key]
+        ):
+            s.pop("warning", None)
+        else:
+            s["warning"] = "馆藏版本已变化" if versions[key] else "原件或阅读稿无法核验"
+    if any(s.get("warning") for s in watched):
+        invalidate(p)
+
+
 def uploaded(d):
     name = field(d, "name", 200)
     raw = base64.b64decode(d["base64"], validate=True)
@@ -142,29 +169,31 @@ def uploaded(d):
 
 
 def new_project(d):
-    return dict(
-        id=uid(),
-        title=field(d, "title", 150),
-        question=field(d, "question", 1200),
-        rev=0,
-        sources=[],
-        evidence=[],
-        claims=[],
-        discussion=[],
-        drafts={"zh": "", "en": ""},
-        reviews={},
-        approved=None,
-        phase="Running",
-        budget=0,
-        calls=[],
-        profiles={},
-        roles={},
-        currency="CNY",
-        method="双稿对读",
-    )
+    return {
+        "id": uid(),
+        "title": field(d, "title", 150),
+        "question": field(d, "question", 1200),
+        "rev": 0,
+        "sources": [],
+        "evidence": [],
+        "claims": [],
+        "discussion": [],
+        "drafts": {"zh": "", "en": ""},
+        "titles": {"zh": "", "en": ""},
+        "reviews": {},
+        "approved": None,
+        "phase": "Running",
+        "budget": 0,
+        "calls": [],
+        "profiles": {},
+        "roles": {},
+        "currency": "CNY",
+        "method": "双稿对读",
+    }
 
 
 def evidence(p, s, a, b):
+    require(not s.get("warning"), "请先核对馆藏版本")
     require(
         isinstance(a, int)
         and isinstance(b, int)
@@ -177,17 +206,17 @@ def evidence(p, s, a, b):
             return e
     quote = s["text"][a:b]
     require(quote.strip(), "请选择原文")
-    e = dict(
-        id=uid(),
-        source=s["id"],
-        start=a,
-        end=b,
-        quote=quote,
-        hash=s["hash"],
-        status="matched",
-        line=s["text"].count("\n", 0, a) + 1,
-        page=sum(1 for n in s.get("pages", []) if n <= a) or None,
-    )
+    e = {
+        "id": uid(),
+        "source": s["id"],
+        "start": a,
+        "end": b,
+        "quote": quote,
+        "hash": s["hash"],
+        "status": "matched",
+        "line": s["text"].count("\n", 0, a) + 1,
+        "page": sum(1 for n in s.get("pages", []) if n <= a) or None,
+    }
     p["evidence"].append(e)
     return e
 
@@ -195,7 +224,8 @@ def evidence(p, s, a, b):
 def current(p, e):
     s = pick(p["sources"], e["source"])
     return (
-        e["status"] == "matched"
+        not s.get("warning")
+        and e["status"] == "matched"
         and s["hash"] == e["hash"]
         and s["text"][e["start"] : e["end"]] == e["quote"]
     )
@@ -213,7 +243,11 @@ def attach(p, items):
     fresh = [
         s
         for s in items
-        if not any((s["hash"], s["edition"]) == (v["hash"], v["edition"]) for v in p["sources"])
+        if not any(
+            (s["hash"], s["edition"], s["original"], s.get("bodyHash"))
+            == (v["hash"], v["edition"], v["original"], v.get("bodyHash"))
+            for v in p["sources"]
+        )
     ]
     require(fresh, "当前项目已有该版本")
     p["sources"].extend(fresh)
@@ -221,7 +255,7 @@ def attach(p, items):
 
 def pilot(root):
     p = new_project(
-        dict(title="《提纲》双稿对读", question="第三条如何表述环境的改变与人的活动之间的关系？")
+        {"title": "《提纲》双稿对读", "question": "第三条如何表述环境的改变与人的活动之间的关系？"}
     )
     p["sources"] = from_library(root, "94143b9fa738473c")
     refs = []
@@ -229,15 +263,15 @@ def pilot(root):
         a = s["text"].index("环境的改变和人的活动")
         refs.append(evidence(p, s, a, s["text"].index("。", a) + 1)["id"])
     p["claims"].append(
-        dict(
-            id=uid(),
-            text="第三条中，1845 年稿本写有“或自我改变”，1888 年发表稿的对应句中没有这几个字。",
-            refs=refs,
-            state="pending",
-            objection="此处差异能否排除中文翻译或底本选择的影响？",
-            reply="",
-            author="示例 · 待复核",
-        )
+        {
+            "id": uid(),
+            "text": "第三条中，1845 年稿本写有“或自我改变”，1888 年发表稿的对应句中没有这几个字。",
+            "refs": refs,
+            "state": "pending",
+            "objection": "此处差异能否排除中文翻译或底本选择的影响？",
+            "reply": "",
+            "author": "示例 · 待复核",
+        }
     )
     return p
 
@@ -286,13 +320,13 @@ def offline(p):
     )
     for role, text in msg:
         p["discussion"].append(
-            dict(
-                role=role,
-                text=text,
-                via="本地规则",
-                time=int(time()),
-                refs=[x["id"] for x in items],
-            )
+            {
+                "role": role,
+                "text": text,
+                "via": "本地规则",
+                "time": int(time()),
+                "refs": [x["id"] for x in items],
+            }
         )
 
 
@@ -301,7 +335,15 @@ def mutate(p, kind, d, root):
         require(p["phase"] == ("Running" if kind == "pause" else "Paused"), "任务状态已改变")
         p["phase"] = "Paused" if kind == "pause" else "Running"
         return
-    if kind == "library":
+    if kind == "freeze":
+        s = pick(p["sources"], d["source"])
+        require(s.get("warning") and digest(s["text"]) == s["hash"], "快照不可冻结")
+        s["frozen"] = {"note": field(d, "note"), "time": int(time())}
+        s.pop("warning")
+        for c in p["claims"]:
+            if c["state"] == "stale":
+                c["state"] = "pending"
+    elif kind == "library":
         attach(p, from_library(root, d["doc"]))
     elif kind == "upload":
         attach(p, [uploaded(d)])
@@ -320,12 +362,12 @@ def mutate(p, kind, d, root):
         require(
             d["refs"] and all(current(p, pick(p["evidence"], x)) for x in d["refs"]), "需要有效证据"
         )
-        c = dict(
-            text=field(d, "text"),
-            refs=list(dict.fromkeys(d["refs"])),
-            state="pending",
-            author="研究者",
-        )
+        c = {
+            "text": field(d, "text"),
+            "refs": list(dict.fromkeys(d["refs"])),
+            "state": "pending",
+            "author": "研究者",
+        }
         if kind == "claim":
             p["claims"].append(dict(id=uid(), objection="", reply="", **c))
         else:
@@ -337,18 +379,25 @@ def mutate(p, kind, d, root):
     elif kind == "draft":
         require(d["lang"] in ("zh", "en") and len(d["text"]) <= 300000, "文稿过长")
         p["drafts"][d["lang"]] = d["text"]
+        if "title" in d:
+            title = d["title"].strip()
+            require(len(title) <= 200 and not any(ch in title for ch in "\r\n"), "请检查稿件标题")
+            p["titles"][d["lang"]] = title
     elif kind == "round":
         require(p["phase"] == "Running", "请先恢复任务")
         offline(p)
     elif kind == "comment":
         p["discussion"].append(
-            dict(role="研究者", via="手记", text=field(d, "text"), time=int(time()))
+            {"role": "研究者", "via": "手记", "text": field(d, "text"), "time": int(time())}
         )
     elif kind == "review":
+        require(not any(s.get("warning") for s in p["sources"]), "请先核对馆藏版本")
         require(d["area"] in ["文献", "方法", "论证", "语言"], "审查类型无效")
-        p["reviews"][d["area"]] = dict(
-            name=field(d, "name", 100), note=field(d, "note"), time=int(time())
-        )
+        p["reviews"][d["area"]] = {
+            "name": field(d, "name", 100),
+            "note": field(d, "note"),
+            "time": int(time()),
+        }
         p["approved"] = None
         return
     elif kind == "approve":
@@ -365,7 +414,7 @@ def mutate(p, kind, d, root):
                 == {ref for c in p["claims"] for ref in c["refs"]},
                 "两稿需引用所有主张所据证据，请核对引用",
             )
-        p["approved"] = dict(name=field(d, "name", 100), time=int(time()))
+        p["approved"] = {"name": field(d, "name", 100), "time": int(time())}
         return
     else:
         raise ValueError("未知操作")

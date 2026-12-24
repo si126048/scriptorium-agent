@@ -21,6 +21,13 @@ export interface Home {
 }
 type Language = "zh" | "en";
 export interface Work {
+  alerts: {
+    id: string;
+    title: string;
+    edition: string;
+    reason: string;
+    hash: string;
+  }[];
   method: string;
   discussion: {
     text: string;
@@ -30,6 +37,7 @@ export interface Work {
     refs?: string[];
   }[];
   drafts: Record<Language, string>;
+  titles: Record<Language, string>;
   approved: { name: string; time: number } | null;
   reviews: Record<string, { name: string; note: string; time: number }>;
   roles: Record<string, string>;

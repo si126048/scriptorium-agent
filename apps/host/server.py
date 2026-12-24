@@ -23,6 +23,7 @@ NAMES = {
     "new": "新建项目",
     "pilot": "导入双稿示例",
     "library": "加入馆藏",
+    "freeze": "保留已核对的历史快照",
     "upload": "导入个人文献",
     "question": "修订研究问题",
     "quote": "摘录证据",
@@ -67,6 +68,7 @@ class Workspace:
             [self.binary, "workspace", self.db],
             input=payload,
             capture_output=True,
+            check=False,
             timeout=40,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
@@ -77,6 +79,8 @@ class Workspace:
     def read(self, id, rev=None):
         p = self.sql("read", id=id, rev=rev)
         dom.require(p is not None, "找不到项目或版本")
+        p.setdefault("titles", {"zh": "", "en": ""})
+        dom.check_library(p, self.library)
         return p
 
     def save(self, p, kind, key):
@@ -90,82 +94,96 @@ class Workspace:
     def snapshot(self, p):
         unknown = any(c["cost"] is None for c in p["calls"])
         history = self.sql("history", id=p["id"])
-        return dict(
-            schemaVersion=1,
-            mode="runtime",
-            project=dict(id=p["id"], name=p["title"], question=p["question"]),
-            sources=[
-                dict(
-                    id=s["id"],
-                    title=s["title"],
-                    edition=s["edition"],
-                    language=s.get("lang", ""),
-                    locator=s.get("author") or "本地快照",
-                    text=s["text"],
-                    revision=1,
-                    printedPage=None,
-                    filePage=None,
-                    review="approved" if p["approved"] else "pending",
-                    hash=s["hash"],
-                    offset=s.get("offset", 0),
-                    catalog=s.get("catalog"),
-                )
+        return {
+            "schemaVersion": 1,
+            "mode": "runtime",
+            "project": {"id": p["id"], "name": p["title"], "question": p["question"]},
+            "sources": [
+                {
+                    "id": s["id"],
+                    "title": s["title"],
+                    "edition": s["edition"],
+                    "language": s.get("lang", ""),
+                    "locator": s.get("author") or "本地快照",
+                    "text": s["text"],
+                    "revision": 1,
+                    "printedPage": None,
+                    "filePage": None,
+                    "review": "approved" if p["approved"] else "pending",
+                    "hash": s["hash"],
+                    "offset": s.get("offset", 0),
+                    "catalog": s.get("catalog"),
+                }
                 for s in p["sources"]
             ],
-            evidence=[
-                dict(
-                    id=e["id"],
-                    sourceId=e["source"],
-                    sourceRevision=1,
-                    start=e["start"],
-                    end=e["end"],
-                    quote=e["quote"],
-                    status="matched" if dom.current(p, e) else "stale",
-                    line=e["line"],
-                    page=e["page"],
-                )
+            "evidence": [
+                {
+                    "id": e["id"],
+                    "sourceId": e["source"],
+                    "sourceRevision": 1,
+                    "start": e["start"],
+                    "end": e["end"],
+                    "quote": e["quote"],
+                    "status": "matched" if dom.current(p, e) else "stale",
+                    "line": e["line"],
+                    "page": e["page"],
+                }
                 for e in p["evidence"]
             ],
-            claims=[
-                dict(
-                    id=c["id"],
-                    text=c["text"],
-                    evidenceIds=c["refs"],
-                    objection=c["objection"] or None,
-                    reply=c["reply"],
-                    author=c["author"],
-                    state=c["state"],
-                    status="stale"
+            "claims": [
+                {
+                    "id": c["id"],
+                    "text": c["text"],
+                    "evidenceIds": c["refs"],
+                    "objection": c["objection"] or None,
+                    "reply": c["reply"],
+                    "author": c["author"],
+                    "state": c["state"],
+                    "status": "stale"
                     if c["state"] == "stale"
                     else "approved"
                     if p["approved"]
                     else "pending",
-                )
+                }
                 for c in p["claims"]
             ],
-            run=dict(
-                id=p["id"],
-                revision=p["rev"],
-                phase="InFlight" if p["id"] in self.busy else p["phase"],
-                spentMicros=None if unknown else sum(c["cost"] for c in p["calls"]),
-                currency=p["currency"],
-                budgetMicros=p["budget"],
-                pending=next((c["id"] for c in p["calls"] if c["cost"] is None), None),
-            ),
-            events=[
-                dict(
-                    revision=e["rev"],
-                    kind=e["kind"],
-                    label=NAMES.get(e["kind"], e["kind"]),
-                    time=e["time"],
-                )
+            "run": {
+                "id": p["id"],
+                "revision": p["rev"],
+                "phase": "InFlight" if p["id"] in self.busy else p["phase"],
+                "spentMicros": None if unknown else sum(c["cost"] for c in p["calls"]),
+                "currency": p["currency"],
+                "budgetMicros": p["budget"],
+                "pending": next((c["id"] for c in p["calls"] if c["cost"] is None), None),
+            },
+            "events": [
+                {
+                    "revision": e["rev"],
+                    "kind": e["kind"],
+                    "label": NAMES.get(e["kind"], e["kind"]),
+                    "time": e["time"],
+                }
                 for e in reversed(history)
             ],
-            work={
+            "work": {
+                "alerts": [
+                    {
+                        "id": s["id"],
+                        "title": s["title"],
+                        "edition": s["edition"],
+                        "reason": s["warning"],
+                        "hash": s["hash"],
+                    }
+                    for s in p["sources"]
+                    if s.get("warning")
+                ]
+            }
+            | {
                 k: p[k]
                 for k in (
                     "discussion",
                     "drafts",
+                    "titles",
                     "reviews",
                     "approved",
                     "calls",
@@ -174,17 +192,20 @@ class Workspace:
                     "method",
                 )
             },
-        )
+        }
 
     def bootstrap(self):
         keys = ("id", "title", "author", "lang", "edition", "topic", "status")
-        entries = [{k: v.get(k) for k in keys} for v in dom.catalog(self.library)]
-        return dict(
-            projects=self.sql("list"),
-            catalog=entries,
-            providers=providers.available(),
-            roles=list(providers.ROLES),
-        )
+        try:
+            entries = [{k: v.get(k) for k in keys} for v in dom.catalog(self.library)]
+        except (OSError, ValueError):
+            entries = []
+        return {
+            "projects": self.sql("list"),
+            "catalog": entries,
+            "providers": providers.available(),
+            "roles": list(providers.ROLES),
+        }
 
     def dispatch(self, q):
         with self.lock:
@@ -210,7 +231,11 @@ class Workspace:
             if p["rev"] != q["expected"]:
                 raise Conflict("项目已改变，请刷新以查看最新版本")
             if op == "preview":
-                return dict(text=providers.prompt(p, d["role"], d["refs"]))
+                return {
+                    "text": providers.prompt(
+                        p, d["role"], d["refs"], d.get("handoff"), d.get("brief", "")
+                    )
+                }
             if op == "export":
                 return self.export(p, d)
             dom.require(p["id"] not in self.busy, "当前调用尚未结束")
@@ -236,6 +261,7 @@ class Workspace:
                         "evidence",
                         "claims",
                         "drafts",
+                        "titles",
                         "discussion",
                     ):
                         p[name] = old[name]
@@ -251,7 +277,7 @@ class Workspace:
             try:
                 result = providers.invoke(call, text)
                 p["discussion"].append(result)
-            except Exception:
+            except Exception:  # noqa: BLE001 - persist a failed reservation without exposing provider data
                 call["state"] = "failed"
             with self.lock:
                 self.save(p, call["state"], dom.uid())
@@ -262,6 +288,10 @@ class Workspace:
 
     def export(self, p, d):
         fmt = d["format"]
+        if fmt in ("csl", "vault", "graphml"):
+            from .exchange import exchange
+
+            return exchange(p, fmt)
         if fmt in ("zip", "summary"):
             return pub.bundle(p, self.sql("history", id=p["id"]), fmt == "summary")
         if fmt == "svg":
@@ -332,14 +362,14 @@ class Bridge(BaseHTTPRequestHandler):
             req = json.loads(self.rfile.read(length))
             result = self.server.workspace.dispatch(req)
         except Conflict as e:
-            return self.send(dict(error=str(e)), 409)
+            return self.send({"error": str(e)}, 409)
         except (ValueError, KeyError, TypeError, IndexError, OSError) as e:
             return self.send(
-                dict(error=str(e) if type(e) is ValueError else "文件或参数不正确，请检查后重试"),
+                {"error": str(e) if type(e) is ValueError else "文件或参数不正确，请检查后重试"},
                 400,
             )
-        except Exception:
-            return self.send(dict(error="无法完成操作，请检查运行时和本地依赖"), 500)
+        except Exception:  # noqa: BLE001 - keep internal errors out of the browser
+            return self.send({"error": "无法完成操作，请检查运行时和本地依赖"}, 500)
         self.send(
             result,
             mime="application/octet-stream"

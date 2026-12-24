@@ -14,6 +14,7 @@ import {
 import { act, type Home, type Dict } from "./adapters/runtime";
 import type { Snapshot, Evidence } from "./contracts/studio-contract";
 import { Manuscript, ModelDesk } from "./ResearchDesk";
+import { Collation } from "./Collation";
 
 const tabs = [
   ["项目与馆藏", Library],
@@ -147,6 +148,11 @@ export function ResearchBar({
             {label}
           </button>
         ))}
+        {!!s.work?.alerts.length && (
+          <button role="alert" onClick={() => open(0)}>
+            ⚠ {s.work.alerts.length} 个版本待核对
+          </button>
+        )}
         <button
           className="quote-action"
           disabled={!quote || busy}
@@ -244,6 +250,29 @@ function Collection({ s, home, save, report }: Desk) {
   );
   return (
     <div className="rt-stack">
+      {s.work?.alerts.map((a) => (
+        <form
+          key={a.id}
+          className="rt-stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save("freeze", {
+              source: a.id,
+              note: new FormData(e.currentTarget).get("note"),
+            });
+          }}
+        >
+          <strong>
+            {a.title} · {a.edition} · {a.reason}
+          </strong>
+          <p>
+            引文已停用。可恢复原文件后重新打开项目，或核对快照{" "}
+            {a.hash.slice(0, 12)} 后停止跟踪该版本。保留快照后需重新审查。
+          </p>
+          <input name="note" placeholder="核对依据和保留理由" required />
+          <button className="btn">保留历史快照并停止跟踪</button>
+        </form>
+      ))}
       <form
         className="rt-stack"
         onSubmit={(e) => {
@@ -384,6 +413,9 @@ function Arguments({
   const [id, edit] = useState("");
   const [text, setText] = useState("");
   const [refs, choose] = useState<string[]>([]);
+  const pair = refs.map((id) =>
+    s.evidence.find((e) => e.id === id && e.status === "matched"),
+  );
   return (
     <div className="rt-stack">
       <h3>证据簿 · {s.evidence.length}</h3>
@@ -412,7 +444,7 @@ function Arguments({
                 </button>
               </>
             ) : (
-              "已撤销"
+              "不可用"
             )}
           </div>
           <blockquote>{e.quote}</blockquote>
@@ -425,6 +457,15 @@ function Arguments({
         onChange={(e) => setText(e.target.value)}
       />
       <Choose s={s} refs={refs} change={choose} />
+      {pair.length === 2 && pair[0] && pair[1] ? (
+        <Collation
+          a={pair[0]}
+          b={pair[1]}
+          append={(line) => setText((prev) => prev + line)}
+        />
+      ) : (
+        <small>同时勾选两条引文，可逐字对读并摘取异文。</small>
+      )}
       <div className="rt-row">
         <button
           className="btn btn-primary"

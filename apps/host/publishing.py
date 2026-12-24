@@ -5,6 +5,8 @@ import zipfile
 
 from .domain import current, digest, pick, require
 
+TOKEN = re.compile(r"\[\[([a-f0-9]{16})\]\]")
+
 
 def encoded(v):
     return json.dumps(v, ensure_ascii=False, indent=2).encode()
@@ -15,18 +17,22 @@ def graph(p):
     for c in p["claims"]:
         evidence = [pick(p["evidence"], ref) for ref in c["refs"]]
         rows.append(
-            dict(
-                id=c["id"],
-                label=c["text"],
-                state=c["state"],
-                sources=[e["source"] for e in evidence],
-                evidence=c["refs"],
-                count=sum(current(p, e) for e in evidence),
-            )
+            {
+                "id": c["id"],
+                "label": c["text"],
+                "state": c["state"],
+                "sources": [e["source"] for e in evidence],
+                "evidence": c["refs"],
+                "count": sum(current(p, e) for e in evidence),
+            }
         )
-    return dict(
-        schema="FigureIR/1", project=p["id"], revision=p["rev"], type="evidence_count", rows=rows
-    )
+    return {
+        "schema": "FigureIR/1",
+        "project": p["id"],
+        "revision": p["rev"],
+        "type": "evidence_count",
+        "rows": rows,
+    }
 
 
 def svg(g):
@@ -70,13 +76,16 @@ def manuscript(p, lang):
             refs.append(e)
         return "[" + str(refs.index(e) + 1) + "]"
 
-    clean = re.sub(r"\[\[([a-f0-9]{16})\]\]", cite, body)
+    clean = TOKEN.sub(cite, body)
     notes = []
     for i, e in enumerate(refs, 1):
         s = pick(p["sources"], e["source"])
         label = ("正文行" if lang == "zh" else "line") + " " + str(e["line"])
         if e["page"]:
             label += " · PDF " + str(e["page"])
+        label += f" · [{e['start']}, {e['end']}) · {e['id']}"
+        if s.get("frozen"):
+            label += " · " + ("历史快照" if lang == "zh" else "archived snapshot")
         notes.append(
             f"[{i}] {s.get('author', '')}《{s['title']}》 · {s['edition']} · {label} · {s['hash'][:12]} · {s.get('url', '')}"
         )
@@ -89,9 +98,10 @@ def manuscript(p, lang):
         "schema": "ManuscriptIR/1",
         "language": lang,
         "status": status,
-        "title": p["title"],
+        "title": p.get("titles", {}).get(lang) or p["title"],
         "revision": p["rev"],
         "body": clean,
+        "markedBody": body,
         "references": notes,
         "anchors": refs,
     }
@@ -99,6 +109,11 @@ def manuscript(p, lang):
 
 def docx(m):
     from docx import Document
+    from docx.opc.constants import CONTENT_TYPE as CT
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.opc.packuri import PackURI
+    from docx.opc.part import Part
+    from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
     from docx.shared import Pt
 
@@ -112,15 +127,50 @@ def docx(m):
         "SCRIPTORIUM     /     " + m["status"] + "     /     r" + str(m["revision"])
     )
     doc.add_heading(m["title"], 0)
-    for line in m["body"].splitlines():
-        if line.startswith("#"):
-            doc.add_heading(line.lstrip("# "), min(3, len(line) - len(line.lstrip("#"))))
-        elif line:
-            doc.add_paragraph(line)
-    if m["references"]:
-        doc.add_heading("引文出处" if m["language"] == "zh" else "References", 1)
-        for note in m["references"]:
-            doc.add_paragraph(note)
+    from lxml.etree import tostring
+
+    notes = OxmlElement("w:footnotes")
+
+    def child(parent, tag, **attrs):
+        node = OxmlElement("w:" + tag)
+        for key, value in attrs.items():
+            node.set(qn("w:" + key), str(value))
+        parent.append(node)
+        return node
+
+    for n, kind in [(-1, "separator"), (0, "continuationSeparator")]:
+        foot = child(notes, "footnote", id=n, type=kind)
+        child(child(child(foot, "p"), "r"), kind)
+    refs = {e["id"]: note.split("] ", 1)[1] for e, note in zip(m["anchors"], m["references"])}
+    count = 0
+    for line in m["markedBody"].splitlines():
+        if not line:
+            continue
+        level = min(3, len(line) - len(line.lstrip("#")))
+        paragraph = doc.add_heading("", level) if level else doc.add_paragraph()
+        for idx, part in enumerate(TOKEN.split(line.lstrip("# ") if level else line)):
+            if idx % 2 == 0:
+                paragraph.add_run(part)
+                continue
+            count += 1
+            run = paragraph.add_run()
+            run.font.superscript = True
+            child(run._r, "footnoteReference", id=count)
+            fp = child(child(notes, "footnote", id=count), "p")
+            marker = child(fp, "r")
+            child(child(marker, "rPr"), "vertAlign", val="superscript")
+            child(marker, "footnoteRef")
+            text = child(child(fp, "r"), "t")
+            text.set(qn("xml:space"), "preserve")
+            text.text = " " + refs[part]
+    if count:
+        part = Part(
+            PackURI("/word/footnotes.xml"),
+            CT.WML_FOOTNOTES,
+            tostring(notes, encoding="UTF-8", xml_declaration=True),
+            doc.part.package,
+        )
+        doc.part.relate_to(part, RT.FOOTNOTES)
     out = io.BytesIO()
     doc.save(out)
     return out.getvalue()
@@ -132,7 +182,12 @@ def export_text(m, fmt):
     title = m["title"] + " · " + m["status"]
     lines = [title, m["body"], *m["references"]]
     if fmt == "md":
-        return ("# " + "\n\n".join(lines) + "\n").encode()
+        body = TOKEN.sub(lambda match: "[^e-" + match[1] + "]", m["markedBody"])
+        notes = [
+            f"[^e-{e['id']}]: " + note.split("] ", 1)[1].replace("\n", " ")
+            for e, note in zip(m["anchors"], m["references"])
+        ]
+        return ("# " + "\n\n".join([title, body, *notes]) + "\n").encode()
     if fmt == "tex":
         esc = {"\\": r"\textbackslash{}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
         clean = "".join(esc.get(c, "\\" + c if c in "#%&$_{}" else c) for c in "\n\n".join(lines))
