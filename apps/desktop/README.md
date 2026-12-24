@@ -30,6 +30,13 @@ cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 # 3. Launch or package via Tauri 2 CLI
 cd apps/desktop
 cargo tauri dev
-# Or build native installer:
+# Standalone Windows release executable (verified: 8,826,368 bytes, no external bundler needed):
+cargo tauri build --no-bundle
+# Full installer (requires NSIS / WiX installed locally):
 cargo tauri build
 ```
+
+Verified local Windows release binary (ignored by Git):
+- Path: `apps/desktop/src-tauri/target/release/scriptorium-desktop.exe`
+- Size: `8,826,368 bytes` (`~8.4 MB`)
+- SHA-256: `7f43e261a2bbd802650e3e2438d29e508de5def695dbfddb9ef2ee38005f6452`

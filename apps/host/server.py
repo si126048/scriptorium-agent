@@ -21,6 +21,7 @@ from . import (
     dialectic,
     figure_ir,
     figures,
+    notebook,
     obsidian,
     proofs,
     providers,
@@ -228,6 +229,7 @@ class Workspace:
                     {**item, "status": figure_ir.status(p, item)}
                     for item in p.get("figureIrs", [])
                 ],
+                "notebookCells": p.get("notebookCells", []),
                 "noteProposals": p.get("noteProposals", []),
                 "annotations": p.get("annotations", {}),
                 "bibliography": p.get("bibliography", []),
@@ -387,6 +389,12 @@ class Workspace:
                     figure_ir.create(p, d, self.sql("history", id=p["id"]))
                 elif op == "figureIrReview":
                     figure_ir.review(p, d)
+                elif op == "notebookCreate":
+                    notebook.create_cell(p, d)
+                elif op == "notebookApprove":
+                    notebook.approve_cell(p, d)
+                elif op == "notebookRun":
+                    notebook.run_cell(p, d)
                 elif op == "proofRetry":
                     proofs.retry(p, d)
                 elif op == "noteImport":
@@ -441,6 +449,7 @@ class Workspace:
                     old = self.read(p["id"], int(d["revision"]))
                     p["figures"] = old.get("figures", [])
                     p["figureIrs"] = old.get("figureIrs", [])
+                    p["notebookCells"] = old.get("notebookCells", [])
                     p["debateEvents"] = old.get("debateEvents", [])
                     p["branches"] = old.get("branches", [])
                     p["divergences"] = old.get("divergences", [])

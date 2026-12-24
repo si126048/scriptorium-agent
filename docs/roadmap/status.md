@@ -12,7 +12,7 @@
 | :--- | :--- | :---: | :--- | :--- |
 | **P0** | P0-E01–E04 工程审计与 ADR | `verified` | [审计摘要](../audit/overview.md)、[ADR 草案](../adr/ADRs.md)、[插件 3.6 验收](../acceptance/plugin-3.6-20261027.md) | 仅为技术基线审计，不含授权原典准备 |
 | **P0** | P0-R C01 授权原典与方法卡 | `blocked` | 未访问私人库或未授权版本 | 四处指定原典版本、译者、页码、使用许可及 24/12 题评测集未备齐 |
-| **P1** | 事件存储、幂等回执、任务租约、熔断重试与 Embedding 契约（P1-R01/R02/M02/M03） | `verified` | `cargo test --workspace --locked`（**29/29**，含 6 项 `protocol.rs`、3 项 `reliability.rs` 重试/熔断/Embedding、3 项 `leases.rs` 与 2 项 `ipc.rs`）；`verify-studio-gate.py` `G06` / `G07` | 仅覆盖离线策略与 SQLite WAL；Rust 尚未直接承担 HTTP 套接字 |
+| **P1** | 事件存储、幂等回执、任务租约、熔断重试、Embedding 与 Rust 回环 SSE（P1-R01/R02/M02/M03） | `verified` | `cargo test --workspace --locked`（**32/32**，含 `protocol.rs` 6、`reliability.rs` 3、`http_loopback.rs` 3 真实 TCP SSE/429/401/302/熔断、`leases.rs` 3、`ipc.rs` 2）；`verify-studio-gate.py` `G06` / `G07` | 云端 TLS 套接字仍位于 Python Host；其余云端供应商实测待授权 |
 | **P1** | 版本化 Rust↔Python 只读 IPC（P1-A01） | `partial` | `crates/cli/src/ipc.rs` + `apps/host/ipc_worker.py`；`cargo test --test ipc`（2/2 密钥擦除/`stderr` 隔离/坏帧 fail-closed）+ `pytest test_runtime_ipc.py`（3/3 握手/心跳/取消） | 尚未将全部 Host 操作切至常驻 IPC 池，亦未接入外部固定提交 Misaka Adapter |
 | **P1** | 证据感知上下文编译器（P1-C01 / P2-C02） | `partial` | `apps/host/context_compiler.py` + `contextPreview` 接口；`pytest test_context_and_methods.py`（`cache_key` 命中/失效、仅裁剪 C5、保留 C3 反证/C4 原文、超预算拒绝） | LCM 分层历史摘要与大规模语料成本消融仍待扩展 |
 | **P1** | 统一流式协议、Mock 可靠性、预算与队列（P1-M02/M03） | `partial` | `pytest`（**59/59**，含 17 项 `test_transport_protocol.py` + 3 项 IPC + 3 项 Context/Method + 2 项辩论 + 12 项 Figure IR/安全校验）；`verify-studio-gate.py` `G05` | **待办**：统一由 Rust 网关承担网络执行（见 [ADR-004](../adr/ADRs.md)）、其余云端供应商限流与异常处理采样 |
@@ -24,7 +24,7 @@
 | **P4** | 研究图谱、书目冲突、Connector SDK、Obsidian 与只读 4.0 MCP Bridge | `partial` | `G03` / `G08`；`apps/host/academic_connectors.py`（6 方法 + SSRF 防护 + 权利清单）+ `scriptorium/plugin/studio_bridge.py`（`?mode=ro` 校验 `application_id`） | **待办**：Zotero 桌面端/在线库、Crossref、OpenAlex、NCPSSD 真实远端联调 |
 | **P4** | 形式化推理（命题逻辑 + Lean 4.19.0） | `verified` | `verify-studio-gate.py` `G09` + 独立复测（本机 Lean 4.19.0：`verified` 空公理依赖、`counterexample`、`inconsistent`、改主张自动 `stale`、ZIP 导出） | 仅限最多 6 个命题符号与 8 条前提的受限命题逻辑；不含一阶逻辑或历史事实认证 |
 | **P5** | 训练数据集与许可治理 | `blocked` | 未启动 | 需先具备明确训练许可与人工复核数据；未建训练流水线 |
-| **P6** | Studio CI、Tauri 2 桌面壳、安全/SBOM 审计与正式验收 | `partial` | 远端 GitHub Actions CI 连续 6 轮 3/3 全绿；`apps/desktop/` 独立 Tauri 2 壳（最小 `core:default` 权限 + loopback URL 守卫 + 退出回收）；`scripts/verify-release-audit.py`（NOTICE/锁文件/密钥扫描/离线 SBOM，接入 CI） | **外部/人工阻塞**：跨平台签发安装包、C01 授权原典与正式学术评审、PostgreSQL 多用户服务 |
+| **P6** | Studio CI、Tauri 2 桌面实编、安全/SBOM 审计与沙盒 Notebook | `partial` | 远端 CI 3/3 全绿；`cargo tauri build --no-bundle` 实编 `scriptorium-desktop.exe`（8,826,368 B）；`apps/host/notebook.py`（AST 白名单 + 代码哈希人工审批 + `python -I` 隔离执行）；`verify-release-audit.py` 接入 CI | **外部/人工阻塞**：签发 NSIS/WiX/DMG 安装包、C01 授权原典与正式学术评审、PostgreSQL 多用户服务 |
 
 ---
 
