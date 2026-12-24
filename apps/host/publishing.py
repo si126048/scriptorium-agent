@@ -64,7 +64,7 @@ def svg(g):
     return "".join(bits).encode()
 
 
-def manuscript(p, lang):
+def manuscript(p, lang, style="default"):
     body = p["drafts"][lang].strip()
     require(body, "请先保存文稿")
     require(
@@ -104,6 +104,11 @@ def manuscript(p, lang):
     notes = []
     for i, e in enumerate(refs, 1):
         s = bibliography.metadata(p, pick(p["sources"], e["source"]))
+        if style and style != "default":
+            from . import csl_format
+
+            notes.append(csl_format.format_reference(i, s, e, style=style, lang=lang))
+            continue
         label = ("正文行" if lang == "zh" else "line") + " " + str(e["line"])
         if e["page"]:
             label += " · PDF " + str(e["page"])
@@ -344,8 +349,8 @@ def source_package(m, extension):
     return out.getvalue()
 
 
-def download(p, lang, fmt):
-    m = manuscript(p, lang)
+def download(p, lang, fmt, style="default"):
+    m = manuscript(p, lang, style=style)
     if fmt in ("docx", "pdf"):
         attach_images(p, m)
     if fmt in ("mdZip", "texZip", "typZip"):

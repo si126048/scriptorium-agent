@@ -36,7 +36,9 @@ data/
 .api/
 .e2e/
 web/
-src-tauri/
+/src-tauri/
+/apps/desktop/src-tauri/target/
+/apps/desktop/src-tauri/gen/
 desktop-build/
 tools/
 node_modules/

@@ -24,7 +24,7 @@
 | **P4** | 研究图谱、书目冲突、Connector SDK、Obsidian 与只读 4.0 MCP Bridge | `partial` | `G03` / `G08`；`apps/host/academic_connectors.py`（6 方法 + SSRF 防护 + 权利清单）+ `scriptorium/plugin/studio_bridge.py`（`?mode=ro` 校验 `application_id`） | **待办**：Zotero 桌面端/在线库、Crossref、OpenAlex、NCPSSD 真实远端联调 |
 | **P4** | 形式化推理（命题逻辑 + Lean 4.19.0） | `verified` | `verify-studio-gate.py` `G09` + 独立复测（本机 Lean 4.19.0：`verified` 空公理依赖、`counterexample`、`inconsistent`、改主张自动 `stale`、ZIP 导出） | 仅限最多 6 个命题符号与 8 条前提的受限命题逻辑；不含一阶逻辑或历史事实认证 |
 | **P5** | 训练数据集与许可治理 | `blocked` | 未启动 | 需先具备明确训练许可与人工复核数据；未建训练流水线 |
-| **P6** | Studio CI、桌面打包与正式验收 | `partial` | 远端 GitHub Actions Run [`51590338665`](https://github.com/si126048/scriptorium-agent/actions/runs/51590338665)（`da5b192`）3/3 全绿：`offline-runtime`（26s）、`plugin`（25s）、`studio`（9m41s） | **待办**：Tauri 2 原生桌面安装包、C01 正式学术验收 |
+| **P6** | Studio CI、Tauri 2 桌面壳、安全/SBOM 审计与正式验收 | `partial` | 远端 GitHub Actions CI 连续 6 轮 3/3 全绿；`apps/desktop/` 独立 Tauri 2 壳（最小 `core:default` 权限 + loopback URL 守卫 + 退出回收）；`scripts/verify-release-audit.py`（NOTICE/锁文件/密钥扫描/离线 SBOM，接入 CI） | **外部/人工阻塞**：跨平台签发安装包、C01 授权原典与正式学术评审、PostgreSQL 多用户服务 |
 
 ---
 

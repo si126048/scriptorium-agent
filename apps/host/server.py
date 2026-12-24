@@ -512,7 +512,7 @@ class Workspace:
         if fmt == "figure":
             return pub.encoded(pub.graph(p))
         dom.require(d["lang"] in ("zh", "en"), "语言无效")
-        return pub.download(p, d["lang"], fmt)
+        return pub.download(p, d["lang"], fmt, style=d.get("style", "default"))
 
 
 class Bridge(BaseHTTPRequestHandler):

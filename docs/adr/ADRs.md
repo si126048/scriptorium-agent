@@ -15,4 +15,4 @@
 | 009 出版 | 中英文独立 Manuscript IR 共享证据，每稿导出 Markdown 与 DOCX。P3-P02 已在 `apps/host/csl_format.py` 落地 `gbt7714` / `chicago-note` / `apa` 确定性引文格式化（严禁杜撰 DOI/页码，区分印刷页与 PDF 页）、BibTeX/RIS 导出与引文双射核验 | 两篇共四份样稿，分别校对脚注和交叉引用。缺审查只允许标记草稿；Pandoc/citeproc 完整期刊样式待补 |
 | 010 外部工具 | 维持 ACP/MCP 兼容，P4 再接 Obsidian/Zotero。P4-S01 已在 `apps/host/academic_connectors.py` 落地 6 方法 Connector SDK（HTTPS/白名单 SSRF 防护 + 权利清单，`training`/`publicDistribution` 默认 `false`）；P4-X01 已在 `scriptorium/plugin/studio_bridge.py` 落地严格 `?mode=ro` 只读 4.0 MCP Bridge | 不允许外部同步覆盖原典或绕过 Rust 写权限；Zotero/Crossref/NCPSSD 真实远端联调待授权 |
 | 011 训练 | 许可与人工复核前禁止入训练集，按作品和版本族分组 | 保留集不入训练或检索，训练前审计近重复 |
-| 012 发布 | 锁定依赖、许可与构建环境，私有数据和公开产物分离 | 从干净环境重建并检查分发包、凭据与授权清单 |
+| 012 发布 | 锁定依赖、许可与构建环境，私有数据和公开产物分离。P3-UI01 已在 `apps/desktop/` 落地独立 Tauri 2 桌面壳（仅授权 `core:default`，严格校验 `http://127.0.0.1:<port>/`，退出自动回收子进程，与根 Cargo workspace 隔离）；P6-REL 已在 `scripts/verify-release-audit.py` 落地许可/NOTICE/锁文件检查、密钥扫描与离线 SBOM 清单并接入 CI | 从干净环境重建并检查分发包、凭据与授权清单；跨平台签发安装包仍待目标机器打包验收 |

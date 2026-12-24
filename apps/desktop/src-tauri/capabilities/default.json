@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Minimal Tauri 2 capability: zero frontend shell, filesystem, or HTTP plugins.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

@@ -1,0 +1,19 @@
+# Isolated Tauri 2 desktop crate — intentionally NOT part of the root Rust
+# workspace so offline-runtime CI stays fast, locked, and zero-GTK on Ubuntu.
+[workspace]
+
+[package]
+name = "scriptorium-desktop"
+version = "4.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "scriptorium_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

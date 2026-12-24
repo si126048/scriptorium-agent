@@ -12,6 +12,9 @@ export function Manuscript({
 }: Desk) {
   const w = s.work!;
   const [lang, language] = useState<"zh" | "en">("zh");
+  const [citeStyle, setCiteStyle] = useState<
+    "default" | "gbt7714" | "chicago-note" | "apa"
+  >("default");
   const [drafts, set] = useState(w.drafts);
   const [titles, setTitles] = useState(w.titles);
   const [loading, wait] = useState(false);
@@ -42,7 +45,11 @@ export function Manuscript({
     wait(true);
     report("");
     try {
-      const blob = await act<Blob>(s, "export", { format, lang });
+      const blob = await act<Blob>(s, "export", {
+        format,
+        lang,
+        style: citeStyle,
+      });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       const ext =
@@ -52,6 +59,8 @@ export function Manuscript({
             summary: "zip",
             vault: "zip",
             csl: "json",
+            bibtex: "bib",
+            ris: "ris",
             mdZip: "zip",
             texZip: "zip",
             typZip: "zip",
@@ -292,6 +301,20 @@ export function Manuscript({
       <section className="rt-card rt-stack">
         <div className="rt-card-head">
           <h4>导出与交换</h4>
+          <select
+            aria-label="引文格式"
+            value={citeStyle}
+            onChange={(e) =>
+              setCiteStyle(
+                e.target.value as "default" | "gbt7714" | "chicago-note" | "apa",
+              )
+            }
+          >
+            <option value="default">默认核验格式</option>
+            <option value="gbt7714">GB/T 7714-2015</option>
+            <option value="chicago-note">Chicago Note</option>
+            <option value="apa">APA</option>
+          </select>
         </div>
         <div className="rt-row">
           {["md", "docx", "pdf", "tex", "typ"].map((f) => (
@@ -323,6 +346,8 @@ export function Manuscript({
               ["svg", "证据图 SVG"],
               ["figure", "图形数据"],
               ["csl", "Zotero CSL-JSON"],
+              ["bibtex", "BibTeX (.bib)"],
+              ["ris", "RIS (.ris)"],
               ["vault", "Obsidian 私有笔记"],
               ["graphml", "证据网络 GraphML"],
               ["zip", "私有档案 ZIP"],

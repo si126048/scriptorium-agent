@@ -72,6 +72,19 @@ def serve(kind, argv=None):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "studio-bridge":
+        parser = argparse.ArgumentParser(
+            description="Read-only MCP bridge to a local Scriptorium 4.0 Studio workspace"
+        )
+        parser.add_argument("--home", required=True, help="Path to Studio workspace home directory")
+        args = parser.parse_args(sys.argv[2:])
+        for stream in (sys.stdin, sys.stdout, sys.stderr):
+            if hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8")
+        from .studio_bridge import create_studio_bridge_server
+
+        create_studio_bridge_server(args.home).run(transport="stdio")
+        return
     if len(sys.argv) > 1 and sys.argv[1] in {"mcp", "acp"}:
         serve(sys.argv[1], sys.argv[2:])
         return

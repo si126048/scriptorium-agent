@@ -25,6 +25,7 @@ jobs:
       - run: python -m scriptorium doctor
       - run: pytest -q --tb=short
       - run: python scripts/verify-plugin.py
+      - run: python scripts/verify-release-audit.py
       - run: python scripts/build-plugin.py
       - uses: actions/upload-artifact@v4
         with:
