@@ -20,7 +20,27 @@ export interface Home {
   >;
 }
 type Language = "zh" | "en";
+export type Task = {
+  role: string;
+  brief: string;
+  passPrevious: boolean;
+  provider: string;
+  model: string;
+  status: string;
+  result?: number;
+  reason?: string;
+};
+export type Queue = {
+  id: string;
+  revision: number;
+  refs: string[];
+  steps: Task[];
+  cursor: number;
+  status?: string;
+};
 export interface Work {
+  queue: Queue | null;
+  completedQueues: Queue[];
   alerts: {
     id: string;
     title: string;

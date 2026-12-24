@@ -15,6 +15,7 @@ import { act, type Home, type Dict } from "./adapters/runtime";
 import type { Snapshot, Evidence } from "./contracts/studio-contract";
 import { Manuscript, ModelDesk } from "./ResearchDesk";
 import { Collation } from "./Collation";
+import { ResearchQueue } from "./Queue";
 
 const tabs = [
   ["项目与馆藏", Library],
@@ -551,10 +552,12 @@ function Arguments({
     </div>
   );
 }
-function Discussion({ s, save }: Desk) {
+function Discussion(desk: Desk) {
+  const { s, save } = desk;
   return (
     <div className="rt-stack">
       <h3>{s.project.question}</h3>
+      <ResearchQueue {...desk} />
       <div className="rt-row">
         <button
           className="btn btn-primary"
@@ -581,6 +584,34 @@ function Discussion({ s, save }: Desk) {
         <section className="rt-item" key={i}>
           <b>{m.role}</b> · {m.via} · {new Date(m.time * 1000).toLocaleString()}
           <p>{m.text}</p>
+          {m.refs?.length && m.text.includes("[[") ? (
+            <details>
+              <summary>提取主张</summary>
+              <form
+                className="rt-stack"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  const form = event.currentTarget;
+                  const text = new FormData(form).get("text");
+                  if (
+                    await save("proposal", {
+                      index: s.work!.discussion.length - 1 - i,
+                      text,
+                    })
+                  )
+                    form.reset();
+                }}
+              >
+                <textarea
+                  name="text"
+                  required
+                  maxLength={8000}
+                  placeholder="粘贴一条主张，保留对应的双括号引文标记"
+                />
+                <button className="btn">写入证据与论证</button>
+              </form>
+            </details>
+          ) : null}
         </section>
       ))}
     </div>

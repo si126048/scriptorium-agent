@@ -14,12 +14,16 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import domain as dom
-from . import providers
+from . import providers, schedule
 from . import publishing as pub
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "apps/studio/dist"
 NAMES = {
+    "plan": "安排研究任务",
+    "decide": "审阅任务结果",
+    "stop": "结束任务队列",
+    "proposal": "从讨论采纳主张",
     "new": "新建项目",
     "pilot": "导入双稿示例",
     "library": "加入馆藏",
@@ -166,6 +170,8 @@ class Workspace:
                 for e in reversed(history)
             ],
             "work": {
+                "queue": p.get("queue"),
+                "completedQueues": p.get("completedQueues", []),
                 "alerts": [
                     {
                         "id": s["id"],
@@ -176,7 +182,7 @@ class Workspace:
                     }
                     for s in p["sources"]
                     if s.get("warning")
-                ]
+                ],
             }
             | {
                 k: p[k]
@@ -220,7 +226,7 @@ class Workspace:
                 self.save(p, op, dom.uid())
                 return self.snapshot(p)
             p = self.read(q["id"])
-            if op not in ("preview", "export"):
+            if op not in ("preview", "export", "stepPreview"):
                 key = dom.field(q, "command", 120)
                 fingerprint = dom.digest(json.dumps(q, sort_keys=True, ensure_ascii=False))
                 if p["rev"] != q["expected"]:
@@ -238,13 +244,24 @@ class Workspace:
                 }
             if op == "export":
                 return self.export(p, d)
+            if op == "stepPreview":
+                return schedule.prepare(p)
             dom.require(p["id"] not in self.busy, "当前调用尚未结束")
-            if op == "invoke":
-                call, text = providers.reserve(p, d)
+            if op in ("invoke", "step"):
+                call, text = schedule.reserve(p, d) if op == "step" else providers.reserve(p, d)
                 self.save(p, "reserve", key)
                 self.busy.add(p["id"])
             else:
-                if op == "configure":
+                if op == "plan":
+                    schedule.create(p, d)
+                elif op == "decide":
+                    schedule.decide(p, d)
+                elif op == "stop":
+                    schedule.active(p)
+                    schedule.close(p, "stopped")
+                elif op == "proposal":
+                    schedule.propose(p, d, self.library)
+                elif op == "configure":
                     providers.configure(p, d)
                 elif op == "settle":
                     call = dom.pick(p["calls"], d["id"])
@@ -253,6 +270,8 @@ class Workspace:
                     )
                     call.update(cost=int(d["cost"]), state="reconciled", previous=call["state"])
                 elif op == "restore":
+                    if p.get("queue"):
+                        schedule.close(p, "stopped")
                     old = self.read(p["id"], int(d["revision"]))
                     for name in (
                         "question",
@@ -274,12 +293,17 @@ class Workspace:
                 self.save(p, op, key)
                 return self.snapshot(p)
         try:
+            result = None
             try:
                 result = providers.invoke(call, text)
-                p["discussion"].append(result)
             except Exception:  # noqa: BLE001 - persist a failed reservation without exposing provider data
                 call["state"] = "failed"
             with self.lock:
+                if op == "step":
+                    schedule.finish(p, call, result)
+                elif result is not None:
+                    result["call"] = call["id"]
+                    p["discussion"].append(result)
                 self.save(p, call["state"], dom.uid())
         finally:
             with self.lock:
