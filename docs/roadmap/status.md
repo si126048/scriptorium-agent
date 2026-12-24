@@ -1,6 +1,6 @@
 # Scriptorium 4.0 开发进度与 Gate 验收状态
 
-更新：2026-12-24（本机 Windows 验证；**远端 GitHub Actions CI 尚未触发推送**）。
+更新：2026-12-24（本机 Windows 验证 + **远端 GitHub Actions CI 已通过**：Run [`51590338665`](https://github.com/si126048/scriptorium-agent/actions/runs/51590338665) @ `da5b192`，`offline-runtime` / `plugin` / `studio` 3/3 全绿）。
 
 > **数据与范围声明：** 下表所有 `verified` 结论均仅覆盖**本机临时目录中的合成文本 / 明确公版短文本与本地回环 Mock 模型服务**，不含私人书库读取、付费云端 API 调用或正式学术同行评审。**局部工程通过不等于阶段全面通过。** C01 指定四份原典（《1844 年经济学哲学手稿》《关于费尔巴哈的提纲》核定本、《1857 年导言》《资本论》卷一第一章第四节）的完整授权版本与人工学术评审仍处于 **blocked** 状态。
 
@@ -15,14 +15,14 @@
 | **P1** | 事件存储、幂等回执与离线网关 | `verified` | `cargo fmt --all --check`、`cargo clippy --workspace --all-targets --locked -- -D warnings`、`cargo test --workspace --locked`（**21/21**，含 6 项 `protocol.rs`）；`verify-studio-gate.py` `G06` / `G07` | 仅覆盖离线策略与 SQLite WAL；未做强制断电/OS 级沙箱压测；Rust 尚未直接承担 HTTP 套接字 |
 | **P1** | 统一流式协议、Mock 可靠性、预算与队列（P1-M02/M03） | `partial` | `pytest`（**38/38**，含 16 项 `test_transport_protocol.py` 四协议 SSE/JSON + 回环 401/403/429/302/超时/取消/断流/缺用量/泄密/只读工具提案 + Qwen/百炼兼容测试）；`verify-studio-gate.py` `G05`（真 SSE 分块、请求 ID、断流 `partial`/`cost=None` 阻断续调直到人工 `settle`、单步队列） | **待办**：统一由 Rust 网关承担网络执行（见 [ADR-004](../adr/ADRs.md)）、7 大系列真实云端异常/限流采样及由用户按 [Qwen 验收指南](../qwen-acceptance.md) 执行付费账户实测 |
 | **P1** | 真实云端模型联网验收 | `blocked` | 仅完成静态端点与凭据引用校验 | 缺少获准的账号、地域、预算上限与计费对账实测 |
-| **P2** | 原典身份、YAML 排除、Unicode 引文与失效检测 | `verified` | `pytest`（22/22）、`verify-studio-gate.py` `G01` / `G02` / `G03`、`apps/studio` `Vitest`（25/25） | 纸本页码核定与扫描版 OCR 仍待补齐；非 C01 正式底本 |
+| **P2** | 原典身份、YAML 排除、Unicode 引文与失效检测 | `verified` | `pytest`（38/38）、`verify-studio-gate.py` `G01` / `G02` / `G03`、`apps/studio` `Vitest`（26/26） | 纸本页码核定与扫描版 OCR 仍待补齐；非 C01 正式底本 |
 | **P2** | FTS5 三元组检索、LCS 逐字对读与 Studio 工作台 | `partial` | `apps/studio` `typecheck` / `lint` / `build` / `Vitest`（**26/26**）/ `test:e2e`（2/2）/ `runtime-smoke.mjs`；**20 视图**双主题（画廊白 `LAB` + 深墨 `INK`）实机截图（零溢出/零报错） | PDF.js 原生版面渲染、长卷分页加载与真实用户可用性评测待补 |
 | **P3** | 科研图形与可复现导出 | `verified` | `verify-studio-gate.py` `G04` / `G10`（Matplotlib PNG、SHA-256 审查哈希门禁、私有档案 `render.py` 逐字节重建 SVG） | 需在实际目标排版字体环境中人工目检复杂长图题与多组数据 |
 | **P3** | 中英文稿件、四项审查门禁、实编译与恢复 | `partial` | `verify-studio-gate.py` `G10`（MD/DOCX/Typst PDF/XeLaTeX 工程 ZIP、未审草稿标识、缺语种/伪引用/3-of-4 拦截、非破坏性恢复）；本机 MiKTeX `xelatex` 中英实编译 exit 0 | **阻塞**：C01 真实双语长篇样稿（4 份样稿）及外部人工学术审校尚未进行 |
 | **P4** | 研究图谱、书目冲突与 Obsidian 三方合并 | `partial` | `verify-studio-gate.py` `G03` / `G08`（NetworkX 路径与修订差异、CSL-JSON 冲突拦截、Obsidian 导出与三方冲突拒绝/确认门禁） | **待办**：Zotero 桌面端/在线库与 Crossref 真实远端服务联调 |
 | **P4** | 形式化推理（命题逻辑 + Lean 4.19.0） | `verified` | `verify-studio-gate.py` `G09` + 独立复测（本机 Lean 4.19.0：`verified` 空公理依赖、`counterexample`、`inconsistent`、改主张自动 `stale`、ZIP 导出） | 仅限最多 6 个命题符号与 8 条前提的受限命题逻辑；不含一阶逻辑或历史事实认证 |
 | **P5** | 训练数据集与许可治理 | `blocked` | 未启动 | 需先具备明确训练许可与人工复核数据；未建训练流水线 |
-| **P6** | Studio CI、桌面打包与正式验收 | `partial` | `.github/workflows/ci.yml` 新增 `studio` job（YAML 校验通过）；全部等价命令已在本机通过 | **待办**：推送后跑远端 GitHub Actions CI、Tauri 2 原生桌面安装包、C01 正式学术验收 |
+| **P6** | Studio CI、桌面打包与正式验收 | `partial` | 远端 GitHub Actions Run [`51590338665`](https://github.com/si126048/scriptorium-agent/actions/runs/51590338665)（`da5b192`）3/3 全绿：`offline-runtime`（26s）、`plugin`（25s）、`studio`（9m41s） | **待办**：Tauri 2 原生桌面安装包、C01 正式学术验收 |
 
 ---
 
@@ -51,7 +51,7 @@
 | **T19** | 书目冲突拦截与 Obsidian 三方冲突门禁 | `partial` | `verify-studio-gate.py` `G08`（CSL-JSON 冲突阻断 `approve`；Obsidian 冲突未确认返回 400） | Zotero 桌面/Web 与 Crossref 真实远端联调待做 |
 | **T20** | 研究图谱拓扑分析、最短路径与修订差异 | `verified` | `verify-studio-gate.py` `G03`、截图 `runtime-research-graph.png` | 中心性仅描述连接结构，不构成学术判断 |
 | **T21** | 形式化推理与 Lean 4.19.0 零公理校验 | `verified` | `verify-studio-gate.py` `G09`（`verified`/`counterexample`/`inconsistent` + ZIP） | 无 Lean 的机器优雅降级为 `unavailable` |
-| **T22** | Studio 远端 CI、Tauri 打包与 C01 正式学术验收 | `blocked` | 本地 CI 等价命令与 `17/17` 实机视图均已通过 | 远端 CI 未推送运行；Tauri 2 未打包；C01 原典与人工评审缺失 |
+| **T22** | Studio 远端 CI、Tauri 打包与 C01 正式学术验收 | `blocked` | 远端 GitHub Actions CI（Run [`51590338665`](https://github.com/si126048/scriptorium-agent/actions/runs/51590338665) @ `da5b192`）3/3 全绿，20 视图双主题实机截图通过 | Studio 远端 CI 已 `verified`；Tauri 2 未打包；C01 原典与人工评审缺失 |
 
 ---
 

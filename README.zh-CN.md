@@ -260,7 +260,7 @@ cargo test --workspace --locked
 - **工程门禁（`scripts/verify-studio-gate.py`）：** **G01–G10 全部通过**（隔离临时目录、合成文本与本机回环 Mock SSE/JSON 模型服务），覆盖 YAML 头排除、源篡改/冻结/撤销、Unicode 码点切片、伪造引用拦截、未决争议/书目冲突/Obsidian 三方冲突门禁、超预算/未授权/篡改预览拦截、分块 SSE `streamed`/`requestId` 溯源、断流 `partial`/`cost=None` 阻断后续调用直到人工 `settle`、暂停/恢复幂等与 HTTP 409 冲突、跨项目隔离与 CSRF/Origin/Host 403 防护、私有档案 `render.py` 逐字节重建、非破坏性恢复及本地 Lean 4.19.0 校验。
 - **形式化与出版实编译：** 本机 **Lean 4.19.0** 实测通过（`verified` 空公理依赖、`counterexample` 反例、`inconsistent` 矛盾前提、修改主张后自动 `stale`、ZIP 导出）；中英文 **Typst PDF**、**DOCX** 以及 **MiKTeX XeLaTeX**（`xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error main.tex`）均实编译生成 PDF。
 - **Rust 工作区：** `cargo fmt --all --check` 通过 · `cargo clippy --workspace --all-targets --locked -- -D warnings` 通过 · **cargo test 21/21** 通过（含 **6 项** `protocol.rs` 语义事件测试）。
-- **CI 工作流状态：** `.github/workflows/ci.yml` 已新增无密钥、无付费联网的 `studio` 任务（覆盖 typecheck、lint、单测、构建、Playwright E2E、`runtime-smoke.mjs` 与 `verify-studio-gate.py`），本机等价命令已通过；**远端 GitHub Actions CI 尚未触发推送运行**。
+- **CI 工作流状态：** `.github/workflows/ci.yml` 已包含无密钥、无付费联网的 `studio` 任务（覆盖 typecheck、lint、单测、构建、Playwright E2E、`runtime-smoke.mjs`、`test_transport_protocol.py` 与 `verify-studio-gate.py`）。远端 GitHub Actions Run [`51590338665`](https://github.com/si126048/scriptorium-agent/actions/runs/51590338665)（`da5b192`）**3/3 全绿通过**：`offline-runtime`（26s）、`plugin`（25s）、`studio`（9m41s）。
 
 ---
 
