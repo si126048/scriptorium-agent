@@ -254,6 +254,7 @@ def invoke(
         output=result.output_tokens,
         usageKnown=result.usage_known,
         completion=result.status,
+        finishReason=result.finish_reason,
         streamed=bool(result.provenance and result.provenance.streamed),
         requestId=result.provenance.request_id if result.provenance else None,
         cost=result.cost_micros,

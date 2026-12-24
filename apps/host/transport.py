@@ -592,12 +592,29 @@ class EventReducer:
                 event.known and self._input_tokens is not None and self._output_tokens is not None
             )
         elif isinstance(event, FinishEvent):
-            self._finish_reason = event.reason
+            if event.reason != "done" or self._finish_reason is None:
+                self._finish_reason = event.reason
         elif isinstance(event, ErrorEvent):
             if event.kind == "cancelled":
                 self._cancelled = True
             self._error_kind = event.kind
             self._error_message = event.message
+
+    def set_request_id(self, request_id: str) -> None:
+        if not request_id or self.provenance is None or self.provenance.request_id:
+            return
+        updated = Provenance(
+            provider=self.provenance.provider,
+            protocol=self.provenance.protocol,
+            model=self.provenance.model,
+            endpoint=self.provenance.endpoint,
+            request_id=request_id,
+            streamed=self.provenance.streamed,
+            synthetic=self.provenance.synthetic,
+        )
+        self.provenance = updated
+        if self._events and isinstance(self._events[0], Provenance):
+            self._events[0] = updated
 
     def finalize(self) -> NormalizedResult:
         text = "".join(self._text)
@@ -753,12 +770,49 @@ def execute_http(
                             streamed=True,
                         )
                         reducer.push(prov)
-                        for event in decode_sse_chunks(
-                            protocol, res.iter_bytes(), cancel=cancel
-                        ):
-                            reducer.push(event)
+                        parser = SSE_PARSERS[protocol]
+                        decoder = SSEFrameDecoder()
+                        for chunk in res.iter_bytes():
+                            if cancel is not None and cancel.is_set():
+                                reducer.push(ErrorEvent(kind="cancelled", message="Request cancelled"))
+                                break
+                            for frame in decoder.feed(chunk):
+                                if not req_id and frame.data.strip() not in ("", "[DONE]"):
+                                    try:
+                                        maybe_obj = json.loads(frame.data)
+                                    except json.JSONDecodeError:
+                                        maybe_obj = None
+                                    if isinstance(maybe_obj, dict) and isinstance(
+                                        maybe_obj.get("id"), str
+                                    ) and maybe_obj["id"]:
+                                        req_id = maybe_obj["id"]
+                                        reducer.set_request_id(req_id)
+                                for event in parser(frame):
+                                    reducer.push(event)
+                                    if reducer._error_kind is not None:
+                                        break
+                                if reducer._error_kind is not None:
+                                    break
                             if reducer._error_kind is not None:
                                 break
+                        if reducer._error_kind is None:
+                            for frame in decoder.finish():
+                                if not req_id and frame.data.strip() not in ("", "[DONE]"):
+                                    try:
+                                        maybe_obj = json.loads(frame.data)
+                                    except json.JSONDecodeError:
+                                        maybe_obj = None
+                                    if isinstance(maybe_obj, dict) and isinstance(
+                                        maybe_obj.get("id"), str
+                                    ) and maybe_obj["id"]:
+                                        req_id = maybe_obj["id"]
+                                        reducer.set_request_id(req_id)
+                                for event in parser(frame):
+                                    reducer.push(event)
+                                    if reducer._error_kind is not None:
+                                        break
+                                if reducer._error_kind is not None:
+                                    break
                     else:
                         raw = res.read()
                         if cancel is not None and cancel.is_set():

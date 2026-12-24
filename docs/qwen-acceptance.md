@@ -1,11 +1,12 @@
-# Qwen（阿里云百炼）真实研究验收指南
+# Qwen / DeepSeek（阿里云百炼）真实研究验收指南
 
-本指南用于在你**自行提供 API Key 与明确预算上限**后，在本机独立完成 **Scriptorium 4.0 Studio + Qwen（百炼 OpenAI-compatible 端点）** 的真实工程与研究流程验收。
+本指南用于在你**自行提供 API Key 与明确预算上限**后，在本机独立完成 **Scriptorium 4.0 Studio + 阿里云百炼（DashScope OpenAI-compatible 端点，如 `qwen-plus` 或 `deepseek-v4.1-flash-1214`）** 的真实工程与研究流程验收。
 
 > **安全与诚实边界：**
 > - 本仓库**绝不**保存、记录或提交任何真实 `DASHSCOPE_API_KEY`。
-> - 所有自动化 CI 与 `verify-studio-gate.py` 仅使用合成文本与本机回环 Mock 服务；**在由你本人完成下方实机调用与人工核验前，Qwen 真实云端状态仍为 `blocked / unverified`。**
+> - 所有自动化 CI 与 `verify-studio-gate.py` 仅使用合成文本与本机回环 Mock 服务；实机验收脚本 `scripts/verify-bailian-acceptance.py` 必须显式传入 `--confirm-paid` 才会联网调用。
 > - **工程通过 ≠ 学术核准**：模型输出仅为待审材料，不能代替原典核查或正式同行评审。
+> - **最新实机记录（2026-12-24）：** 已用合成短文完成阿里云百炼 `deepseek-v4.1-flash-1214` 全链路工程烟测（5 次流式调用，共 `1990` input / `2906` output tokens，4/4 研究与写作角色 `2/2` 引文标记完整保留，`costBeforeSettle=null` 阻断对账、Lean 4.19.0 `verified`、中英 8 项导出及 `render.py` 重建、`restore` 全部通过）。其余云端供应商与 C01 正式学术审查仍未验证。
 
 ---
 
@@ -27,11 +28,14 @@
 # 1. 在当前终端会话临时设置密钥（切勿写入脚本、配置文件、截图或 Git）
 $env:DASHSCOPE_API_KEY = "<你的百炼 API Key>"
 
-# 2. 建议先使用独立测试工作区，避免混入正式或私人项目
+# 2A. 方式一：一键运行受控全链路实测脚本（隔离临时目录、仅合成短文、默认上限 5.00 CNY）
+python scripts/verify-bailian-acceptance.py --confirm-paid --model deepseek-v4.1-flash-1214 --budget-cny 5.0
+
+# 2B. 方式二：启动交互式 Studio 工作台自行验收（建议独立测试目录）
 .\studio.ps1 -HomeDirectory ".\.scriptorium\qwen-acceptance" -NoBrowser
 ```
 
-> 启动后在浏览器打开终端打印的 `http://127.0.0.1:43127/` 地址。结束后直接关闭终端即可自动清除该会话环境变量。
+> 启动后在浏览器打开终端打印的 `http://127.0.0.1:43127/` 地址。结束后直接关闭终端即可自动清除该会话环境变量。**提示：** 阿里云百炼同时托管 Qwen 与 DeepSeek 系列兼容模型（如 `deepseek-v4.1-flash-1214`）；如使用思考模式模型，百炼返回的 `completion_tokens` 会包含思考 token，而 Scriptorium 按规范仅保存与展示可见 `content`，不保留私有思考内容。
 
 ---
 

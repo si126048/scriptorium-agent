@@ -669,3 +669,61 @@ def test_qwen_dashscope_loopback_bearer_usage_unknown_cost_and_redaction(monkeyp
         assert fake_key not in str(err_info.value)
         assert fake_key not in json.dumps(bad_call, ensure_ascii=False)
 
+
+def test_dashscope_reasoning_content_body_id_fallback_and_finish_reason_preserved(monkeypatch):
+    """Mirror live Bailian deepseek-v4.1-flash-1214 SSE shape without external calls."""
+    fake_key = "sk-ws-" + "A1b2C3d4" * 4
+
+    def handle(h: BaseHTTPRequestHandler, body: dict):
+        h.send_response(200)
+        h.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        # Intentionally omit X-Request-Id header to verify SSE JSON `id` fallback.
+        h.end_headers()
+        raw = (
+            b'data: {"id":"chatcmpl-bailian-body-id","choices":[{"delta":{"reasoning_content":"INTERNAL_THOUGHT_MUST_NOT_LEAK"}}]}\n\n'
+            b'data: {"id":"chatcmpl-bailian-body-id","choices":[{"delta":{"content":"Literal answer [[a1b2c3d4e5f60708]]."}}]}\n\n'
+            b'data: {"id":"chatcmpl-bailian-body-id","choices":[{"delta":{},"finish_reason":"length"}]}\n\n'
+            b'data: {"id":"chatcmpl-bailian-body-id","choices":[],"usage":{"prompt_tokens":325,"completion_tokens":540}}\n\n'
+            b"data: [DONE]\n\n"
+        )
+        for chunk in split_bytes(raw, 11):
+            h.wfile.write(chunk)
+            h.wfile.flush()
+
+    monkeypatch.setenv("DASHSCOPE_API_KEY", fake_key)
+    with mock_http_server(handle) as (url, _hits):
+        monkeypatch.setitem(providers.CATALOG, "Qwen", (url, "chat", "DASHSCOPE_API_KEY"))
+        p = domain.new_project({"title": "Bailian Wire Shape", "question": "Q"})
+        providers.configure(
+            p,
+            {
+                "role": "主研",
+                "provider": "Qwen",
+                "model": "deepseek-v4.1-flash-1214",
+                "currency": "CNY",
+                "budget": 1_000_000,
+            },
+        )
+        call, preview = providers.reserve(
+            p,
+            {
+                "role": "主研",
+                "provider": "Qwen",
+                "refs": [],
+                "preview": providers.PROBE,
+                "consent": True,
+                "limit": 100_000,
+            },
+            probe=True,
+        )
+        reply = providers.invoke(call, preview)
+        assert "INTERNAL_THOUGHT_MUST_NOT_LEAK" not in reply["text"]
+        assert reply["text"] == "Literal answer [[a1b2c3d4e5f60708]]."
+        assert call["requestId"] == "chatcmpl-bailian-body-id"
+        assert call["finishReason"] == "length"
+        assert call["input"] == 325
+        assert call["output"] == 540
+        assert call["usageKnown"] is True
+        assert call["cost"] is None
+
+
