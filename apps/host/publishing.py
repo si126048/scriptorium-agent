@@ -6,6 +6,7 @@ import zipfile
 from .domain import current, digest, pick, require
 
 TOKEN = re.compile(r"\[\[([a-f0-9]{16})\]\]")
+PLOT = re.compile(r"\{\{fig:([a-f0-9]{16})\}\}")
 
 
 def encoded(v):
@@ -68,6 +69,26 @@ def manuscript(p, lang):
         "请修正引用标记",
     )
     refs = []
+    plots = {}
+
+    def number(match):
+        from . import figures
+
+        figure = pick(p.get("figures", []), match[1])
+        require(figures.status(p, figure) != "stale", "文稿中的图形已失效")
+        require(not p["approved"] or figure["review"], "定稿前请审查所引用的图形")
+        if match[1] not in plots:
+            label = ("图 " if lang == "zh" else "Figure ") + str(len(plots) + 1)
+            plots[match[1]] = {
+                "id": figure["id"],
+                "label": label,
+                "caption": figure["caption"],
+                "alt": figure["alt"],
+            }
+        return plots[match[1]]["label"]
+
+    require(body.count("{{fig:") == len(PLOT.findall(body)), "请修正图形标记")
+    numbered = PLOT.sub(number, body)
 
     def cite(match):
         e = pick(p["evidence"], match[1])
@@ -76,7 +97,7 @@ def manuscript(p, lang):
             refs.append(e)
         return "[" + str(refs.index(e) + 1) + "]"
 
-    clean = TOKEN.sub(cite, body)
+    clean = TOKEN.sub(cite, numbered)
     notes = []
     for i, e in enumerate(refs, 1):
         s = pick(p["sources"], e["source"])
@@ -101,7 +122,8 @@ def manuscript(p, lang):
         "title": p.get("titles", {}).get(lang) or p["title"],
         "revision": p["rev"],
         "body": clean,
-        "markedBody": body,
+        "markedBody": numbered,
+        "figures": list(plots.values()),
         "references": notes,
         "anchors": refs,
     }
@@ -115,7 +137,7 @@ def docx(m):
     from docx.opc.part import Part
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
-    from docx.shared import Pt
+    from docx.shared import Inches, Pt
 
     doc = Document()
     style = doc.styles["Normal"]
@@ -171,6 +193,10 @@ def docx(m):
             doc.part.package,
         )
         doc.part.relate_to(part, RT.FOOTNOTES)
+    for plot in m.get("figures", []):
+        image = doc.add_picture(io.BytesIO(m["images"][plot["id"]]), width=Inches(5.9))
+        image._inline.docPr.set("descr", plot["alt"])
+        doc.add_paragraph(plot["label"] + " · " + plot["caption"], style="Caption")
     out = io.BytesIO()
     doc.save(out)
     return out.getvalue()
@@ -181,23 +207,50 @@ def export_text(m, fmt):
         return docx(m)
     title = m["title"] + " · " + m["status"]
     lines = [title, m["body"], *m["references"]]
+    plots = m.get("figures", [])
+    captions = [plot["label"] + " · " + plot["caption"] for plot in plots]
     if fmt == "md":
         body = TOKEN.sub(lambda match: "[^e-" + match[1] + "]", m["markedBody"])
         notes = [
             f"[^e-{e['id']}]: " + note.split("] ", 1)[1].replace("\n", " ")
             for e, note in zip(m["anchors"], m["references"])
         ]
-        return ("# " + "\n\n".join([title, body, *notes]) + "\n").encode()
+        images = [
+            f"![{plot['alt'].replace(']', r'\]')}](figures/{plot['id']}.png)\n\n" + caption
+            for plot, caption in zip(plots, captions)
+        ]
+        return ("# " + "\n\n".join([title, body, *images, *notes]) + "\n").encode()
     if fmt == "tex":
         esc = {"\\": r"\textbackslash{}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
-        clean = "".join(esc.get(c, "\\" + c if c in "#%&$_{}" else c) for c in "\n\n".join(lines))
+
+        def escape(text):
+            return "".join(esc.get(c, "\\" + c if c in "#%&$_{}" else c) for c in text)
+
+        clean = escape("\n\n".join(lines))
+        for plot, caption in zip(plots, captions):
+            clean += (
+                "\n\n\\begin{center}\n\\includegraphics[width=0.9\\linewidth]{figures/"
+                + plot["id"]
+                + ".png}\n\\par "
+                + escape(caption)
+                + "\n\\end{center}"
+            )
         return (
-            "\\documentclass[UTF8]{ctexart}\n\\begin{document}\n" + clean + "\n\\end{document}\n"
+            "\\documentclass[UTF8]{ctexart}\n\\usepackage{graphicx}\n\\begin{document}\n"
+            + clean
+            + "\n\\end{document}\n"
         ).encode()
     if fmt == "typ":
-        return "\n\n".join(
-            "#text(" + json.dumps(line, ensure_ascii=False) + ")" for line in lines
-        ).encode()
+        items = ["#text(" + json.dumps(line, ensure_ascii=False) + ")" for line in lines]
+        for plot, caption in zip(plots, captions):
+            items.append(
+                '#image("figures/'
+                + plot["id"]
+                + '.png",width:90%)\n#text('
+                + json.dumps(caption, ensure_ascii=False)
+                + ")"
+            )
+        return "\n\n".join(items).encode()
     raise ValueError("格式无效")
 
 
@@ -221,6 +274,16 @@ def bundle(p, history, redacted=False):
             summary["files"][name] = digest(blob)
 
         if not redacted:
+            from . import figures
+
+            for figure in p.get("figures", []):
+                if figures.status(p, figure) == "stale":
+                    summary.setdefault("staleFigures", []).append(figure["id"])
+                    continue
+                put(
+                    "figures/" + figure["id"] + ".zip",
+                    figures.export(p, {"format": "plotZip", "figure": figure["id"]}),
+                )
             put("project.json", encoded(p))
             put("history.json", encoded(history))
             g = graph(p)
@@ -241,7 +304,36 @@ def bundle(p, history, redacted=False):
                         summary.setdefault("skipped", []).append(lang)
                         continue
                     put(lang + "/manuscript.json", encoded(m))
+                    attach_images(p, m)
+                    for key, blob in m["images"].items():
+                        put(lang + "/figures/" + key + ".png", blob)
                     for ext in ("md", "docx", "tex", "typ"):
                         put(lang + "/paper." + ext, export_text(m, ext))
         put("manifest.json", encoded(summary))
     return out.getvalue()
+
+
+def attach_images(p, m):
+    from . import figures
+
+    m["images"] = {}
+    for plot in m["figures"]:
+        data = figures.export(p, {"format": "plotZip", "figure": plot["id"]})
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            m["images"][plot["id"]] = archive.read("figure.png")
+
+
+def download(p, lang, fmt):
+    m = manuscript(p, lang)
+    if fmt == "docx":
+        attach_images(p, m)
+    if fmt in ("mdZip", "texZip", "typZip"):
+        attach_images(p, m)
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+            extension = fmt[:-3]
+            archive.writestr("paper." + extension, export_text(m, extension))
+            for key, blob in m["images"].items():
+                archive.writestr("figures/" + key + ".png", blob)
+        return out.getvalue()
+    return export_text(m, fmt)

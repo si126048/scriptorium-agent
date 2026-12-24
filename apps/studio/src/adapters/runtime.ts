@@ -39,6 +39,23 @@ export type Queue = {
   status?: string;
 };
 export interface Work {
+  figures: {
+    id: string;
+    revision: number;
+    term: string;
+    caption: string;
+    alt: string;
+    metric: "matches" | "per10000";
+    status: "stale" | "draft" | "reviewed";
+    rows: {
+      source: string;
+      edition: string;
+      characters: number;
+      matches: number;
+      per10000: number;
+    }[];
+    review: { name: string; note: string } | null;
+  }[];
   searches: {
     id: string;
     revision: number;

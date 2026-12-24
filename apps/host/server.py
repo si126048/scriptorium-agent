@@ -14,12 +14,14 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import domain as dom
-from . import providers, schedule, search
+from . import figures, providers, schedule, search
 from . import publishing as pub
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "apps/studio/dist"
 NAMES = {
+    "plot": "计算术语频次",
+    "plotReview": "审查科研图形",
     "search": "全文检索",
     "locate": "回查检索结果",
     "extract": "摘录检索结果",
@@ -173,6 +175,9 @@ class Workspace:
                 for e in reversed(history)
             ],
             "work": {
+                "figures": [
+                    {**fig, "status": figures.status(p, fig)} for fig in p.get("figures", [])
+                ],
                 "queue": p.get("queue"),
                 "searches": p.get("searches", [])[-30:],
                 "accesses": p.get("accesses", [])[-100:],
@@ -257,7 +262,11 @@ class Workspace:
                 self.save(p, "reserve", key)
                 self.busy.add(p["id"])
             else:
-                if op == "search":
+                if op == "plot":
+                    figures.create(p, d)
+                elif op == "plotReview":
+                    figures.review(p, d)
+                elif op == "search":
                     search.find(p, d, self.sql)
                 elif op in ("locate", "extract"):
                     search.access(p, d, op)
@@ -282,6 +291,7 @@ class Workspace:
                     if p.get("queue"):
                         schedule.close(p, "stopped")
                     old = self.read(p["id"], int(d["revision"]))
+                    p["figures"] = old.get("figures", [])
                     for name in (
                         "question",
                         "method",
@@ -321,6 +331,8 @@ class Workspace:
 
     def export(self, p, d):
         fmt = d["format"]
+        if fmt in ("plotPng", "plotSvg", "plotPdf", "plotZip"):
+            return figures.export(p, d)
         if fmt in ("csl", "vault", "graphml"):
             from .exchange import exchange
 
@@ -333,7 +345,7 @@ class Workspace:
         if fmt == "figure":
             return pub.encoded(pub.graph(p))
         dom.require(d["lang"] in ("zh", "en"), "语言无效")
-        return pub.export_text(pub.manuscript(p, d["lang"]), fmt)
+        return pub.download(p, d["lang"], fmt)
 
 
 class Bridge(BaseHTTPRequestHandler):

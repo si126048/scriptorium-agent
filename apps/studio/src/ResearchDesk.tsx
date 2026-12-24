@@ -45,6 +45,9 @@ export function Manuscript({ s, save, report }: Desk) {
             summary: "zip",
             vault: "zip",
             csl: "json",
+            mdZip: "zip",
+            texZip: "zip",
+            typZip: "zip",
           } as Record<string, string>
         )[format] ?? format;
       a.download =
@@ -176,6 +179,17 @@ export function Manuscript({ s, save, report }: Desk) {
             {s.sources.find((x) => x.id === e.sourceId)?.edition} · 行 {e.line}
           </button>
         ))}
+        {w.figures
+          .filter((f) => f.status !== "stale")
+          .map((f) => (
+            <button
+              key={f.id}
+              className="btn"
+              onClick={() => insert("{{fig:" + f.id + "}}")}
+            >
+              插图 · {f.caption}
+            </button>
+          ))}
         {w.discussion
           .filter((m) => m.role === (lang === "zh" ? "中文写作" : "英文写作"))
           .slice(-1)
@@ -194,9 +208,15 @@ export function Manuscript({ s, save, report }: Desk) {
             className="btn"
             disabled={dirty || loading || !drafts[lang].trim()}
             key={f}
-            onClick={() => void download(f)}
+            onClick={() =>
+              void download(
+                f !== "docx" && drafts[lang].includes("{{fig:") ? f+"Zip" : f,
+              )
+            }
           >
-            {f.toUpperCase()}
+            {f !== "docx" && drafts[lang].includes("{{fig:")
+              ? f.toUpperCase()+" + 图片 ZIP"
+              : f.toUpperCase()}
           </button>
         ))}
         {(

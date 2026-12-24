@@ -38,6 +38,14 @@ python -m pip install -r apps/host/requirements.txt
 在“全文检索”输入连续原文，按版本和正文行号限定范围。选定版本后，可用 Markdown 标题自动填入章节行号。三字及以上使用 SQLite FTS5 三元组索引筛选文献，再逐字定位。短词直接匹配。每页显示 30 处，支持重叠命中。点击“回查原文”在阅读器高亮定位，点击“摘录为证据”将命中原句写入证据簿。
 
 检索范围、结果定位和回查操作随项目保存，面板展示最近 30 次检索。私有档案包含完整记录。馆藏失效时，相关版本暂停检索和摘录。
+
+## 科研图形
+
+在“科研图形”选取最多 20 个版本，输入术语、图题与替代文本。频次按不重叠的逐字匹配计算。每万字符频次以正文码点总数为分母，包含空格和换行。绘图使用 Matplotlib，中文图题需本机安装支持所需字形的字体，例如 Windows 的 NotoSansSC-VF.ttf。
+
+预览 PNG 后填写审查意见。图形与原文快照绑定，来源失效时暂停导出。私有复现包包含所选正文、统计表、参数、渲染程序及输出校验值。解压后在可信环境安装包内指定的 Matplotlib 版本，使用 Python 将 input.json 的字节传给 worker.py 的标准输入，标准输出为重建的 ZIP。
+
+在“文稿与出版”插入图形引用，按首次出现顺序编号。定稿前须完成所引图形的审查。DOCX 内嵌图片，Markdown、TeX、Typst 与图片一并打包。图形统一置于文末。TeX 和 Typst 提供源文件。
 - 构建后在 apps/studio 执行 `node runtime-smoke.mjs`，可用临时项目和合成文本联调。需要 Playwright 的 Chromium 或指定 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH。
 
 ## 独立演示模式
