@@ -147,7 +147,7 @@ export function SourceColumn({
                   aria-label={`引文命中，${source.edition}：${slice.match}`}
                 >
                   <span className="evidence-highlight-tag">
-                    引文命中 · {source.edition}
+                    {evidenceForSource.id.startsWith("search-")?"检索命中":"引文命中"} · {source.edition}
                   </span>
                   <span data-testid={`evidence-match-text-${evidenceForSource.id}`}>
                     {slice.match}

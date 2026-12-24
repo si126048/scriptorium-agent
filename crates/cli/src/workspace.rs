@@ -26,6 +26,7 @@ pub fn execute(path: &str) -> Result<(), Box<dyn Error>> {
     db.pragma_update(None, "synchronous", "FULL")?;
     let project = q["id"].as_str().unwrap_or("");
     let result = match q["op"].as_str() {
+        Some("search") => crate::search::candidates(&mut db, project, &q)?,
         Some("receipt") => {
             let key = q["command"].as_str().ok_or("command")?;
             let seen = db.query_row(

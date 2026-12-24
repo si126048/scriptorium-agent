@@ -34,6 +34,7 @@ export function App({projectId=DEFAULT_PROJECT_ID,home,onHome}:{projectId?:strin
   const [activeSourceId, setActiveSourceId] = useState<string | null>(null);
   const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
   const [activeEvidenceId, setActiveEvidenceId] = useState<string | null>(null);
+  const [searchHit,setSearchHit]=useState<Evidence|null>(null);
   const [highlightToken, setHighlightToken] = useState(0);
   const [compareMode, setCompareMode] = useState(true);
 
@@ -47,6 +48,7 @@ export function App({projectId=DEFAULT_PROJECT_ID,home,onHome}:{projectId?:strin
   const lastCommandKindRef = useRef<"Pause" | "Resume" | null>(null);
 
   const syncSelection = useCallback((next: Snapshot) => {
+    setSearchHit(null);
     setActiveSourceId((prev) =>
       prev && next.sources.some((s) => s.id === prev)
         ? prev
@@ -177,6 +179,7 @@ export function App({projectId=DEFAULT_PROJECT_ID,home,onHome}:{projectId?:strin
   const handleLocateEvidence = useCallback(
     (evidence: Evidence) => {
       setActiveSourceId(evidence.sourceId);
+      setSearchHit(evidence.id.startsWith("search-") ? evidence : null);
       setActiveEvidenceId(evidence.id);
       setHighlightToken((n) => n + 1);
       setMobileTab("reader");
@@ -301,7 +304,7 @@ export function App({projectId=DEFAULT_PROJECT_ID,home,onHome}:{projectId?:strin
   }
 
   const activeEvidence =
-    snapshot.evidence.find((e) => e.id === activeEvidenceId) ?? null;
+    snapshot.evidence.find((e) => e.id === activeEvidenceId) ?? searchHit;
 
   return (
     <div className="studio-shell">

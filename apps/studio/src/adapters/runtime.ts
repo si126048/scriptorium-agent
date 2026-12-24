@@ -39,6 +39,29 @@ export type Queue = {
   status?: string;
 };
 export interface Work {
+  searches: {
+    id: string;
+    revision: number;
+    phrase: string;
+    source: string;
+    first: number;
+    last: number;
+    offset: number;
+    total: number;
+    hits: {
+      sourceId: string;
+      start: number;
+      end: number;
+      line: number;
+      page: number | null;
+    }[];
+  }[];
+  accesses: {
+    search: string;
+    index: number;
+    action: string;
+    evidence?: string;
+  }[];
   queue: Queue | null;
   completedQueues: Queue[];
   alerts: {

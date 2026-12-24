@@ -14,12 +14,15 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import domain as dom
-from . import providers, schedule
+from . import providers, schedule, search
 from . import publishing as pub
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "apps/studio/dist"
 NAMES = {
+    "search": "全文检索",
+    "locate": "回查检索结果",
+    "extract": "摘录检索结果",
     "plan": "安排研究任务",
     "decide": "审阅任务结果",
     "stop": "结束任务队列",
@@ -171,6 +174,8 @@ class Workspace:
             ],
             "work": {
                 "queue": p.get("queue"),
+                "searches": p.get("searches", [])[-30:],
+                "accesses": p.get("accesses", [])[-100:],
                 "completedQueues": p.get("completedQueues", []),
                 "alerts": [
                     {
@@ -252,7 +257,11 @@ class Workspace:
                 self.save(p, "reserve", key)
                 self.busy.add(p["id"])
             else:
-                if op == "plan":
+                if op == "search":
+                    search.find(p, d, self.sql)
+                elif op in ("locate", "extract"):
+                    search.access(p, d, op)
+                elif op == "plan":
                     schedule.create(p, d)
                 elif op == "decide":
                     schedule.decide(p, d)

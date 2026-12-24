@@ -2,6 +2,7 @@ use scriptorium_model_gateway::{Capability, Catalog, Class, Policy, Request};
 use scriptorium_storage::{Event, Store};
 use std::error::Error;
 mod research;
+mod search;
 mod workspace;
 
 fn main() -> Result<(), Box<dyn Error>> {

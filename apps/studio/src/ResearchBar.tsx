@@ -9,6 +9,7 @@ import {
   History,
   Library,
   Quote,
+  Search,
   X,
 } from "lucide-react";
 import { act, type Home, type Dict } from "./adapters/runtime";
@@ -16,6 +17,7 @@ import type { Snapshot, Evidence } from "./contracts/studio-contract";
 import { Manuscript, ModelDesk } from "./ResearchDesk";
 import { Collation } from "./Collation";
 import { ResearchQueue } from "./Queue";
+import { FullText } from "./FullText";
 
 const tabs = [
   ["项目与馆藏", Library],
@@ -24,6 +26,7 @@ const tabs = [
   ["文稿与出版", FilePenLine],
   ["模型与费用", Settings2],
   ["修订历史", History],
+  ["全文检索", Search],
 ] as const;
 export type Desk = {
   s: Snapshot;
@@ -209,6 +212,7 @@ export function ResearchBar({
           {tab === 2 && <Discussion {...desk} />}
           {tab === 3 && <Manuscript {...desk} />}
           {tab === 4 && <ModelDesk {...desk} />}
+          {tab === 6 && <FullText {...desk} locate={loc} />}
           {tab === 5 && (
             <div className="rt-stack">
               <p>恢复会新建修订，重置审查。当前预算、模型配置和账单会保留。</p>
