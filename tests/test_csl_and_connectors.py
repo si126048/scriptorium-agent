@@ -113,3 +113,159 @@ def test_connector_rights_manifest_metadata_only_and_authorized_oa_fetch():
     assert fetched["record"]["rights"]["training"] is False
     assert fetched["record"]["rights"]["publicDistribution"] is False
     assert client.export_citation(oa_rec, "bibtex").startswith(b"@book{")
+
+
+def test_crossref_real_envelope_search_and_metadata_normalization():
+    client = ac.ConnectorClient()
+    search_payload = {
+        "status": "ok",
+        "message-type": "work-list",
+        "message": {
+            "total-results": 1,
+            "items": [
+                {
+                    "DOI": "10.4324/9781315094151-38",
+                    "title": ["The Fetishism of the Commodity and Its Secret"],
+                    "author": [{"family": "Marx", "given": "Karl"}],
+                    "issued": {"date-parts": [[2007, 5]]},
+                    "publisher": "Routledge",
+                    "container-title": ["Social Theory"],
+                    "URL": "https://doi.org/10.4324/9781315094151-38",
+                }
+            ],
+        },
+    }
+    single_payload = {
+        "status": "ok",
+        "message-type": "work",
+        "message": search_payload["message"]["items"][0],
+    }
+
+    def fake_search(url: str, headers: dict[str, str]) -> bytes:
+        assert "api.crossref.org/works?query=" in url
+        return json.dumps(search_payload).encode("utf-8")
+
+    def fake_meta(url: str, headers: dict[str, str]) -> bytes:
+        assert url == "https://api.crossref.org/works/10.4324/9781315094151-38"
+        return json.dumps(single_payload).encode("utf-8")
+
+    items = client.search("crossref", "commodity fetishism", limit=2, transport_fn=fake_search)
+    assert len(items) == 1
+    rec = items[0]
+    assert rec["doi"] == "10.4324/9781315094151-38"
+    assert rec["title"] == "The Fetishism of the Commodity and Its Secret"
+    assert rec["author"] == "Marx, Karl"
+    assert rec["date"] == "2007-05"
+    assert rec["publisher"] == "Routledge"
+    assert rec["edition"] == "Social Theory"
+    assert rec["url"] == "https://doi.org/10.4324/9781315094151-38"
+    assert rec["rights"]["fulltextRead"] is False
+    assert rec["rights"]["training"] is False
+
+    meta = client.get_metadata(
+        "crossref",
+        "https://doi.org/10.4324/9781315094151-38",
+        transport_fn=fake_meta,
+    )
+    assert meta["doi"] == "10.4324/9781315094151-38"
+    assert meta["title"] == "The Fetishism of the Commodity and Its Secret"
+    assert meta["rights"]["fulltextRead"] is False
+
+
+def test_openalex_real_work_normalization_and_credit_error():
+    client = ac.ConnectorClient()
+    oa_work = {
+        "id": "https://openalex.org/W123456",
+        "doi": "https://doi.org/10.4324/9781315094151-38",
+        "display_name": "The Fetishism of the Commodity and Its Secret",
+        "publication_year": 2007,
+        "authorships": [
+            {"author": {"display_name": "Karl Marx"}},
+            {"author": {"display_name": "Friedrich Engels"}},
+        ],
+        "primary_location": {
+            "source": {
+                "display_name": "Capital Studies",
+                "host_organization_name": "Example Academic Press",
+            }
+        },
+        "open_access": {
+            "is_oa": True,
+            "oa_status": "green",
+            "oa_url": "https://repository.example.edu/paper.pdf",
+        },
+    }
+
+    rec = client.get_metadata(
+        "openalex",
+        "10.4324/9781315094151-38",
+        transport_fn=lambda u, h: json.dumps(oa_work).encode("utf-8"),
+    )
+    assert rec["title"] == "The Fetishism of the Commodity and Its Secret"
+    assert rec["author"] == "Karl Marx; Friedrich Engels"
+    assert rec["date"] == "2007"
+    assert rec["doi"] == "10.4324/9781315094151-38"
+    assert rec["publisher"] == "Example Academic Press"
+    assert rec["accessStatus"] == "open_access_external"
+    assert rec["fulltextUrl"] is None
+    assert rec["oaUrl"] == "https://repository.example.edu/paper.pdf"
+    assert client.check_access(rec)["canFetchFulltext"] is False
+    assert rec["rights"]["fulltextRead"] is False
+    assert rec["rights"]["training"] is False
+
+    credit_err = {
+        "error": "rate_limit",
+        "message": "Daily budget exhausted",
+        "creditsRequired": 10,
+    }
+    with pytest.raises(ValueError, match="Daily budget exhausted"):
+        client.search(
+            "openalex",
+            "commodity fetishism",
+            limit=2,
+            transport_fn=lambda u, h: json.dumps(credit_err).encode("utf-8"),
+        )
+
+
+def test_crossref_search_url_encodes_spaces_and_openalex_uses_search_param(monkeypatch):
+    monkeypatch.delenv("OPENALEX_API_KEY", raising=False)
+    client = ac.ConnectorClient()
+    seen: list[str] = []
+
+    def capture(url: str, headers: dict[str, str]) -> bytes:
+        seen.append(url)
+        if "crossref" in url:
+            return json.dumps({"status": "ok", "message": {"items": []}}).encode("utf-8")
+        return json.dumps({"results": []}).encode("utf-8")
+
+    client.search("crossref", "commodity fetishism marx", limit=3, transport_fn=capture)
+    client.search("openalex", "commodity fetishism marx", limit=2, transport_fn=capture)
+
+    assert seen[0] == "https://api.crossref.org/works?query=commodity+fetishism+marx&rows=3"
+    assert seen[1] == "https://api.openalex.org/works?search=commodity+fetishism+marx&per-page=2"
+
+
+def test_bibtex_and_ris_accept_csl_json_uppercase_doi_url_and_issued():
+    csl_record = {
+        "id": "rec123456",
+        "type": "chapter",
+        "title": "The Fetishism of the Commodity and Its Secret",
+        "author": [{"literal": "Karl Marx"}],
+        "issued": {"date-parts": [[2007, 5]]},
+        "DOI": "10.4324/9781315094151-38",
+        "URL": "https://doi.org/10.4324/9781315094151-38",
+        "container-title": "Social Theory",
+        "publisher": "Routledge",
+    }
+    bib = csl_format.export_bibtex([csl_record]).decode("utf-8")
+    assert "doi = {10.4324/9781315094151-38}" in bib
+    assert "url = {https://doi.org/10.4324/9781315094151-38}" in bib
+    assert "author = {Karl Marx}" in bib
+    assert "year = {2007}" in bib
+    assert "edition = {Social Theory}" in bib
+
+    ris = csl_format.export_ris([csl_record]).decode("utf-8")
+    assert "DO  - 10.4324/9781315094151-38" in ris
+    assert "UR  - https://doi.org/10.4324/9781315094151-38" in ris
+    assert "AU  - Karl Marx" in ris
+    assert "PY  - 2007" in ris

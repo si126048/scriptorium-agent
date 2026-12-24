@@ -120,6 +120,39 @@ def _cite_key(entry: dict[str, Any], idx: int) -> str:
     return f"scr_{raw[:16] or idx}"
 
 
+def _csl_author(value: Any) -> str:
+    if isinstance(value, list):
+        parts: list[str] = []
+        for item in value:
+            if isinstance(item, dict):
+                lit = _clean(item.get("literal") or item.get("name"))
+                if lit:
+                    parts.append(lit)
+                else:
+                    fam = _clean(item.get("family"))
+                    giv = _clean(item.get("given"))
+                    if fam and giv:
+                        parts.append(f"{fam}, {giv}")
+                    elif fam or giv:
+                        parts.append(fam or giv)
+            elif item:
+                parts.append(_clean(item))
+        return "; ".join(p for p in parts if p)
+    return _clean(value)
+
+
+def _csl_year(entry: dict[str, Any]) -> str:
+    raw = _clean(entry.get("date"))
+    if raw:
+        return raw[:4]
+    issued = entry.get("issued")
+    if isinstance(issued, dict):
+        parts = issued.get("date-parts") or []
+        if parts and isinstance(parts[0], list) and parts[0]:
+            return str(parts[0][0])[:4]
+    return ""
+
+
 def export_bibtex(entries: list[dict[str, Any]]) -> bytes:
     """Export bibliography records to deterministic BibTeX bytes."""
     blocks: list[str] = []
@@ -127,12 +160,12 @@ def export_bibtex(entries: list[dict[str, Any]]) -> bytes:
         key = _cite_key(item, idx)
         fields = [
             ("title", _clean(item.get("title"))),
-            ("author", _clean(item.get("author"))),
-            ("edition", _clean(item.get("edition"))),
+            ("author", _csl_author(item.get("author"))),
+            ("edition", _clean(item.get("edition") or item.get("container-title"))),
             ("publisher", _clean(item.get("publisher"))),
-            ("year", _clean(item.get("date"))[:4]),
-            ("doi", _clean(item.get("doi"))),
-            ("url", _clean(item.get("url"))),
+            ("year", _csl_year(item)),
+            ("doi", _clean(item.get("doi") or item.get("DOI"))),
+            ("url", _clean(item.get("url") or item.get("URL"))),
             ("note", _clean(item.get("note"))),
         ]
         lines = [f"@book{{{key},"]
@@ -151,12 +184,12 @@ def export_ris(entries: list[dict[str, Any]]) -> bytes:
         lines = ["TY  - BOOK", f"ID  - {_cite_key(item, idx)}"]
         mapping = (
             ("TI", item.get("title")),
-            ("AU", item.get("author")),
-            ("ET", item.get("edition")),
+            ("AU", _csl_author(item.get("author"))),
+            ("ET", item.get("edition") or item.get("container-title")),
             ("PB", item.get("publisher")),
-            ("PY", _clean(item.get("date"))[:4]),
-            ("DO", item.get("doi")),
-            ("UR", item.get("url")),
+            ("PY", _csl_year(item)),
+            ("DO", item.get("doi") or item.get("DOI")),
+            ("UR", item.get("url") or item.get("URL")),
             ("N1", item.get("note")),
         )
         for tag, val in mapping:

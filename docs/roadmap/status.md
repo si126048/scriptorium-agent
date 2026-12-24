@@ -11,7 +11,7 @@
 | 阶段 | 工作包 | 状态 | 已验证证据 / 命令 | 尚缺项与阻塞原因 |
 | :--- | :--- | :---: | :--- | :--- |
 | **P0** | P0-E01–E04 工程审计与 ADR | `verified` | [审计摘要](../audit/overview.md)、[ADR 草案](../adr/ADRs.md)、[插件 3.6 验收](../acceptance/plugin-3.6-20261027.md) | 仅为技术基线审计，不含授权原典准备 |
-| **P0** | P0-R C01 授权原典与方法卡 | `blocked` | 未访问私人库或未授权版本 | 四处指定原典版本、译者、页码、使用许可及 24/12 题评测集未备齐 |
+| **P0** | P0-R C01 授权原典与方法卡 | `partial` | 已通过 `scripts/fetch-c01-public-domain.py` 在仓库外 `D:\ai\scriptorium-c01-public-domain` 拉取 4 部 C01 著作共 6 份合法见证（5 份 Public Domain + 1 份 CC BY-SA 4.0/GFDL 英译，`143,591` 字符，双 SHA-256 与 `RIGHTS-MANIFEST.md`），并由 `scripts/verify-c01-public-domain.py` 完成全链路工程验收（FTS5 / 1845 vs 1888 异文对读 / Crossref 绑定 / 辩论 / FigureIR / Lean 4.19.0 / Notebook / 中英导出与恢复） | 现代版权中文核定本（中央编译局《文集》/《全集》）、MEGA² 校勘装置、12–18 张 ReadingCard、36 条微测与人工 `validated` 方法卡仍待研究者提供与人工完成 |
 | **P1** | 事件存储、幂等回执、任务租约、熔断重试、Embedding 与 Rust 回环 SSE（P1-R01/R02/M02/M03） | `verified` | `cargo test --workspace --locked`（**32/32**，含 `protocol.rs` 6、`reliability.rs` 3、`http_loopback.rs` 3 真实 TCP SSE/429/401/302/熔断、`leases.rs` 3、`ipc.rs` 2）；`verify-studio-gate.py` `G06` / `G07` | 云端 TLS 套接字仍位于 Python Host；其余云端供应商实测待授权 |
 | **P1** | 版本化 Rust↔Python 只读 IPC（P1-A01） | `partial` | `crates/cli/src/ipc.rs` + `apps/host/ipc_worker.py`；`cargo test --test ipc`（2/2 密钥擦除/`stderr` 隔离/坏帧 fail-closed）+ `pytest test_runtime_ipc.py`（3/3 握手/心跳/取消） | 尚未将全部 Host 操作切至常驻 IPC 池，亦未接入外部固定提交 Misaka Adapter |
 | **P1** | 证据感知上下文编译器（P1-C01 / P2-C02） | `partial` | `apps/host/context_compiler.py` + `contextPreview` 接口；`pytest test_context_and_methods.py`（`cache_key` 命中/失效、仅裁剪 C5、保留 C3 反证/C4 原文、超预算拒绝） | LCM 分层历史摘要与大规模语料成本消融仍待扩展 |
@@ -21,7 +21,7 @@
 | **P2** | FTS5 三元组检索、LCS 逐字对读、MethodSpec、11 动作辩论与工作台 | `partial` | `methods.py` + `dialectic.py` + Studio 前端接线（11 动作研讨面板、Figure IR v2 SVG/TikZ 审查面板、`contextPreview` `cacheKey`/方法警示条）；`Vitest`（26/26）/ `test:e2e`（2/2）/ `runtime-smoke.mjs` | PDF.js 原生版面渲染、ProseMirror 富文本编辑器与 Phase 0 `validated` 方法核验待补 |
 | **P3** | 科研图形与可复现导出（Figure IR v2） | `verified` | `verify-studio-gate.py` `G04` / `G10`（Matplotlib PNG + `render.py` 逐字节重建 SVG）；`apps/host/figure_ir.py`（`argument_graph` + `version_timeline`、SVG 净化器、白名单 TikZ、SHA-256 审查门禁与 `figureIrZip` 清单） | 仍待补 Graphviz 自动布局、PGFPlots 与沙盒 XeLaTeX TikZ 实编译及人工目检 |
 | **P3** | 中英文稿件、CSL/GB/T 7714 格式化、四项审查门禁、实编译与恢复 | `partial` | `verify-studio-gate.py` `G10` + `apps/host/csl_format.py`（`gbt7714` / `chicago-note` / `apa` + BibTeX/RIS + 双射核验）；本机 MiKTeX `xelatex` 中英实编译 exit 0 | **阻塞**：C01 真实双语长篇样稿及外部人工学术审校尚未进行；Tauri 2 与 PDF.js 原生版面渲染待补 |
-| **P4** | 研究图谱、书目冲突、Connector SDK、Obsidian 与只读 4.0 MCP Bridge | `partial` | `G03` / `G08`；`apps/host/academic_connectors.py`（6 方法 + SSRF 防护 + 权利清单）+ `scriptorium/plugin/studio_bridge.py`（`?mode=ro` 校验 `application_id`） | **待办**：Zotero 桌面端/在线库、Crossref、OpenAlex、NCPSSD 真实远端联调 |
+| **P4** | 研究图谱、书目冲突、Connector SDK、Obsidian 与只读 4.0 MCP Bridge | `partial` | `G03` / `G08`；`academic_connectors.py`（6 方法 + `default_http_transport()` + Crossref/OpenAlex 实包归一化 + SSRF 防护）；2026-12-24 经授权执行 `scripts/verify-connectors-live.py --confirm-network`：Crossref 实网 `bibFetch`/`bibApply`/`bibBind` 及 `csl`/`bibtex`/`ris` 导出、SDK `search`/`get_metadata` 与 OpenAlex 单条 DOI 实网查询均通过（修复 `csl_format.py` 大写 `DOI`/`URL`/`issued` 导出遗漏） | OpenAlex 未认证关键词检索受 `daily_budget` 额度限制（需 `OPENALEX_API_KEY`）；本机 Zotero 7 (`127.0.0.1:23119`) 未运行故跳过；NCPSSD 与 Zotero 在线库仍待用户账号联调 |
 | **P4** | 形式化推理（命题逻辑 + Lean 4.19.0） | `verified` | `verify-studio-gate.py` `G09` + 独立复测（本机 Lean 4.19.0：`verified` 空公理依赖、`counterexample`、`inconsistent`、改主张自动 `stale`、ZIP 导出） | 仅限最多 6 个命题符号与 8 条前提的受限命题逻辑；不含一阶逻辑或历史事实认证 |
 | **P5** | 训练数据集与许可治理 | `blocked` | 未启动 | 需先具备明确训练许可与人工复核数据；未建训练流水线 |
 | **P6** | Studio CI、Tauri 2 桌面实编、安全/SBOM 审计与沙盒 Notebook | `partial` | 远端 CI 3/3 全绿；`cargo tauri build --no-bundle` 实编 `scriptorium-desktop.exe`（8,826,368 B）；`apps/host/notebook.py`（AST 白名单 + 代码哈希人工审批 + `python -I` 隔离执行）；`verify-release-audit.py` 接入 CI | **外部/人工阻塞**：签发 NSIS/WiX/DMG 安装包、C01 授权原典与正式学术评审、PostgreSQL 多用户服务 |
@@ -50,10 +50,10 @@
 | **T16** | 预算超限、未授权、篡改预览拦截、四协议流式归一化与断流对账 | `partial` | `pytest` `test_transport_protocol.py`（17 项，含 DashScope `reasoning_content`/SSE `id`/截断 `finishReason` 回归）；`cargo test` `protocol.rs`（6/6）；`verify-studio-gate.py` `G05`；**2026-12-24 百炼 `deepseek-v4.1-flash-1214` 实机流式烟测 5/5 通过** | **未覆盖**其余云端供应商在线限流行为、真实账单自动同步与 Rust 原生 HTTP 传输 |
 | **T17** | 暂停/恢复幂等回执与 HTTP 409 并发冲突 | `verified` | `verify-studio-gate.py` `G06`、`crates/storage/tests/journal.rs`、`crates/cli/tests/restart.rs` | 未做强制断电与进程强杀压测 |
 | **T18** | 跨项目隔离与 CSRF / Origin / Host 403 防护 | `verified` | `verify-studio-gate.py` `G07`（跨项目引用返回 400；非法令牌/Origin/Host 返回 403） | 单用户可信本机模型，不含多租户鉴权 |
-| **T19** | 书目冲突拦截与 Obsidian 三方冲突门禁 | `partial` | `verify-studio-gate.py` `G08`（CSL-JSON 冲突阻断 `approve`；Obsidian 冲突未确认返回 400） | Zotero 桌面/Web 与 Crossref 真实远端联调待做 |
+| **T19** | 书目冲突拦截与 Obsidian 三方冲突门禁 | `partial` | `verify-studio-gate.py` `G08`（CSL-JSON 冲突阻断 `approve`；Obsidian 冲突未确认返回 400）；2026-12-24 `scripts/verify-connectors-live.py --confirm-network` 实网通过 Crossref（Host + SDK）与 OpenAlex 单条 DOI（`csl`/`bibtex`/`ris` 均含真实 DOI） | OpenAlex 关键词检索需 `OPENALEX_API_KEY`；Zotero 桌面/Web 真实联调待用户开启端口或配置只读密钥 |
 | **T20** | 研究图谱拓扑分析、最短路径与修订差异 | `verified` | `verify-studio-gate.py` `G03`、截图 `runtime-research-graph.png` | 中心性仅描述连接结构，不构成学术判断 |
 | **T21** | 形式化推理与 Lean 4.19.0 零公理校验 | `verified` | `verify-studio-gate.py` `G09`（`verified`/`counterexample`/`inconsistent` + ZIP） | 无 Lean 的机器优雅降级为 `unavailable` |
-| **T22** | Studio 远端 CI、Tauri 打包与 C01 正式学术验收 | `blocked` | 远端 GitHub Actions CI（Run [`51590338665`](https://github.com/si126048/scriptorium-agent/actions/runs/51590338665) @ `da5b192`）3/3 全绿，20 视图双主题实机截图通过 | Studio 远端 CI 已 `verified`；Tauri 2 未打包；C01 原典与人工评审缺失 |
+| **T22** | Studio 远端 CI、Tauri 打包与 C01 正式学术验收 | `partial` | 远端 GitHub Actions CI 3/3 全绿；Tauri 2 Windows Release `scriptorium-desktop.exe` 已本机实编；C01 6 份公版/CC BY-SA 见证全链路工程验收（`scripts/verify-c01-public-domain.py`）通过（含 Lean 4.19.0 `verified`、Notebook 与中英导出） | 签发 NSIS/WiX/DMG 安装包、现代中文核定本与正式人工学术同行评审仍待完成 |
 
 ---
 

@@ -256,11 +256,12 @@ cargo test --workspace --locked
 > 完整 **P0–P6 工作包状态**与 **T01–T22 测试矩阵**（`verified` / `partial` / `blocked`）见 [docs/roadmap/status.md](docs/roadmap/status.md)。**所有合成数据与本地回环 Mock 验证均不可替代 C01 正式学术审查。**
 
 - **前端（`apps/studio`）：** `typecheck` 通过 · `eslint` 通过 · **Vitest 26/26** 通过 · Vite 生产构建通过 · **Playwright E2E 2/2** 通过 · `runtime-smoke.mjs` 真实栈联调通过 · **20/20 双主题实机截图**（`LAB` 画廊白 + `INK` 深墨，`1440×900` 与 `1024×768`）零溢出、零控制台报错、零页面异常。
-- **Python 与插件：** `ruff` 全量通过（`scriptorium`、`tests`、`scripts`、`apps/host`） · `doctor` 通过 · **pytest 81/81** 通过（含四协议 SSE/百炼、IPC Worker、Context/MethodSpec、11 动作辩论、Figure IR v2 SVG/TikZ、五层 TEI-XML、PDF 逐页渲染、CSL/GB/T 7714 与 Connector SDK、只读 4.0 MCP Bridge、P6 发布/SBOM 审计与沙盒 Notebook 计算单元测试） · `scripts/verify-plugin.py` 通过 · `scripts/verify-release-audit.py` 通过。
+- **Python 与插件：** `ruff` 全量通过（`scriptorium`、`tests`、`scripts`、`apps/host`） · `doctor` 通过 · **pytest 85/85** 通过（含四协议 SSE/百炼、IPC Worker、Context/MethodSpec、11 动作辩论、Figure IR v2 SVG/TikZ、五层 TEI-XML、PDF 逐页渲染、CSL/GB/T 7714 与 Connector SDK 实包归一化测试、只读 4.0 MCP Bridge、P6 发布/SBOM 审计与沙盒 Notebook 计算单元测试） · `scripts/verify-plugin.py` 通过 · `scripts/verify-release-audit.py` 通过。
 - **工程门禁（`scripts/verify-studio-gate.py`）：** **G01–G10 全部通过**（隔离临时目录、合成文本与本机回环 Mock SSE/JSON 模型服务），覆盖 YAML 头排除、源篡改/冻结/撤销、Unicode 码点切片、伪造引用拦截、未决争议/书目冲突/Obsidian 三方冲突门禁、超预算/未授权/篡改预览拦截、分块 SSE `streamed`/`requestId` 溯源、断流 `partial`/`cost=None` 阻断后续调用直到人工 `settle`、暂停/恢复幂等与 HTTP 409 冲突、跨项目隔离与 CSRF/Origin/Host 403 防护、私有档案 `render.py` 逐字节重建、非破坏性恢复及本地 Lean 4.19.0 校验。
 - **形式化与出版实编译：** 本机 **Lean 4.19.0** 实测通过（`verified` 空公理依赖、`counterexample` 反例、`inconsistent` 矛盾前提、修改主张后自动 `stale`、ZIP 导出）；中英文 **Typst PDF**、**DOCX** 以及 **MiKTeX XeLaTeX**（`xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error main.tex`）均实编译生成 PDF。
 - **Rust 工作区：** `cargo fmt --all --check` 通过 · `cargo clippy --workspace --all-targets --locked -- -D warnings` 通过 · **cargo test 32/32** 通过（含 `protocol.rs` 6、`reliability.rs` 3、`http_loopback.rs` 3 真实 TCP SSE/429/401/302/熔断、`leases.rs` 3 与 `ipc.rs` 2）；独立 Tauri 2 桌面端（`apps/desktop`）已实编 `scriptorium-desktop.exe`（8.4 MB）并通过 `cargo test --lib`（**2/2**）。
 - **真实云端烟测（1 家供应商，显式 Opt-in）：** `scripts/verify-bailian-acceptance.py --confirm-paid --model deepseek-v4.1-flash-1214` 使用合成中英文校读短文在阿里云百炼（DashScope OpenAI-compatible）全链路通过：5/5 流式调用（`1990` input / `2906` output tokens）、`probeResult=ok`、全部 4 个研究/写作角色 `2/2` 保留引文标记、`cost=null` 阻断续调直到人工对账、`leanCheck=verified`、中英 8 项导出及 `render.py` 逐字节重建、非破坏性 `restore`。
+- **真实书目连接器与 C01 公版原典工程验收（显式 Opt-in）：** `scripts/verify-connectors-live.py --confirm-network` 已实网通过 Crossref（Host `bibFetch`/`bibApply`/`bibBind`、`csl`/`bibtex`/`ris` 导出及 SDK 检索/元数据）与 OpenAlex 单条 DOI 查询（未认证 OpenAlex 关键词检索受 `daily_budget` 限制；本机 Zotero 7 端口 `23119` 未开启故跳过）。`scripts/fetch-c01-public-domain.py` 将 6 份合法 C01 马克思见证强制下载至仓库外（5 份 Public Domain + 1 份 CC BY-SA 4.0 / GFDL 英译，共 `143,591` 字符），`scripts/verify-c01-public-domain.py` 离线全链路验收通过（FTS5、1845 vs 1888 德文异文对读、Crossref CSL/BibTeX/RIS 绑定、`methodCheck`、`contextPreview`、11 动作辩论、Figure IR v2、Lean 4.19.0 `verified`、沙盒 Notebook 统计、中英 Typst/DOCX/LaTeX/ZIP 导出、四审门禁与非破坏性恢复）。
 - **CI 工作流状态：** `.github/workflows/ci.yml` 已包含无密钥、无付费联网的 `studio` 任务（覆盖 typecheck、lint、单测、构建、Playwright E2E、`runtime-smoke.mjs`、`test_transport_protocol.py` 与 `verify-studio-gate.py`）。远端 GitHub Actions Run [`51590338665`](https://github.com/si126048/scriptorium-agent/actions/runs/51590338665)（`da5b192`）**3/3 全绿通过**：`offline-runtime`（26s）、`plugin`（25s）、`studio`（9m41s）。
 
 ---
@@ -270,9 +271,9 @@ cargo test --workspace --locked
 以下事项需在正式投入生产或对外宣称前明确区分：
 
 - **P1 统一网关与付费云端模型：** 已在 `crates/model-gateway/src/protocol.rs` 与 `apps/host/transport.py` 完成四协议（`chat`/`responses`/`messages`/`gemini`）离线/回环 SSE 与 JSON 归一化及只读 `ToolProposal` / `partial` / 未知费用门禁验证；已完成 1 家供应商（阿里云百炼 `deepseek-v4.1-flash-1214`）合成短文实机烟测；但实时 HTTP 套接字目前仍位于 Python Host（见 [ADR-004](docs/adr/ADRs.md)），其余云端供应商仍未实测。
-- **外部书目实时联调：** 本地 CSL-JSON / Zotero JSON 导入、冲突拦截与绑定已完成验证；Zotero 桌面端 / 在线库与 Crossref 的真实远端同步仍需联调。
-- **桌面安装包（P6）：** 当前通过本机回环服务与浏览器使用，尚未打包 Tauri 2 原生安装程序。
-- **C01 授权原典与正式评审（P0-R / P3 / P6）：** C01 四份指定原典的授权核定、纸本页码与外部人工学术审查仍处于 **blocked** 状态；本轮门禁仅基于明确标注的合成/公版短文本。
+- **外部书目实时联调：** 本地 CSL-JSON / Zotero JSON 导入、冲突拦截、Crossref 实网（Host + SDK）与 OpenAlex 单条 DOI 实网查询已验证；OpenAlex 未认证关键词检索需配置 `OPENALEX_API_KEY`（受 `daily_budget` 限制）；Zotero 桌面端/在线库与 NCPSSD 真实联调待用户开启端口或授权账号。
+- **桌面安装包（P6）：** 当前可通过本机回环服务与浏览器使用，也可通过 `cargo tauri build --no-bundle` 本机实编独立 Windows `.exe`（`scriptorium-desktop.exe`）；签名的 NSIS/WiX/DMG/AppImage 安装包尚未发布。
+- **C01 授权原典与正式评审（P0-R / P3 / P6）：** 已在仓库外核验 6 份合法德/英 C01 公版及 CC BY-SA 4.0 见证并完成工程闭环验收；现代版权中文核定本、12–18 张 ReadingCard、36 条微测、`validated` 方法卡及正式人工学术同行评审仍待人工完成。
 - **文件格式限制：** 支持 TXT、Markdown、DOCX 正文段落与 PDF 文字层；扫描版 PDF 需先完成 OCR。
 - **学术与隐私边界：** 导出文稿为可编辑待审稿，学术论证质量与目标期刊规范须人工复核；工作区 SQLite 文件未加密，仅供单用户可信本机使用，切勿对外开放端口或将私人书库/档案提交到 Git。
 - **排版工具链说明：** 未安装 TeX 发行版的机器无法直接运行 XeLaTeX，但仓库依赖内置 `typst` 可直接生成 PDF。
