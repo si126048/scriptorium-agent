@@ -1,5 +1,7 @@
 //! Offline routing. No network transport or secret values in the catalog.
+pub mod embedding;
 pub mod protocol;
+pub mod reliability;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

@@ -1,13 +1,14 @@
 import type { Work } from "../adapters/runtime";
 export type Phase = "New" | "Running" | "Paused" | "InFlight" | "NeedsReview" | "Finished";
 export interface Source {
-  id: string; title: string; edition: string; language: string;
+  id: string; projectId?: string; title: string; edition: string; language: string;
   locator: string; text: string; revision: number;
   printedPage: string | null; filePage: number | null;
+  pageCount?: number; hasPdfArtifact?: boolean;
   review: "pending" | "approved" | "rejected";
 }
 export interface Evidence {
-  line?: number; page?:number|null;
+  line?: number; page?:number|null; printedPage?:string|null;
   id: string; sourceId: string; sourceRevision: number;
   start: number; end: number; quote: string;
   status: "matched" | "stale" | "missing";

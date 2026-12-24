@@ -15,6 +15,7 @@ from time import monotonic
 from urllib.parse import urlsplit
 
 from . import (
+    artifacts,
     bibliography,
     connectors,
     dialectic,
@@ -87,7 +88,8 @@ class Conflict(ValueError):
 class Workspace:
     def __init__(self, library, home, binary):
         self.library = Path(library).resolve()
-        self.db = Path(home).resolve() / "studio.sqlite3"
+        self.home = Path(home).resolve()
+        self.db = self.home / "studio.sqlite3"
         dom.require(not self.db.is_relative_to(self.library), "项目目录不能设在资料库内")
         self.db.parent.mkdir(parents=True, exist_ok=True)
         self.binary = Path(binary).resolve(strict=True)
@@ -135,14 +137,29 @@ class Workspace:
             "sources": [
                 {
                     "id": s["id"],
+                    "projectId": p["id"],
                     "title": s["title"],
                     "edition": s["edition"],
                     "language": s.get("lang", ""),
                     "locator": s.get("author") or "本地快照",
                     "text": s["text"],
                     "revision": 1,
-                    "printedPage": None,
-                    "filePage": None,
+                    "printedPage": (
+                        s["printedPages"][0]["label"]
+                        if len(s.get("printedPages") or []) == 1
+                        else (
+                            f"{s['printedPages'][0]['label']}–{s['printedPages'][-1]['label']}"
+                            if s.get("printedPages")
+                            else None
+                        )
+                    ),
+                    "filePage": 1 if s.get("pages") else None,
+                    "pageCount": len(s.get("pages") or []),
+                    "hasPdfArtifact": (
+                        s.get("format") != "tei-xml"
+                        and bool(s.get("pages"))
+                        and artifacts.has_pdf(self.home, s.get("original", ""))
+                    ),
                     "review": "approved" if p["approved"] else "pending",
                     "hash": s["hash"],
                     "offset": s.get("offset", 0),
@@ -161,6 +178,7 @@ class Workspace:
                     "status": "matched" if dom.current(p, e) else "stale",
                     "line": e["line"],
                     "page": e["page"],
+                    "printedPage": e.get("printedPage"),
                 }
                 for e in p["evidence"]
             ],
@@ -448,6 +466,10 @@ class Workspace:
                     dom.invalidate(p)
                 else:
                     dom.mutate(p, op, d, self.library)
+                    if op == "upload" and str(d.get("name", "")).lower().endswith(".pdf"):
+                        import base64
+
+                        artifacts.put_pdf(self.home, base64.b64decode(d["base64"], validate=True))
                     if op == "approve":
                         removed = {
                             item["id"] for item in p.get("bibliography", []) if item.get("removed")
@@ -498,6 +520,10 @@ class Workspace:
             return proofs.archive(p, d["id"])
         if fmt in ("plotPng", "plotSvg", "plotPdf", "plotZip"):
             return figures.export(p, d)
+        if fmt == "pdfPage":
+            src = dom.pick(p["sources"], d["source"])
+            dom.require(not src.get("warning"), "稿本存在篡改警报，拒绝渲染")
+            return artifacts.render_pdf_page_png(self.home, src["original"], int(d["page"]))
         if fmt in ("figureIrSvg", "figureIrTikz", "figureIrJson", "figureIrZip"):
             return figure_ir.export(p, d)
         if fmt in ("csl", "bibtex", "ris", "vault", "graphml"):

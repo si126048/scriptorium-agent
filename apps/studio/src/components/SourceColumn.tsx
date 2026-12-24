@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
+import { session } from "../adapters/runtime";
 import type { Evidence, Source } from "../contracts/studio-contract";
 import {
   evaluateEvidence,
@@ -28,6 +29,41 @@ export function SourceColumn({
 }: SourceColumnProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const markRef = useRef<HTMLElement>(null);
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const [pdfPage, setPdfPage] = useState(1);
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfErr, setPdfErr] = useState("");
+  useEffect(() => {
+    if (!pdfOpen || !source.hasPdfArtifact || !source.projectId || !session) return;
+    let alive = true;
+    let created: string | null = null;
+    setPdfErr("");
+    void fetch("/api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Studio": session },
+      body: JSON.stringify({
+        op: "export",
+        id: source.projectId,
+        data: { format: "pdfPage", source: source.id, page: pdfPage },
+      }),
+    })
+      .then(async (r) => {
+        if (!r.ok) throw new Error((await r.json()).error || "无法渲染 PDF 页面");
+        return r.blob();
+      })
+      .then((blob) => {
+        if (!alive) return;
+        created = URL.createObjectURL(new Blob([blob], { type: "image/png" }));
+        setPdfUrl(created);
+      })
+      .catch((e) => {
+        if (alive) setPdfErr(String(e));
+      });
+    return () => {
+      alive = false;
+      if (created) URL.revokeObjectURL(created);
+    };
+  }, [pdfOpen, pdfPage, source.hasPdfArtifact, source.id, source.projectId]);
 
   const pageMeta = formatPageMeta(source);
   const reviewMeta = REVIEW_STATUS_META[source.review];
@@ -108,7 +144,58 @@ export function SourceColumn({
                 : source.language || "未标注"}
             </strong>
           </span>
+          {source.hasPdfArtifact && source.pageCount ? (
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                setPdfOpen((v) => !v);
+              }}
+            >
+              {pdfOpen ? "收起 PDF 页" : `原版 PDF（${source.pageCount} 页）`}
+            </button>
+          ) : null}
         </div>
+        {pdfOpen && source.hasPdfArtifact && source.pageCount ? (
+          <div
+            className="rt-item-card rt-stack"
+            style={{ marginTop: 8 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rt-row">
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={pdfPage <= 1}
+                onClick={() => setPdfPage((n) => Math.max(1, n - 1))}
+              >
+                上一页
+              </button>
+              <span className="mono" style={{ fontSize: 12 }}>
+                PDF 第 {pdfPage} / {source.pageCount} 页
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={pdfPage >= source.pageCount}
+                onClick={() => setPdfPage((n) => Math.min(source.pageCount!, n + 1))}
+              >
+                下一页
+              </button>
+            </div>
+            {pdfErr ? <small>{pdfErr}</small> : null}
+            {pdfUrl ? (
+              <div className="rt-figure-frame">
+                <img
+                  src={pdfUrl}
+                  alt={`${source.title} PDF 第 ${pdfPage} 页`}
+                  style={{ maxWidth: "100%", height: "auto", display: "block" }}
+                />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </header>
 
       {evidenceForSource && evaluation && evaluation.verdict !== "matched" && (
