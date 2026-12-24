@@ -13,13 +13,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from . import bibliography, figures, providers, schedule, search, topology
 from . import domain as dom
-from . import figures, providers, schedule, search, topology
 from . import publishing as pub
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "apps/studio/dist"
 NAMES = {
+    "bibImport": "导入书目",
+    "bibResolve": "处理书目冲突",
+    "bibBind": "绑定文献书目",
     "probe": "模型连通性检查",
     "link": "建立主张关系",
     "unlink": "移除主张关系",
@@ -178,6 +181,11 @@ class Workspace:
                 for e in reversed(history)
             ],
             "work": {
+                "bibliography": p.get("bibliography", []),
+                "bibConflicts": p.get("bibConflicts", {}),
+                "bibBindings": {
+                    s["id"]: s["bibliography"] for s in p["sources"] if s.get("bibliography")
+                },
                 "roleProfiles": {role: providers.profile(p, role) for role in p["roles"]},
                 "figures": [
                     {**fig, "status": figures.status(p, fig)} for fig in p.get("figures", [])
@@ -273,7 +281,13 @@ class Workspace:
                 self.save(p, "probe" if op == "probe" else "reserve", key)
                 self.busy.add(p["id"])
             else:
-                if op in ("link", "unlink"):
+                if op == "bibImport":
+                    bibliography.merge(p, d)
+                elif op == "bibResolve":
+                    bibliography.resolve(p, d)
+                elif op == "bibBind":
+                    bibliography.bind(p, d)
+                elif op in ("link", "unlink"):
                     topology.change(p, op, d)
                 elif op == "plot":
                     figures.create(p, d)
@@ -306,6 +320,8 @@ class Workspace:
                     old = self.read(p["id"], int(d["revision"]))
                     p["figures"] = old.get("figures", [])
                     p["relations"] = old.get("relations", [])
+                    p["bibliography"] = old.get("bibliography", [])
+                    p["bibConflicts"] = old.get("bibConflicts", {})
                     for name in (
                         "question",
                         "method",
@@ -321,6 +337,13 @@ class Workspace:
                 else:
                     dom.mutate(p, op, d, self.library)
                     if op == "approve":
+                        dom.require(
+                            not any(
+                                s.get("bibliography") in p.get("bibConflicts", {})
+                                for s in p["sources"]
+                            ),
+                            "请先处理已绑定书目的冲突",
+                        )
                         dom.require(
                             not any(
                                 (edge["detail"] or {}).get("stale")

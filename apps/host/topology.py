@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from . import domain as dom
+from .bibliography import metadata
 from .worker import execute
 
 RELATIONS = ("supports", "challenges", "depends", "distinguishes")
@@ -56,6 +57,7 @@ def graph(p):
         edges[key] = {"id": key, "source": a, "target": b, "kind": kind, "detail": detail}
 
     for s in p["sources"]:
+        s = metadata(p, s)
         key = "S" + s["id"]
         add(
             key,

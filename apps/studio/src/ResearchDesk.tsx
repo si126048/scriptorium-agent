@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { act } from "./adapters/runtime";
 import { Choose, type Desk } from "./ResearchBar";
+import { Bibliography } from "./Bibliography";
 
 export function Manuscript({ s, save, report }: Desk) {
   const w = s.work!;
@@ -133,6 +134,7 @@ export function Manuscript({ s, save, report }: Desk) {
           保存文稿
         </button>
       </div>
+      <Bibliography s={s} save={save} report={report} />
       <input
         aria-label="独立稿件标题"
         maxLength={200}

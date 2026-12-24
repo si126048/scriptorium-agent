@@ -77,7 +77,7 @@ def project(m):
     records = []
     for source in m["bibliography"]:
         fields = []
-        for name in ("title", "author", "edition", "url"):
+        for name in ("title", "author", "edition", "url", "publisher", "doi", "date"):
             value = source.get(name)
             if value:
                 fields.append("  " + name + " = {" + escape(value) + "}")

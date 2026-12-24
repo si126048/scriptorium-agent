@@ -47,6 +47,9 @@ export type Queue = {
   status?: string;
 };
 export interface Work {
+  bibliography: BibliographyItem[];
+  bibConflicts: Record<string, BibliographyItem>;
+  bibBindings: Record<string, string>;
   figures: {
     id: string;
     revision: number;
@@ -127,6 +130,20 @@ export interface Work {
     output?: number;
   }[];
 }
+export type BibliographyItem = {
+  id: string;
+  title: string;
+  author: string;
+  edition: string;
+  library: string;
+  key: string;
+  version: string;
+  doi: string;
+  date: string;
+  publisher: string;
+  container: string;
+  url: string;
+};
 export const session = document.querySelector<HTMLMetaElement>(
   "meta[name=studio-session]",
 )?.content;

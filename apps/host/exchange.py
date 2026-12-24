@@ -4,12 +4,16 @@ from io import BytesIO
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from .bibliography import csl
 from .domain import current
 from .publishing import encoded
 
 
 def bibliography(p):
+    yield from (csl(item) for item in p.get("bibliography", []))
     for s in p["sources"]:
+        if s.get("bibliography"):
+            continue
         item = {
             "id": s["id"],
             "type": "document",

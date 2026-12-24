@@ -4,7 +4,7 @@ import re
 import zipfile
 from pathlib import Path
 
-from . import latex
+from . import bibliography, latex
 from .domain import current, digest, pick, require
 from .paper import TOKEN, template
 from .worker import execute
@@ -103,15 +103,20 @@ def manuscript(p, lang):
     clean = TOKEN.sub(cite, numbered)
     notes = []
     for i, e in enumerate(refs, 1):
-        s = pick(p["sources"], e["source"])
+        s = bibliography.metadata(p, pick(p["sources"], e["source"]))
         label = ("正文行" if lang == "zh" else "line") + " " + str(e["line"])
         if e["page"]:
             label += " · PDF " + str(e["page"])
         label += f" · [{e['start']}, {e['end']}) · {e['id']}"
         if s.get("frozen"):
             label += " · " + ("历史快照" if lang == "zh" else "archived snapshot")
+        publication = " · ".join(
+            s[k] for k in ("container", "publisher", "date", "doi") if s.get(k)
+        )
+        if publication:
+            publication += " · "
         notes.append(
-            f"[{i}] {s.get('author', '')}《{s['title']}》 · {s['edition']} · {label} · {s['hash'][:12]} · {s.get('url', '')}"
+            f"[{i}] {s.get('author', '')}《{s['title']}》 · {publication}{s['edition']} · {label} · {s['hash'][:12]} · {s.get('url', '')}"
         )
     status = (
         ("人工批准" if lang == "zh" else "Approved")
@@ -130,8 +135,12 @@ def manuscript(p, lang):
         "references": notes,
         "anchors": refs,
         "bibliography": [
-            {k: source[k] for k in ("id", "title", "author", "edition", "url") if k in source}
-            for source in p["sources"]
+            {
+                k: source[k]
+                for k in ("id", "title", "author", "edition", "url", "publisher", "date", "doi")
+                if k in source
+            }
+            for source in (bibliography.metadata(p, item) for item in p["sources"])
             if any(e["source"] == source["id"] for e in refs)
         ],
     }
