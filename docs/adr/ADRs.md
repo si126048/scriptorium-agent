@@ -12,7 +12,7 @@
 | 006 研讨 | 主张、证据、异议和修订独立保存，方法未经学术核验保持候选。P2-ME01 已在 `apps/host/methods.py` 落地 `B01–B10` 强制护栏与 `M01–M07` 实验性 `MethodSpec`；P2-D01 已在 `apps/host/dialectic.py` 落地 11 动作结构化研讨协议（`propose` 至 `synthesize`）、研究分支上限、`no_increment` 停止判据、同模型非独立赞同警示及保留未决分歧 | 改题与发布需人审；Phase 0 研读卡与人工核验完成前方法不得标 `validated` |
 | 007 上下文 | 按授权和证据依赖取片段，缓存键包含版本与权限。P1-C01/P2-C02 已在 `apps/host/context_compiler.py` 落地 `C0–C6` 分层 `ContextPack`、内容寻址 `cache_key`、仅裁剪 `C5` 待审意见并保留 `C3` 反证/`C4` 原文、以及 `contextPreview` 只读接口 | 预算低于必选层 `C0–C4` 时 fail closed；LCM 分层历史摘要与撤权自动清外部缓存仍待扩展 |
 | 008 图形 | 由 Figure IR 和受控 Worker 输出真实数据矢量图。P3-F01–F03 已在 `apps/host/figure_ir.py` 落地统一 `FigureIR/2`（`argument_graph` 论证关系图 + `version_timeline` 版本时间轴）、fail-closed SVG 净化器、白名单 TikZ 源码生成（禁 `\write18`/`\input` 等）、SHA-256 审查哈希门禁、失效阻断与含清单的 `figureIrZip` | 仍待补 Graphviz 自动布局后端、PGFPlots 统计图与沙盒 XeLaTeX TikZ 实编译 |
-| 009 出版 | 中英文独立 Manuscript IR 共享证据，每稿导出 Markdown 与 DOCX | 两篇共四份样稿，分别校对脚注和交叉引用。缺审查只允许标记草稿 |
-| 010 外部工具 | 维持 ACP/MCP 兼容，P4 再接 Obsidian/Zotero | 不允许外部同步覆盖原典，测试冲突和删除传播 |
+| 009 出版 | 中英文独立 Manuscript IR 共享证据，每稿导出 Markdown 与 DOCX。P3-P02 已在 `apps/host/csl_format.py` 落地 `gbt7714` / `chicago-note` / `apa` 确定性引文格式化（严禁杜撰 DOI/页码，区分印刷页与 PDF 页）、BibTeX/RIS 导出与引文双射核验 | 两篇共四份样稿，分别校对脚注和交叉引用。缺审查只允许标记草稿；Pandoc/citeproc 完整期刊样式待补 |
+| 010 外部工具 | 维持 ACP/MCP 兼容，P4 再接 Obsidian/Zotero。P4-S01 已在 `apps/host/academic_connectors.py` 落地 6 方法 Connector SDK（HTTPS/白名单 SSRF 防护 + 权利清单，`training`/`publicDistribution` 默认 `false`）；P4-X01 已在 `scriptorium/plugin/studio_bridge.py` 落地严格 `?mode=ro` 只读 4.0 MCP Bridge | 不允许外部同步覆盖原典或绕过 Rust 写权限；Zotero/Crossref/NCPSSD 真实远端联调待授权 |
 | 011 训练 | 许可与人工复核前禁止入训练集，按作品和版本族分组 | 保留集不入训练或检索，训练前审计近重复 |
 | 012 发布 | 锁定依赖、许可与构建环境，私有数据和公开产物分离 | 从干净环境重建并检查分发包、凭据与授权清单 |

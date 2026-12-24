@@ -500,7 +500,7 @@ class Workspace:
             return figures.export(p, d)
         if fmt in ("figureIrSvg", "figureIrTikz", "figureIrJson", "figureIrZip"):
             return figure_ir.export(p, d)
-        if fmt in ("csl", "vault", "graphml"):
+        if fmt in ("csl", "bibtex", "ris", "vault", "graphml"):
             from .exchange import exchange
 
             return exchange(p, fmt)

@@ -84,6 +84,14 @@ def vault(p):
 def exchange(p, fmt):
     if fmt == "csl":
         return encoded(list(bibliography(p)))
+    if fmt == "bibtex":
+        from . import csl_format
+
+        return csl_format.export_bibtex(list(bibliography(p)))
+    if fmt == "ris":
+        from . import csl_format
+
+        return csl_format.export_ris(list(bibliography(p)))
     if fmt == "graphml":
         return graphml(p)
     return vault(p)
