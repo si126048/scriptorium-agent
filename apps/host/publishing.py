@@ -272,6 +272,9 @@ def bundle(p, history, redacted=False):
                     figures.export(p, {"format": "plotZip", "figure": figure["id"]}),
                 )
             put("project.json", encoded(p))
+            from .topology import graph as research_graph
+
+            put("network.json", encoded(research_graph(p)))
             put("history.json", encoded(history))
             g = graph(p)
             put("figure.json", encoded(g))

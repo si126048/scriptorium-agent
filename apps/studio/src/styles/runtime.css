@@ -199,6 +199,29 @@
   border-top: 1px solid var(--color-border);
   padding: 12px 0 0;
 }
+.rt-graph {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);
+  align-items: start;
+  gap: 12px;
+}
+.rt-graph > section {
+  grid-column: 2;
+  grid-row: 1;
+  border: 1px solid var(--color-accent-border);
+  padding: 14px;
+  background: var(--color-accent-soft);
+  border-radius: 6px;
+}
+.rt-graph .btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+@media (max-width: 680px) {
+  .rt-graph { display: flex; flex-direction: column; }
+  .rt-graph > section { order: -1; }
+}
 .rt-stack input:not([type="checkbox"]),
 .rt-stack textarea,
 .rt-stack select,

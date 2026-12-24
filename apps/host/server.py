@@ -14,12 +14,14 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import domain as dom
-from . import figures, providers, schedule, search
+from . import figures, providers, schedule, search, topology
 from . import publishing as pub
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "apps/studio/dist"
 NAMES = {
+    "link": "建立主张关系",
+    "unlink": "移除主张关系",
     "plot": "计算术语频次",
     "plotReview": "审查科研图形",
     "search": "全文检索",
@@ -236,7 +238,7 @@ class Workspace:
                 self.save(p, op, dom.uid())
                 return self.snapshot(p)
             p = self.read(q["id"])
-            if op not in ("preview", "export", "stepPreview"):
+            if op not in ("preview", "export", "stepPreview", "topology"):
                 key = dom.field(q, "command", 120)
                 fingerprint = dom.digest(json.dumps(q, sort_keys=True, ensure_ascii=False))
                 if p["rev"] != q["expected"]:
@@ -254,6 +256,9 @@ class Workspace:
                 }
             if op == "export":
                 return self.export(p, d)
+            if op == "topology":
+                before = self.read(p["id"], int(d["baseline"])) if d.get("baseline") else None
+                return topology.analyze(p, d, before)
             if op == "stepPreview":
                 return schedule.prepare(p)
             dom.require(p["id"] not in self.busy, "当前调用尚未结束")
@@ -262,7 +267,9 @@ class Workspace:
                 self.save(p, "reserve", key)
                 self.busy.add(p["id"])
             else:
-                if op == "plot":
+                if op in ("link", "unlink"):
+                    topology.change(p, op, d)
+                elif op == "plot":
                     figures.create(p, d)
                 elif op == "plotReview":
                     figures.review(p, d)
@@ -292,6 +299,7 @@ class Workspace:
                         schedule.close(p, "stopped")
                     old = self.read(p["id"], int(d["revision"]))
                     p["figures"] = old.get("figures", [])
+                    p["relations"] = old.get("relations", [])
                     for name in (
                         "question",
                         "method",
@@ -307,6 +315,13 @@ class Workspace:
                 else:
                     dom.mutate(p, op, d, self.library)
                     if op == "approve":
+                        dom.require(
+                            not any(
+                                (edge["detail"] or {}).get("stale")
+                                for edge in topology.graph(p)["edges"]
+                            ),
+                            "请先复核失效的主张关系",
+                        )
                         for lang in ("zh", "en"):
                             pub.manuscript(p, lang)
                 self.save(p, op, key)

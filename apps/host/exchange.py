@@ -46,18 +46,30 @@ def network(p):
 
 
 def graphml(p):
+    from .topology import graph as research_graph
+
     root = ET.Element("graphml", xmlns="http://graphml.graphdrawing.org/xmlns")
     for k in ("kind", "label", "status"):
         ET.SubElement(root, "key", {"id": k, "for": "node", "attr.name": k, "attr.type": "string"})
+    for k in ("relation", "state", "note"):
+        ET.SubElement(root, "key", {"id": k, "for": "edge", "attr.name": k, "attr.type": "string"})
     graph = ET.SubElement(root, "graph", edgedefault="directed")
-    edges = []
-    for key, kind, label, status, refs in network(p):
-        node = ET.SubElement(graph, "node", id=key)
-        for k, v in {"kind": kind, "label": label, "status": status}.items():
-            ET.SubElement(node, "data", key=k).text = v
-        edges.extend((key, r) for r in refs)
-    for a, b in edges:
-        ET.SubElement(graph, "edge", source=a, target=b)
+    snapshot = research_graph(p)
+    for item in snapshot["nodes"]:
+        node = ET.SubElement(graph, "node", id=item["id"])
+        for k in ("kind", "label", "status"):
+            ET.SubElement(node, "data", key=k).text = item[k]
+    stale_nodes = {node["id"] for node in snapshot["nodes"] if node["status"] == "stale"}
+    for item in snapshot["edges"]:
+        edge = ET.SubElement(graph, "edge", source=item["source"], target=item["target"])
+        detail = item["detail"] or {}
+        ET.SubElement(edge, "data", key="relation").text = item["kind"]
+        stale = (
+            detail.get("stale") or item["source"] in stale_nodes or item["target"] in stale_nodes
+        )
+        ET.SubElement(edge, "data", key="state").text = "stale" if stale else "active"
+        if detail:
+            ET.SubElement(edge, "data", key="note").text = detail["note"]
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 

@@ -25,7 +25,7 @@ try {
             if ($LASTEXITCODE) { throw 'Studio build failed' }
         } finally { Pop-Location }
     }
-    python -c 'import pydantic, docx, httpx, matplotlib, pymupdf, typst'
+    python -c 'import pydantic, docx, httpx, matplotlib, pymupdf, typst, networkx'
     if ($LASTEXITCODE) { throw 'Install Python 3.12+ dependencies using python -m pip install -r apps/host/requirements.txt' }
     $params = @('-m','apps.host.server','--port',"$Port",'--library',$Library,'--home',$HomeDirectory)
     if ($NoBrowser) { $params += '--no-browser' }
