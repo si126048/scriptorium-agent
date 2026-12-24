@@ -1,0 +1,110 @@
+import type { Snapshot, StudioPort } from "../contracts/studio-contract";
+import { createCommandId } from "../domain/runState";
+
+export type Dict = Record<string, unknown>;
+export interface Home {
+  projects: { id: string; title: string; rev: number; time: number }[];
+  catalog: {
+    id: string;
+    title: string;
+    author: string;
+    topic: string;
+    edition: string;
+    lang: string;
+    status: string;
+  }[];
+  roles: string[];
+  providers: Record<
+    string,
+    { env: string; configured: boolean | null; url: string; protocol: string }
+  >;
+}
+type Language = "zh" | "en";
+export interface Work {
+  method: string;
+  discussion: {
+    text: string;
+    role: string;
+    via: string;
+    time: number;
+    refs?: string[];
+  }[];
+  drafts: Record<Language, string>;
+  approved: { name: string; time: number } | null;
+  reviews: Record<string, { name: string; note: string; time: number }>;
+  roles: Record<string, string>;
+  profiles: Record<string, { model: string }>;
+  calls: {
+    id: string;
+    provider: string;
+    model: string;
+    role: string;
+    state: string;
+    cost: number | null;
+    limit: number;
+    input?: number;
+    output?: number;
+  }[];
+}
+export const session = document.querySelector<HTMLMetaElement>(
+  "meta[name=studio-session]",
+)?.content;
+export class Failure extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+export async function request<T>(
+  op: string,
+  args: Dict = {},
+  signal?: AbortSignal,
+): Promise<T> {
+  if (!session) throw new Error("需要使用本地启动程序");
+  const r = await fetch("/api", {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json", "X-Studio": session },
+    body: JSON.stringify({ op, ...args }),
+  });
+  if (!r.ok)
+    throw new Failure(
+      (await r.json()).error || "本地连接已失效，请刷新",
+      r.status,
+    );
+  if (op === "export") return (await r.blob()) as T;
+  return (await r.json()) as T;
+}
+export function act<T>(s: Snapshot, op: string, data: Dict = {}) {
+  return request<T>(op, {
+    id: s.project.id,
+    expected: s.run.revision,
+    command: createCommandId(),
+    data,
+  });
+}
+export const runtime: StudioPort = {
+  load(id, signal) {
+    return request<Snapshot>("load", { id }, signal);
+  },
+  async send(cmd, signal) {
+    try {
+      const snapshot = await request<Snapshot & { duplicate?: boolean }>(
+        cmd.kind.toLowerCase(),
+        {
+          id: cmd.projectId,
+          expected: cmd.expectedRevision,
+          command: cmd.commandId,
+        },
+        signal,
+      );
+      return { ok: true, applied: !snapshot.duplicate, snapshot };
+    } catch (e) {
+      if (e instanceof Failure)
+        return { ok: false, code: e.status === 409 ? "CONFLICT" : "DENIED" };
+      throw e;
+    }
+  },
+};

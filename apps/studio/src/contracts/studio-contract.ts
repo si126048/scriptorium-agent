@@ -1,4 +1,4 @@
-/** Draft UI contract v0.1. No service is listening. Implement a local fixture adapter first. */
+import type { Work } from "../adapters/runtime";
 export type Phase = "New" | "Running" | "Paused" | "InFlight" | "NeedsReview" | "Finished";
 export interface Source {
   id: string; title: string; edition: string; language: string;
@@ -7,21 +7,23 @@ export interface Source {
   review: "pending" | "approved" | "rejected";
 }
 export interface Evidence {
+  line?: number; page?:number|null;
   id: string; sourceId: string; sourceRevision: number;
   start: number; end: number; quote: string;
   status: "matched" | "stale" | "missing";
 }
 export interface Snapshot {
+  work?:Work;
   schemaVersion: 1;
   mode: "fixture" | "runtime";
   project: {id: string; name: string; question: string};
   sources: Source[];
   evidence: Evidence[];
   claims: Array<{id:string; text:string; evidenceIds:string[];
-    status:"pending"|"approved"|"stale"; objection:string|null}>;
+    status:"pending"|"approved"|"stale"; objection:string|null;reply?:string;state?:string;author?:string}>;
   run: {id:string; phase:Phase; revision:number; spentMicros:number|null;
     budgetMicros:number|null; currency:string|null; pending:string|null};
-  events: Array<{revision:number; kind:string; label:string}>;
+  events: Array<{revision:number; kind:string; label:string;time?:number}>;
 }
 export interface Command {
   projectId:string; runId:string; expectedRevision:number; commandId:string;

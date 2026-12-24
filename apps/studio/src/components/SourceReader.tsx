@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Columns2, FileText } from "lucide-react";
 import type { Evidence, Source } from "../contracts/studio-contract";
 import { SourceColumn } from "./SourceColumn";
@@ -30,8 +30,15 @@ export function SourceReader({
   const canCompare = sources.length >= 2;
   const effectiveCompare = compareMode && canCompare;
 
+  const [pair, setPair] = useState<string[]>([]);
+  const ids =
+    pair.length === 2 && pair.every((id) => sources.some((s) => s.id === id))
+      ? pair
+      : sources.slice(0, 2).map((s) => s.id);
+  if (primarySource && !ids.includes(primarySource.id))
+    ids.splice(1, 1, primarySource.id);
   const displayedSources = effectiveCompare
-    ? sources.slice(0, 2)
+    ? ids.flatMap((id) => sources.filter((s) => s.id === id))
     : primarySource
       ? [primarySource]
       : [];
@@ -48,7 +55,9 @@ export function SourceReader({
               onClick={() => onChangeCompareMode(false)}
               data-testid="mode-single-btn"
             >
-              <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
+              <span
+                style={{ display: "inline-flex", gap: 4, alignItems: "center" }}
+              >
                 <FileText size={12} aria-hidden="true" />
                 单稿阅读
               </span>
@@ -60,17 +69,57 @@ export function SourceReader({
               disabled={!canCompare}
               onClick={() => onChangeCompareMode(true)}
               data-testid="mode-compare-btn"
-              title={canCompare ? "并排对照两份稿本 (Alt+C)" : "至少需要两份稿本才能对照"}
+              title={
+                canCompare
+                  ? "并排对照两份稿本 (Alt+C)"
+                  : "至少需要两份稿本才能对照"
+              }
             >
-              <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
+              <span
+                style={{ display: "inline-flex", gap: 4, alignItems: "center" }}
+              >
                 <Columns2 size={12} aria-hidden="true" />
                 并排对照
               </span>
             </button>
           </div>
 
-          {sources.length > 0 && !effectiveCompare && (
-            <div className="edition-switcher" role="group" aria-label="切换稿本">
+          {sources.length > 2 &&
+            (effectiveCompare
+              ? displayedSources
+              : primarySource
+                ? [primarySource]
+                : []
+            ).map((s, i) => (
+              <select
+                className="version-picker"
+                aria-label={i ? "右稿" : "左稿"}
+                key={i}
+                value={s.id}
+                onChange={(e) => {
+                  const next = ids.slice();
+                  next[i] = e.target.value;
+                  setPair(next);
+                  onSelectSource(e.target.value);
+                }}
+              >
+                {sources.map((v) => (
+                  <option
+                    key={v.id}
+                    value={v.id}
+                    disabled={effectiveCompare && v.id === ids[1 - i]}
+                  >
+                    {v.title} · {v.edition}
+                  </option>
+                ))}
+              </select>
+            ))}
+          {sources.length > 0 && sources.length <= 2 && !effectiveCompare && (
+            <div
+              className="edition-switcher"
+              role="group"
+              aria-label="切换稿本"
+            >
               {sources.map((src) => (
                 <button
                   key={src.id}
@@ -113,7 +162,10 @@ export function SourceReader({
               activeEvidence={activeEvidence}
               highlightToken={highlightToken}
               scrollPositionsRef={scrollPositionsRef}
-              onFocus={() => onSelectSource(src.id)}
+              onFocus={() => {
+                setPair(ids.slice());
+                onSelectSource(src.id);
+              }}
             />
           ))}
         </div>

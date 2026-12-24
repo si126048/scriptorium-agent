@@ -60,13 +60,13 @@ export function SourceColumn({
 
   // Scroll highlighted evidence span into view when explicitly located.
   useEffect(() => {
-    if (slice && markRef.current && typeof markRef.current.scrollIntoView === "function") {
+    if (markRef.current && typeof markRef.current.scrollIntoView === "function") {
       markRef.current.scrollIntoView({
         behavior: "smooth",
         block: "center",
       });
     }
-  }, [highlightToken, slice]);
+  }, [highlightToken, evidenceForSource?.id]);
 
   return (
     <article
@@ -134,7 +134,7 @@ export function SourceColumn({
         data-testid={`source-scroll-${source.id}`}
       >
         <div className="manuscript-paper">
-          <p className="manuscript-text" data-testid={`source-text-${source.id}`}>
+          <p className="manuscript-text" data-source={source.id} data-testid={`source-text-${source.id}`}>
             {slice && evidenceForSource ? (
               <>
                 {slice.before}

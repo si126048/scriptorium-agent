@@ -1,0 +1,385 @@
+"""Loopback-only Studio bridge. Launch with python -m apps.host.server."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import secrets
+import subprocess
+import threading
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from . import domain as dom
+from . import providers
+from . import publishing as pub
+
+ROOT = Path(__file__).resolve().parents[2]
+DIST = ROOT / "apps/studio/dist"
+NAMES = {
+    "new": "新建项目",
+    "pilot": "导入双稿示例",
+    "library": "加入馆藏",
+    "upload": "导入个人文献",
+    "question": "修订研究问题",
+    "quote": "摘录证据",
+    "revoke": "撤销引文",
+    "claim": "提出主张",
+    "revise": "修订主张",
+    "respond": "记录异议与回应",
+    "draft": "保存文稿",
+    "round": "本地对读",
+    "comment": "记录手记",
+    "review": "提交分项审查",
+    "approve": "人工批准定稿",
+    "configure": "保存模型配置",
+    "reserve": "预留模型调用",
+    "returned": "记录模型回答",
+    "failed": "调用异常，请核对费用",
+    "settle": "人工对账",
+    "pause": "暂停研究",
+    "resume": "继续研究",
+    "restore": "恢复历史内容",
+}
+
+
+class Conflict(ValueError):
+    pass
+
+
+class Workspace:
+    def __init__(self, library, home, binary):
+        self.library = Path(library).resolve()
+        self.db = Path(home).resolve() / "studio.sqlite3"
+        dom.require(not self.db.is_relative_to(self.library), "项目目录不能设在资料库内")
+        self.db.parent.mkdir(parents=True, exist_ok=True)
+        self.binary = Path(binary).resolve(strict=True)
+        self.lock = threading.RLock()
+        self.busy = set()
+
+    def sql(self, op, **params):
+        payload = pub.encoded(dict(op=op, **params))
+        dom.require(len(payload) < 120 << 20, "项目过大，请另建项目")
+        reply = subprocess.run(
+            [self.binary, "workspace", self.db],
+            input=payload,
+            capture_output=True,
+            timeout=40,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        if reply.returncode:
+            raise RuntimeError("workspace unavailable")
+        return json.loads(reply.stdout)
+
+    def read(self, id, rev=None):
+        p = self.sql("read", id=id, rev=rev)
+        dom.require(p is not None, "找不到项目或版本")
+        return p
+
+    def save(self, p, kind, key):
+        result = self.sql("write", id=p["id"], command=key, kind=kind, state=p, expected=p["rev"])
+        if "conflict" in result:
+            raise Conflict("项目版本已变化，请刷新后重试")
+        if "duplicate" in result:
+            raise Conflict("命令已处理，请刷新")
+        p["rev"] = result["rev"]
+
+    def snapshot(self, p):
+        unknown = any(c["cost"] is None for c in p["calls"])
+        history = self.sql("history", id=p["id"])
+        return dict(
+            schemaVersion=1,
+            mode="runtime",
+            project=dict(id=p["id"], name=p["title"], question=p["question"]),
+            sources=[
+                dict(
+                    id=s["id"],
+                    title=s["title"],
+                    edition=s["edition"],
+                    language=s.get("lang", ""),
+                    locator=s.get("author") or "本地快照",
+                    text=s["text"],
+                    revision=1,
+                    printedPage=None,
+                    filePage=None,
+                    review="approved" if p["approved"] else "pending",
+                    hash=s["hash"],
+                    offset=s.get("offset", 0),
+                    catalog=s.get("catalog"),
+                )
+                for s in p["sources"]
+            ],
+            evidence=[
+                dict(
+                    id=e["id"],
+                    sourceId=e["source"],
+                    sourceRevision=1,
+                    start=e["start"],
+                    end=e["end"],
+                    quote=e["quote"],
+                    status="matched" if dom.current(p, e) else "stale",
+                    line=e["line"],
+                    page=e["page"],
+                )
+                for e in p["evidence"]
+            ],
+            claims=[
+                dict(
+                    id=c["id"],
+                    text=c["text"],
+                    evidenceIds=c["refs"],
+                    objection=c["objection"] or None,
+                    reply=c["reply"],
+                    author=c["author"],
+                    state=c["state"],
+                    status="stale"
+                    if c["state"] == "stale"
+                    else "approved"
+                    if p["approved"]
+                    else "pending",
+                )
+                for c in p["claims"]
+            ],
+            run=dict(
+                id=p["id"],
+                revision=p["rev"],
+                phase="InFlight" if p["id"] in self.busy else p["phase"],
+                spentMicros=None if unknown else sum(c["cost"] for c in p["calls"]),
+                currency=p["currency"],
+                budgetMicros=p["budget"],
+                pending=next((c["id"] for c in p["calls"] if c["cost"] is None), None),
+            ),
+            events=[
+                dict(
+                    revision=e["rev"],
+                    kind=e["kind"],
+                    label=NAMES.get(e["kind"], e["kind"]),
+                    time=e["time"],
+                )
+                for e in reversed(history)
+            ],
+            work={
+                k: p[k]
+                for k in (
+                    "discussion",
+                    "drafts",
+                    "reviews",
+                    "approved",
+                    "calls",
+                    "profiles",
+                    "roles",
+                    "method",
+                )
+            },
+        )
+
+    def bootstrap(self):
+        keys = ("id", "title", "author", "lang", "edition", "topic", "status")
+        entries = [{k: v.get(k) for k in keys} for v in dom.catalog(self.library)]
+        return dict(
+            projects=self.sql("list"),
+            catalog=entries,
+            providers=providers.available(),
+            roles=list(providers.ROLES),
+        )
+
+    def dispatch(self, q):
+        with self.lock:
+            op = q["op"]
+            if op == "bootstrap":
+                return self.bootstrap()
+            if op == "load":
+                return self.snapshot(self.read(q["id"]))
+            d = q.get("data", {})
+            if op in ("new", "pilot"):
+                p = dom.pilot(self.library) if op == "pilot" else dom.new_project(d)
+                self.save(p, op, dom.uid())
+                return self.snapshot(p)
+            p = self.read(q["id"])
+            if op not in ("preview", "export"):
+                key = dom.field(q, "command", 120)
+                fingerprint = dom.digest(json.dumps(q, sort_keys=True, ensure_ascii=False))
+                if p["rev"] != q["expected"]:
+                    old = self.sql("receipt", id=p["id"], command=key)
+                    if old and old[1] == fingerprint:
+                        return dict(self.snapshot(p), duplicate=True)
+                p["_request"] = fingerprint
+            if p["rev"] != q["expected"]:
+                raise Conflict("项目已改变，请刷新以查看最新版本")
+            if op == "preview":
+                return dict(text=providers.prompt(p, d["role"], d["refs"]))
+            if op == "export":
+                return self.export(p, d)
+            dom.require(p["id"] not in self.busy, "当前调用尚未结束")
+            if op == "invoke":
+                call, text = providers.reserve(p, d)
+                self.save(p, "reserve", key)
+                self.busy.add(p["id"])
+            else:
+                if op == "configure":
+                    providers.configure(p, d)
+                elif op == "settle":
+                    call = dom.pick(p["calls"], d["id"])
+                    dom.require(
+                        call["cost"] is None and 0 <= int(d["cost"]) <= 10**13, "费用无效或已对账"
+                    )
+                    call.update(cost=int(d["cost"]), state="reconciled", previous=call["state"])
+                elif op == "restore":
+                    old = self.read(p["id"], int(d["revision"]))
+                    for name in (
+                        "question",
+                        "method",
+                        "sources",
+                        "evidence",
+                        "claims",
+                        "drafts",
+                        "discussion",
+                    ):
+                        p[name] = old[name]
+                    dom.invalidate(p)
+                else:
+                    dom.mutate(p, op, d, self.library)
+                    if op == "approve":
+                        for lang in ("zh", "en"):
+                            pub.manuscript(p, lang)
+                self.save(p, op, key)
+                return self.snapshot(p)
+        try:
+            try:
+                result = providers.invoke(call, text)
+                p["discussion"].append(result)
+            except Exception:
+                call["state"] = "failed"
+            with self.lock:
+                self.save(p, call["state"], dom.uid())
+        finally:
+            with self.lock:
+                self.busy.discard(p["id"])
+        return self.snapshot(p)
+
+    def export(self, p, d):
+        fmt = d["format"]
+        if fmt in ("zip", "summary"):
+            return pub.bundle(p, self.sql("history", id=p["id"]), fmt == "summary")
+        if fmt == "svg":
+            dom.require(p["claims"], "请先建立有证据的主张")
+            return pub.svg(pub.graph(p))
+        if fmt == "figure":
+            return pub.encoded(pub.graph(p))
+        dom.require(d["lang"] in ("zh", "en"), "语言无效")
+        return pub.export_text(pub.manuscript(p, d["lang"]), fmt)
+
+
+class Bridge(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def send(self, body, code=200, mime="application/json; charset=utf-8"):
+        raw = body if isinstance(body, bytes) else pub.encoded(body)
+        self.send_response(code)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+        )
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def local(self):
+        return self.headers.get("Host") == self.server.address
+
+    def do_GET(self):
+        if not self.local():
+            return self.send({}, 403)
+        name = urlsplit(self.path).path
+        if name == "/":
+            body = (
+                (DIST / "index.html")
+                .read_text(encoding="utf-8")
+                .replace(
+                    "<head>", f'<head><meta name="studio-session" content="{self.server.token}">'
+                )
+            )
+            return self.send(body.encode(), mime="text/html; charset=utf-8")
+        path = (DIST / name.lstrip("/")).resolve()
+        if not path.is_relative_to((DIST / "assets").resolve()) or not path.is_file():
+            return self.send({}, 404)
+        return self.send(
+            path.read_bytes(),
+            mime={".js": "text/javascript", ".css": "text/css"}.get(
+                path.suffix, "application/octet-stream"
+            ),
+        )
+
+    def do_POST(self):
+        if (
+            not self.local()
+            or self.path != "/api"
+            or self.headers.get("Origin") != "http://" + self.server.address
+            or not secrets.compare_digest(self.headers.get("X-Studio", ""), self.server.token)
+        ):
+            return self.send({}, 403)
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            dom.require(0 < length <= 24 << 20, "请求超出限制")
+            req = json.loads(self.rfile.read(length))
+            result = self.server.workspace.dispatch(req)
+        except Conflict as e:
+            return self.send(dict(error=str(e)), 409)
+        except (ValueError, KeyError, TypeError, IndexError, OSError) as e:
+            return self.send(
+                dict(error=str(e) if type(e) is ValueError else "文件或参数不正确，请检查后重试"),
+                400,
+            )
+        except Exception:
+            return self.send(dict(error="无法完成操作，请检查运行时和本地依赖"), 500)
+        self.send(
+            result,
+            mime="application/octet-stream"
+            if isinstance(result, bytes)
+            else "application/json; charset=utf-8",
+        )
+
+
+def serve():
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--library", type=Path, default=ROOT.parent / "PhiloForge-Library")
+    cli.add_argument("--home", type=Path, default=ROOT / ".scriptorium/studio")
+    cli.add_argument("--port", type=int, default=43127)
+    cli.add_argument("--no-browser", action="store_true")
+    cli.add_argument(
+        "--binary",
+        type=Path,
+        default=ROOT
+        / "target/debug"
+        / ("scriptorium-cli.exe" if os.name == "nt" else "scriptorium-cli"),
+    )
+    args = cli.parse_args()
+    if not (DIST / "index.html").is_file():
+        cli.error("请先构建 Studio")
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), Bridge)
+    server.address = "127.0.0.1:" + str(server.server_port)
+    server.token = secrets.token_hex(32)
+    server.workspace = Workspace(args.library, args.home, args.binary)
+    server.workspace.sql("list")
+    url = "http://" + server.address + "/"
+    print("Scriptorium Studio", url, flush=True)
+    if not args.no_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    serve()

@@ -71,7 +71,7 @@ export function LibrarySidebar({
           <div className="empty-state" data-testid="empty-library-state">
             <p className="empty-state-title">当前资料库为空</p>
             <p className="empty-state-desc">
-              该项目尚未导入任何稿本投影。请通过后端运行时加载资料，或切换演示场景。
+              在运行时的“项目与馆藏”中加入稿本。演示模式可切换示例场景。
             </p>
           </div>
         ) : grouped.length === 0 ? (

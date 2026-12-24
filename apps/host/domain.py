@@ -1,194 +1,372 @@
 """Pure local research operations. All durable project writes go through Rust."""
-import base64, io, json, re, uuid
-from pathlib import Path
+
+import base64
+import io
+import json
+import re
+import uuid
 from hashlib import sha256
+from pathlib import Path
 from time import time
+
 from scriptorium.plugin.core import _body_start
 from scriptorium.plugin.security import has_credentials
+
 
 def uid():
     return uuid.uuid4().hex[:16]
 
+
 def digest(raw):
     return sha256(raw if isinstance(raw, bytes) else raw.encode()).hexdigest()
+
 
 def require(ok, message):
     if not ok:
         raise ValueError(message)
 
+
 def field(d, key, limit=8000):
     s = d.get(key)
-    require(isinstance(s,str) and 0<len(s.strip())<=limit, f'请检查 {key}，最多 {limit} 个字符')
+    require(
+        isinstance(s, str) and 0 < len(s.strip()) <= limit, f"请检查 {key}，最多 {limit} 个字符"
+    )
     return s.strip()
 
-def pick(items,key):
-    item=next((v for v in items if v['id']==key),None)
-    require(item is not None,'对象不存在，请刷新项目')
+
+def pick(items, key):
+    item = next((v for v in items if v["id"] == key), None)
+    require(item is not None, "对象不存在，请刷新项目")
     return item
 
+
 def catalog(root):
-    path=root/'00 文献总目录/manifest.json'
-    if not path.is_file():return []
-    require(path.resolve().is_relative_to(root),'目录越界')
-    return json.loads(path.read_text(encoding='utf-8-sig'))
+    path = root / "00 文献总目录/manifest.json"
+    if not path.is_file():
+        return []
+    require(path.resolve().is_relative_to(root), "目录越界")
+    return json.loads(path.read_text(encoding="utf-8-sig"))
 
-def source(title,edition,text,raw_id,**extra):
-    require(text.strip() and len(text.encode())<=4_000_000,'正文为空或超过 4 MB，请按章节导入')
-    require(not has_credentials(text),'发现疑似凭据，请在原文件副本中检查并脱敏')
-    return dict(id=uid(),title=title,edition=edition,text=text,hash=digest(text),
-                original=raw_id,status='待人工核对',**extra)
 
-def from_library(root,key):
-    entry=pick(catalog(root),key)
-    def checked(name,limit):
-        path=(root/entry[name]).resolve()
-        require(path.is_relative_to(root) and path.is_file() and path.stat().st_size<=limit,'文件不存在或超限')
+def source(title, edition, text, raw_id, **extra):
+    require(text.strip() and len(text.encode()) <= 4_000_000, "正文为空或超过 4 MB，请按章节导入")
+    require(not has_credentials(text), "发现疑似凭据，请在原文件副本中检查并脱敏")
+    return dict(
+        id=uid(),
+        title=title,
+        edition=edition,
+        text=text,
+        hash=digest(text),
+        original=raw_id,
+        status="待人工核对",
+        **extra,
+    )
+
+
+def from_library(root, key):
+    entry = pick(catalog(root), key)
+
+    def checked(name, limit):
+        path = (root / entry[name]).resolve()
+        require(
+            path.is_relative_to(root) and path.is_file() and path.stat().st_size <= limit,
+            "文件不存在或超限",
+        )
         return path.read_bytes()
-    require(digest(checked('source_path',64<<20))==entry['sha256'],'原始文件已改变，请重新核对')
-    md=checked('reading_path',5<<20).decode('utf-8-sig').replace('\r\n','\n')
-    text=md[_body_start(md):].strip()
-    require(digest(text)==entry['body_sha256'],'阅读稿哈希不符，已停止导入')
-    def part(title,edition,start,end):
-        return source(title,edition,text[start:end].strip(),entry['sha256'],catalog=key,
-                      author=entry.get('author',''),url=entry.get('url',''),bodyHash=entry['body_sha256'],
-                      offset=start+len(text[start:end])-len(text[start:end].lstrip()))
-    if key=='94143b9fa738473c':
-        bounds=['（马克思1845年稿本）','写于1845年春，原文是德文','（恩格斯1888年发表的稿本）','卡·马克思写于1845年春']
-        require(all(text.count(x)==1 for x in bounds),'稿本边界需要重新核对')
-        a,b,c,d=map(text.index,bounds)
-        require(a<b<c<d,'稿本次序异常')
-        return [part('关于费尔巴哈的提纲','1845 年稿本',a+len(bounds[0]),b),
-                part('马克思论费尔巴哈','1888 年发表稿',c+len(bounds[2]),d)]
-    return [part(entry['title'],entry.get('edition') or '版本未核',0,len(text))]
+
+    require(
+        digest(checked("source_path", 64 << 20)) == entry["sha256"], "原始文件已改变，请重新核对"
+    )
+    md = checked("reading_path", 5 << 20).decode("utf-8-sig").replace("\r\n", "\n")
+    text = md[_body_start(md) :].strip()
+    require(digest(text) == entry["body_sha256"], "阅读稿哈希不符，已停止导入")
+
+    def part(title, edition, start, end):
+        return source(
+            title,
+            edition,
+            text[start:end].strip(),
+            entry["sha256"],
+            catalog=key,
+            author=entry.get("author", ""),
+            url=entry.get("url", ""),
+            bodyHash=entry["body_sha256"],
+            offset=start + len(text[start:end]) - len(text[start:end].lstrip()),
+        )
+
+    if key == "94143b9fa738473c":
+        bounds = [
+            "（马克思1845年稿本）",
+            "写于1845年春，原文是德文",
+            "（恩格斯1888年发表的稿本）",
+            "卡·马克思写于1845年春",
+        ]
+        require(all(text.count(x) == 1 for x in bounds), "稿本边界需要重新核对")
+        a, b, c, d = map(text.index, bounds)
+        require(a < b < c < d, "稿本次序异常")
+        return [
+            part("关于费尔巴哈的提纲", "1845 年稿本", a + len(bounds[0]), b),
+            part("马克思论费尔巴哈", "1888 年发表稿", c + len(bounds[2]), d),
+        ]
+    return [part(entry["title"], entry.get("edition") or "版本未核", 0, len(text))]
+
 
 def uploaded(d):
-    name=field(d,'name',200)
-    raw=base64.b64decode(d['base64'],validate=True)
-    require(len(raw)<=16<<20,'单个文件限 16 MB')
-    suffix=Path(name).suffix.lower()
-    pages=[]
-    if suffix=='.pdf':
+    name = field(d, "name", 200)
+    raw = base64.b64decode(d["base64"], validate=True)
+    require(len(raw) <= 16 << 20, "单个文件限 16 MB")
+    suffix = Path(name).suffix.lower()
+    pages = []
+    if suffix == ".pdf":
         import pymupdf
-        with pymupdf.open(stream=raw,filetype='pdf') as doc:
-            require(len(doc)<=1500 and not doc.needs_pass,'不支持加密或超长 PDF')
-            text=''
+
+        with pymupdf.open(stream=raw, filetype="pdf") as doc:
+            require(len(doc) <= 1500 and not doc.needs_pass, "不支持加密或超长 PDF")
+            text = ""
             for page in doc:
                 pages.append(len(text))
-                text+=page.get_text()+'\n'
-    elif suffix=='.docx':
-        from docx import Document
+                text += page.get_text() + "\n"
+    elif suffix == ".docx":
         from zipfile import ZipFile
+
+        from docx import Document
+
         with ZipFile(io.BytesIO(raw)) as z:
-            require(sum(f.file_size for f in z.infolist())<64<<20,'文档解压后过大')
-        text='\n'.join(p.text for p in Document(io.BytesIO(raw)).paragraphs)
+            require(sum(f.file_size for f in z.infolist()) < 64 << 20, "文档解压后过大")
+        text = "\n".join(p.text for p in Document(io.BytesIO(raw)).paragraphs)
     else:
-        require(suffix in ('.txt','.md','.markdown'),'不支持此格式')
-        text=raw.decode('utf-8-sig').replace('\r\n','\n')
-        text=text[_body_start(text):].strip()
-    return source(name,field(d,'edition',120),text,digest(raw),pages=pages)
+        require(suffix in (".txt", ".md", ".markdown"), "不支持此格式")
+        text = raw.decode("utf-8-sig").replace("\r\n", "\n")
+        text = text[_body_start(text) :].strip()
+    return source(name, field(d, "edition", 120), text, digest(raw), pages=pages)
+
 
 def new_project(d):
-    return dict(id=uid(),title=field(d,'title',150),question=field(d,'question',1200),rev=0,sources=[],evidence=[],claims=[],discussion=[],
-            drafts={'zh':'','en':''},reviews={},approved=None,phase='Running',budget=0,calls=[],profiles={},roles={},currency='CNY',method='双稿对读')
+    return dict(
+        id=uid(),
+        title=field(d, "title", 150),
+        question=field(d, "question", 1200),
+        rev=0,
+        sources=[],
+        evidence=[],
+        claims=[],
+        discussion=[],
+        drafts={"zh": "", "en": ""},
+        reviews={},
+        approved=None,
+        phase="Running",
+        budget=0,
+        calls=[],
+        profiles={},
+        roles={},
+        currency="CNY",
+        method="双稿对读",
+    )
 
-def evidence(p,s,a,b):
-    require(isinstance(a,int) and isinstance(b,int) and 0<=a<b<=len(s['text']) and b-a<=3000,'引文范围无效，单条最多 3000 字')
-    for e in p['evidence']:
-        if (e['source'],e['start'],e['end'])==(s['id'],a,b):return e
-    quote=s['text'][a:b]
-    require(quote.strip(),'请选择原文')
-    e=dict(id=uid(),source=s['id'],start=a,end=b,quote=quote,hash=s['hash'],status='matched',
-           line=s['text'].count('\n',0,a)+1,page=sum(1 for n in s.get('pages',[]) if n<=a) or None)
-    p['evidence'].append(e)
+
+def evidence(p, s, a, b):
+    require(
+        isinstance(a, int)
+        and isinstance(b, int)
+        and 0 <= a < b <= len(s["text"])
+        and b - a <= 3000,
+        "引文范围无效，单条最多 3000 字",
+    )
+    for e in p["evidence"]:
+        if e["status"] == "matched" and (e["source"], e["start"], e["end"]) == (s["id"], a, b):
+            return e
+    quote = s["text"][a:b]
+    require(quote.strip(), "请选择原文")
+    e = dict(
+        id=uid(),
+        source=s["id"],
+        start=a,
+        end=b,
+        quote=quote,
+        hash=s["hash"],
+        status="matched",
+        line=s["text"].count("\n", 0, a) + 1,
+        page=sum(1 for n in s.get("pages", []) if n <= a) or None,
+    )
+    p["evidence"].append(e)
     return e
 
-def current(p,e):
-    s=pick(p['sources'],e['source'])
-    return e['status']=='matched' and s['hash']==e['hash'] and s['text'][e['start']:e['end']]==e['quote']
+
+def current(p, e):
+    s = pick(p["sources"], e["source"])
+    return (
+        e["status"] == "matched"
+        and s["hash"] == e["hash"]
+        and s["text"][e["start"] : e["end"]] == e["quote"]
+    )
+
 
 def invalidate(p):
-    p['reviews']={}
-    p['approved']=None
-    for c in p['claims']:
-        if not all(current(p,pick(p['evidence'],x)) for x in c['refs']): c['state']='stale'
+    p["reviews"] = {}
+    p["approved"] = None
+    for c in p["claims"]:
+        if not all(current(p, pick(p["evidence"], x)) for x in c["refs"]):
+            c["state"] = "stale"
 
-def attach(p,items):
-    fresh=[s for s in items if not any((s['hash'],s['edition'])==(v['hash'],v['edition']) for v in p['sources'])]
-    require(fresh,'当前项目已有该版本')
-    p['sources'].extend(fresh)
+
+def attach(p, items):
+    fresh = [
+        s
+        for s in items
+        if not any((s["hash"], s["edition"]) == (v["hash"], v["edition"]) for v in p["sources"])
+    ]
+    require(fresh, "当前项目已有该版本")
+    p["sources"].extend(fresh)
+
 
 def pilot(root):
-    p=new_project(dict(title='《提纲》双稿对读',question='第三条如何表述环境的改变与人的活动之间的关系？'))
-    p['sources']=from_library(root,'94143b9fa738473c')
-    refs=[]
-    for s in p['sources']:
-        a=s['text'].index('环境的改变和人的活动')
-        refs.append(evidence(p,s,a,s['text'].index('。',a)+1)['id'])
-    p['claims'].append(dict(id=uid(),text='第三条中，1845 年稿本写有“或自我改变”，1888 年发表稿的对应句中没有这几个字。',refs=refs,state='pending',objection='此处差异能否排除中文翻译或底本选择的影响？',reply='',author='示例 · 待复核'))
+    p = new_project(
+        dict(title="《提纲》双稿对读", question="第三条如何表述环境的改变与人的活动之间的关系？")
+    )
+    p["sources"] = from_library(root, "94143b9fa738473c")
+    refs = []
+    for s in p["sources"]:
+        a = s["text"].index("环境的改变和人的活动")
+        refs.append(evidence(p, s, a, s["text"].index("。", a) + 1)["id"])
+    p["claims"].append(
+        dict(
+            id=uid(),
+            text="第三条中，1845 年稿本写有“或自我改变”，1888 年发表稿的对应句中没有这几个字。",
+            refs=refs,
+            state="pending",
+            objection="此处差异能否排除中文翻译或底本选择的影响？",
+            reply="",
+            author="示例 · 待复核",
+        )
+    )
     return p
 
-def offline(p):
-    items=[e for e in p['evidence'] if current(p,e)]
-    require(items,'请先在阅读器中摘录证据')
-    sources={x['id']:x for x in p['sources']}
-    labels=list(dict.fromkeys(sources[e['source']]['edition'] for e in items))
-    msg=[('主研','本轮问题：'+p['question']+'。共选取 '+str(len(items))+' 条有效引文，涉及 '+'、'.join(labels)+'。')]
-    if len(items)>1:
-        import difflib
-        a,b=items[:2]
-        diff=[]
-        for op,i,j,k,l in difflib.SequenceMatcher(None,a['quote'],b['quote'],autojunk=False).get_opcodes():
-            if op!='equal':diff.append('“'+(a['quote'][i:j] or '∅')+'” → “'+(b['quote'][k:l] or '∅')+'”')
-        msg.append(('校勘', '前两条引文按字符对齐：'+('；'.join(diff[:10]) or '字面相同。')))
-    unresolved=sum(c['state']!='resolved' for c in p['claims'])
-    msg.append(('审稿',f'{unresolved} 条主张仍需回应或复核。'+('当前只有一个版本，不能据此推出版本差异。' if len(labels)==1 else '请核对稿本来源、译者和编辑改动，再判断差异能否支持解释。')))
-    for role,text in msg:
-        p['discussion'].append(dict(role=role,text=text,via='本地规则',time=int(time()),refs=[x['id'] for x in items]))
 
-def mutate(p,kind,d,root):
-    if kind=='pause' or kind=='resume':
-        require(p['phase']==('Running' if kind=='pause' else 'Paused'),'任务状态已改变')
-        p['phase']='Paused' if kind=='pause' else 'Running'
+def offline(p):
+    items = [e for e in p["evidence"] if current(p, e)]
+    require(items, "请先在阅读器中摘录证据")
+    sources = {x["id"]: x for x in p["sources"]}
+    labels = list(dict.fromkeys(sources[e["source"]]["edition"] for e in items))
+    msg = [
+        (
+            "主研",
+            "本轮问题："
+            + p["question"]
+            + "。共选取 "
+            + str(len(items))
+            + " 条有效引文，涉及 "
+            + "、".join(labels)
+            + "。",
+        )
+    ]
+    if len(items) > 1:
+        import difflib
+
+        a, b = items[:2]
+        diff = []
+        for op, i, j, k, l in difflib.SequenceMatcher(
+            None, a["quote"], b["quote"], autojunk=False
+        ).get_opcodes():
+            if op != "equal":
+                diff.append(
+                    "“" + (a["quote"][i:j] or "∅") + "” → “" + (b["quote"][k:l] or "∅") + "”"
+                )
+        msg.append(("校勘", "前两条引文按字符对齐：" + ("；".join(diff[:10]) or "字面相同。")))
+    unresolved = sum(c["state"] != "resolved" for c in p["claims"])
+    msg.append(
+        (
+            "审稿",
+            f"{unresolved} 条主张仍需回应或复核。"
+            + (
+                "当前只有一个版本，不能据此推出版本差异。"
+                if len(labels) == 1
+                else "请核对稿本来源、译者和编辑改动，再判断差异能否支持解释。"
+            ),
+        )
+    )
+    for role, text in msg:
+        p["discussion"].append(
+            dict(
+                role=role,
+                text=text,
+                via="本地规则",
+                time=int(time()),
+                refs=[x["id"] for x in items],
+            )
+        )
+
+
+def mutate(p, kind, d, root):
+    if kind == "pause" or kind == "resume":
+        require(p["phase"] == ("Running" if kind == "pause" else "Paused"), "任务状态已改变")
+        p["phase"] = "Paused" if kind == "pause" else "Running"
         return
-    if kind=='library':attach(p,from_library(root,d['doc']))
-    elif kind=='upload':attach(p,[uploaded(d)])
-    elif kind=='question':
-        p['question']=field(d,'question',1200)
-        p['method']=field(d,'method',80)
-        for c in p['claims']:c['state']='pending'
-    elif kind=='quote':
-        s=pick(p['sources'],d['source'])
-        require(s['text'][d['start']:d['end']]==d['quote'],'选文已改变')
-        evidence(p,s,d['start'],d['end'])
-    elif kind=='revoke':pick(p['evidence'],d['id'])['status']='revoked'
-    elif kind in ('claim','revise'):
-        require(d['refs'] and all(current(p,pick(p['evidence'],x)) for x in d['refs']),'需要有效证据')
-        c=dict(text=field(d,'text'),refs=list(dict.fromkeys(d['refs'])),state='pending',author='研究者')
-        if kind=='claim':p['claims'].append(dict(id=uid(),objection='',reply='',**c))
-        else:pick(p['claims'],d['id']).update(c,reply='')
-    elif kind=='respond':
-        c=pick(p['claims'],d['id'])
-        c.update(objection=field(d,'objection'),reply=d.get('reply','').strip()[:8000])
-        c['state']='resolved' if c['reply'] else 'disputed'
-    elif kind=='draft':
-        require(d['lang'] in ('zh','en') and len(d['text'])<=300000,'文稿过长')
-        p['drafts'][d['lang']]=d['text']
-    elif kind=='round':
-        require(p['phase']=='Running','请先恢复任务')
+    if kind == "library":
+        attach(p, from_library(root, d["doc"]))
+    elif kind == "upload":
+        attach(p, [uploaded(d)])
+    elif kind == "question":
+        p["question"] = field(d, "question", 1200)
+        p["method"] = field(d, "method", 80)
+        for c in p["claims"]:
+            c["state"] = "pending"
+    elif kind == "quote":
+        s = pick(p["sources"], d["source"])
+        require(s["text"][d["start"] : d["end"]] == d["quote"], "选文已改变")
+        evidence(p, s, d["start"], d["end"])
+    elif kind == "revoke":
+        pick(p["evidence"], d["id"])["status"] = "revoked"
+    elif kind in ("claim", "revise"):
+        require(
+            d["refs"] and all(current(p, pick(p["evidence"], x)) for x in d["refs"]), "需要有效证据"
+        )
+        c = dict(
+            text=field(d, "text"),
+            refs=list(dict.fromkeys(d["refs"])),
+            state="pending",
+            author="研究者",
+        )
+        if kind == "claim":
+            p["claims"].append(dict(id=uid(), objection="", reply="", **c))
+        else:
+            pick(p["claims"], d["id"]).update(c, reply="")
+    elif kind == "respond":
+        c = pick(p["claims"], d["id"])
+        c.update(objection=field(d, "objection"), reply=d.get("reply", "").strip()[:8000])
+        c["state"] = "resolved" if c["reply"] else "disputed"
+    elif kind == "draft":
+        require(d["lang"] in ("zh", "en") and len(d["text"]) <= 300000, "文稿过长")
+        p["drafts"][d["lang"]] = d["text"]
+    elif kind == "round":
+        require(p["phase"] == "Running", "请先恢复任务")
         offline(p)
-    elif kind=='comment':
-        p['discussion'].append(dict(role='研究者',via='手记',text=field(d,'text'),time=int(time())))
-    elif kind=='review':
-        require(d['area'] in ['文献','方法','论证','语言'],'审查类型无效')
-        p['reviews'][d['area']]=dict(name=field(d,'name',100),note=field(d,'note'),time=int(time()))
-        p['approved']=None
+    elif kind == "comment":
+        p["discussion"].append(
+            dict(role="研究者", via="手记", text=field(d, "text"), time=int(time()))
+        )
+    elif kind == "review":
+        require(d["area"] in ["文献", "方法", "论证", "语言"], "审查类型无效")
+        p["reviews"][d["area"]] = dict(
+            name=field(d, "name", 100), note=field(d, "note"), time=int(time())
+        )
+        p["approved"] = None
         return
-    elif kind=='approve':
-        require(len(p['reviews'])==4 and p['claims'] and all(c['state']=='resolved' for c in p['claims']),'请完成四项审查及所有主张的异议回应')
-        require(all(p['drafts'].values()),'请完成两种语言的稿件')
-        for body in p['drafts'].values():
-            require(set(re.findall(r'\[\[([a-f0-9]{16})\]\]',body))=={ref for c in p['claims'] for ref in c['refs']},'两稿需引用所有主张所据证据，请核对引用')
-        p['approved']=dict(name=field(d,'name',100),time=int(time()))
+    elif kind == "approve":
+        require(
+            len(p["reviews"]) == 4
+            and p["claims"]
+            and all(c["state"] == "resolved" for c in p["claims"]),
+            "请完成四项审查及所有主张的异议回应",
+        )
+        require(all(p["drafts"].values()), "请完成两种语言的稿件")
+        for body in p["drafts"].values():
+            require(
+                set(re.findall(r"\[\[([a-f0-9]{16})\]\]", body))
+                == {ref for c in p["claims"] for ref in c["refs"]},
+                "两稿需引用所有主张所据证据，请核对引用",
+            )
+        p["approved"] = dict(name=field(d, "name", 100), time=int(time()))
         return
-    else: raise ValueError('未知操作')
+    else:
+        raise ValueError("未知操作")
     invalidate(p)

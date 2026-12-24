@@ -1,5 +1,9 @@
 # Scriptorium 4.0 开发进度
 
+## 本地 Studio 联调
+
+使用 [本地启动入口](../../apps/studio/README.md) 连接 React、Python 和 Rust 项目快照。已有项目创建、馆藏与个人导入、摘录和证据回查、主张及回应、规则对读、角色配置、文稿编辑、审批记录、导出和历史恢复。浏览器联调用合成文本走通两种语言、下载和重开。真实云端、C01 学术验收、外部连接器和模型训练未据此判定通过。下方保留各轮历史。
+
 ## Studio 首轮前端交付
 
 Gemini 的 [Studio 工作台](../../apps/studio/README.md) 已加入本地工作树，使用合成数据和 FixturePort。前端支持双稿对照、证据回查、模拟修订及运行状态操作。真实数据桥接尚未完成，见 [契约联调建议](../../apps/studio/CONTRACT-NOTES.md)。

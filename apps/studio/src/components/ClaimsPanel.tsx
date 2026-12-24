@@ -193,6 +193,7 @@ export function ClaimsPanel({
               <p className="objection-text" data-testid="claim-objection">
                 {selectedClaim.objection ?? "当前主张暂无登记异议。"}
               </p>
+              {selectedClaim.reply && <p className="objection-text">回应 · {selectedClaim.reply}</p>}
               <div className="objection-foot">
                 状态：{CLAIM_STATUS_META[selectedClaim.status].label} ·
                 模型不代替研究者做学术裁定。

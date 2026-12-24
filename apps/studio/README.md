@@ -1,4 +1,26 @@
-# Scriptorium 4.0 Studio（第一轮前端交接实现）
+# Scriptorium 4.0 Studio
+
+## 本地研究工作台
+
+在仓库根目录准备 Python 3.12+、Rust 稳定版、Node.js 22.12+ 与 npm。Windows 下运行以下命令。首次构建需要下载依赖。
+
+```powershell
+python -m pip install -r apps/host/requirements.txt
+.\studio.ps1 -Rebuild
+```
+
+以后用 `.\studio.ps1` 启动。可指定 `-Library`、`-HomeDirectory`、`-Port` 和 `-NoBrowser`。在其他系统上依次运行 `cargo build --locked -p scriptorium-cli`、`npm --prefix apps/studio ci`、`npm --prefix apps/studio run build`、`python -m apps.host.server`。默认仅监听 127.0.0.1:43127，按 Ctrl+C 停止。
+
+- 启动后可直接创建项目。若同级目录有 PhiloForge-Library，将只读查询馆藏目录。导入时检查原件和正文哈希，项目保留本地快照，不跟随源文件自动更新。TXT、Markdown、PDF 文字层、DOCX 正文段落也可导入。
+- 选中文本后点“选文摘录”，绑定主张、提出异议并记录回应。“研究讨论”可做离线字面比较。暂停会阻止新的研究调用，阅读和手动编辑仍可用。
+- “模型与费用”按角色选择模型。供应商凭据只从启动环境读取，每次手工确认请求预览。预算采用预留和人工对账，无法限制供应商最终账单。当前仅接入文本 HTTP 调用，真实账户可用性待实测。
+- 在“文稿与出版”分别保存中英文稿，点击引文按钮插入出处。导出 MD、DOCX、TeX 和 Typst 源文件、SVG 或研究档案。导出留在本地，审批记录为个人工作流。私有 ZIP 中含原文、手记和账目，解压后可在可信环境中用 Python 执行 render.py 重建图形。
+- Rust 通过 workspace 命令在 `.scriptorium/studio/studio.sqlite3` 中按项目保存修订。恢复历史内容会创建新版本，保留当前预算和费用。数据未加密，仅供单用户可信本机使用。请勿开放端口或将私人目录提交到 Git。
+- 构建后在 apps/studio 执行 `node runtime-smoke.mjs`，可用临时项目和合成文本联调。需要 Playwright 的 Chromium 或指定 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH。
+
+## 独立演示模式
+
+`npm run dev` 仅提供合成样例。下面为原始演示交接记录，与本地启动入口分开。
 
 面向未来 **Tauri 2** 桌面应用的中文原典精读与哲学研究 IDE 式工作台。第一轮严格限定在 `apps/studio/` 内独立实现，使用交接包提供的合成数据 `studio-demo.json` 与 `StudioPort` 契约适配器，**不改动任何后端文件、不读取本地数据库、不持有任何供应商密钥、不依赖外部 CDN 资源**。
 

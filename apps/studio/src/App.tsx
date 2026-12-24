@@ -14,12 +14,14 @@ import { LibrarySidebar } from "./components/LibrarySidebar";
 import { RunLedger } from "./components/RunLedger";
 import { SourceReader } from "./components/SourceReader";
 import { TopBar } from "./components/TopBar";
+import { ResearchBar } from "./ResearchBar";
+import type { Home } from "./adapters/runtime";
 
 const DEFAULT_PROJECT_ID = "demo-project";
 
 type MobileTab = "reader" | "library" | "claims";
 
-export function App() {
+export function App({projectId=DEFAULT_PROJECT_ID,home,onHome}:{projectId?:string;home?:Home;onHome?:()=>void}={}) {
   const { port, fixtureController } = useStudioPort();
 
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -27,6 +29,7 @@ export function App() {
   const [loadError, setLoadError] = useState<ErrorNotice | null>(null);
   const [commandError, setCommandError] = useState<ErrorNotice | null>(null);
   const [isCommandInFlight, setIsCommandInFlight] = useState(false);
+  const [editing,setEditing]=useState(false);
 
   const [activeSourceId, setActiveSourceId] = useState<string | null>(null);
   const [selectedClaimId, setSelectedClaimId] = useState<string | null>(null);
@@ -64,7 +67,7 @@ export function App() {
       setLoading(true);
       setLoadError(null);
       try {
-        const next = await port.load(DEFAULT_PROJECT_ID, signal);
+        const next = await port.load(projectId, signal);
         if (signal?.aborted) return;
         setSnapshot(next);
         syncSelection(next);
@@ -78,7 +81,7 @@ export function App() {
         }
       }
     },
-    [port, syncSelection]
+    [port, syncSelection,projectId]
   );
 
   useEffect(() => {
@@ -123,7 +126,7 @@ export function App() {
 
   const handleRunCommand = useCallback(
     async (kind: "Pause" | "Resume") => {
-      if (!snapshot || commandInFlightRef.current) return;
+      if (!snapshot || commandInFlightRef.current || editing) return;
 
       commandInFlightRef.current = true;
       lastCommandKindRef.current = kind;
@@ -168,7 +171,7 @@ export function App() {
         setIsCommandInFlight(false);
       }
     },
-    [snapshot, port, syncSelection]
+    [snapshot, port, syncSelection,editing]
   );
 
   const handleLocateEvidence = useCallback(
@@ -308,7 +311,7 @@ export function App() {
 
       <TopBar
         snapshot={snapshot}
-        isCommandInFlight={isCommandInFlight}
+        isCommandInFlight={isCommandInFlight||editing}
         showLibrary={showLibrary}
         showClaims={showClaims}
         onToggleLibrary={() => setShowLibrary((prev) => !prev)}
@@ -322,6 +325,9 @@ export function App() {
         onDemoQueueError={handleDemoQueueError}
       />
 
+      {snapshot.work && home && onHome && <ResearchBar home={home} onHome={onHome} snapshot={snapshot} locked={isCommandInFlight} onBusy={setEditing}
+        onChange={next=>{setSnapshot(next);syncSelection(next)}}
+        onLocate={handleLocateEvidence} />}
       <nav className="mobile-tabs" role="tablist" aria-label="工作区视图切换">
         <button
           type="button"

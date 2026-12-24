@@ -26,6 +26,15 @@ pub fn execute(path: &str) -> Result<(), Box<dyn Error>> {
     db.pragma_update(None, "synchronous", "FULL")?;
     let project = q["id"].as_str().unwrap_or("");
     let result = match q["op"].as_str() {
+        Some("receipt") => {
+            let key = q["command"].as_str().ok_or("command")?;
+            let seen = db.query_row(
+                "SELECT revision, json_extract(state,'$._request') FROM versions WHERE project=? AND command=?",
+                [project,key],
+                |r| Ok((r.get::<_,i64>(0)?,r.get::<_,Option<String>>(1)?))
+            ).optional()?;
+            json!(seen)
+        }
         Some("list") => {
             let mut stmt=db.prepare("SELECT project,title,revision,created FROM versions v WHERE revision=(SELECT MAX(revision) FROM versions WHERE project=v.project) ORDER BY created DESC,revision DESC")?;
             let list=stmt.query_map([],|r|Ok(json!({"id":r.get::<_,String>(0)?,"title":r.get::<_,String>(1)?,"rev":r.get::<_,i64>(2)?,"time":r.get::<_,i64>(3)?})))?.collect::<rusqlite::Result<Vec<_>>>()?;

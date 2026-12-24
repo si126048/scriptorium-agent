@@ -1,0 +1,441 @@
+import { useEffect, useRef, useState } from "react";
+import { act } from "./adapters/runtime";
+import { Choose, type Desk } from "./ResearchBar";
+
+export function Manuscript({ s, save, report }: Desk) {
+  const w = s.work!;
+  const [lang, language] = useState<"zh" | "en">("zh");
+  const [drafts, set] = useState(w.drafts);
+  const [loading, wait] = useState(false);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const dirty = drafts[lang] !== w.drafts[lang];
+  useEffect(() => {
+    if (!dirty) return;
+    const guard = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [dirty]);
+  function write(text: string) {
+    set({ ...drafts, [lang]: text });
+  }
+  function insert(text: string) {
+    const el = editor.current!;
+    const start = el.selectionStart;
+    write(
+      drafts[lang].slice(0, start) + text + drafts[lang].slice(el.selectionEnd),
+    );
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + text.length, start + text.length);
+    });
+  }
+  async function download(format: string) {
+    wait(true);
+    report("");
+    try {
+      const blob = await act<Blob>(s, "export", { format, lang });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      const ext =
+        ({ figure: "json", summary: "zip" } as Record<string, string>)[
+          format
+        ] ?? format;
+      a.download =
+        "Scriptorium-" +
+        s.project.id +
+        "-r" +
+        s.run.revision +
+        "-" +
+        lang +
+        "-" +
+        format +
+        "." +
+        ext;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    } catch (e) {
+      report(String(e));
+    } finally {
+      wait(false);
+    }
+  }
+  const [reviewer, name] = useState("");
+  const matched = s.evidence.filter((e) => e.status === "matched");
+  return (
+    <div className="rt-stack">
+      <div className="rt-row">
+        <h3>独立文稿</h3>
+        {(["zh", "en"] as const).map((l) => (
+          <button
+            className={"btn " + (lang === l ? "btn-primary" : "")}
+            key={l}
+            disabled={dirty && lang !== l}
+            onClick={() => language(l)}
+          >
+            {l === "zh" ? "中文" : "English"}
+          </button>
+        ))}
+        <span className="rt-spacer" />
+        {dirty
+          ? "尚未保存"
+          : w.approved
+            ? "已由 " + w.approved.name + " 批准"
+            : "未审草稿"}
+        <button
+          className="btn btn-primary"
+          disabled={!dirty}
+          onClick={() => void save("draft", { lang, text: drafts[lang] })}
+        >
+          保存文稿
+        </button>
+      </div>
+      <textarea
+        className="rt-paper"
+        data-unsaved={dirty}
+        ref={editor}
+        lang={lang}
+        value={drafts[lang]}
+        onChange={(e) => write(e.target.value)}
+        placeholder={
+          lang === "zh"
+            ? "撰写中文正文。使用下方按钮插入证据编号。"
+            : "Write your English manuscript here."
+        }
+      />
+      <div className="rt-row">
+        <small>插入出处</small>
+        {matched.map((e, i) => (
+          <button
+            className="btn"
+            key={e.id}
+            title={e.quote}
+            onClick={() => insert("[[" + e.id + "]]")}
+          >
+            [{i + 1}] {s.sources.find((x) => x.id === e.sourceId)?.edition} · 行{" "}
+            {e.line}
+          </button>
+        ))}
+        {w.discussion
+          .filter((m) => m.role === (lang === "zh" ? "中文写作" : "英文写作"))
+          .slice(-1)
+          .map((m) => (
+            <button className="btn" key={m.time} onClick={() => insert(m.text)}>
+              插入最近写作建议
+            </button>
+          ))}
+      </div>
+      <small>
+        保留双括号引文标记。导出按首次出现顺序编号，修改正文后需重新审查。私有档案包含原文与研究记录，请勿直接公开。
+      </small>
+      <div className="rt-row">
+        {["md", "docx", "tex", "typ"].map((f) => (
+          <button
+            className="btn"
+            disabled={dirty || loading || !drafts[lang].trim()}
+            key={f}
+            onClick={() => void download(f)}
+          >
+            {f.toUpperCase()}
+          </button>
+        ))}
+        {(
+          [
+            ["svg", "证据图 SVG"],
+            ["figure", "图形数据"],
+            ["zip", "私有档案 ZIP"],
+            ["summary", "脱敏清单"],
+          ] as const
+        ).map(([f, label]) => (
+          <button
+            className="btn"
+            key={f}
+            disabled={dirty || loading}
+            onClick={() => void download(f)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <h3>人工审查</h3>
+      <div className="rt-row">
+        {["文献", "方法", "论证", "语言"].map((area) => (
+          <span key={area} className="badge" title={w.reviews[area]?.note}>
+            {area} · {w.reviews[area]?.name ?? "待审"}
+          </span>
+        ))}
+      </div>
+      <input
+        value={reviewer}
+        onChange={(e) => name(e.target.value)}
+        placeholder="审查人姓名"
+      />
+      <form
+        className="rt-row"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = e.currentTarget;
+          if (
+            await save("review", {
+              name: reviewer,
+              ...Object.fromEntries(new FormData(f)),
+            })
+          )
+            f.reset();
+        }}
+      >
+        <select name="area">
+          {["文献", "方法", "论证", "语言"].map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+        <input
+          className="rt-flex"
+          name="note"
+          required
+          placeholder="核对依据、范围与结论"
+        />
+        <button className="btn" disabled={dirty || !reviewer.trim()}>
+          记录通过
+        </button>
+      </form>
+      <div className="rt-row">
+        <button
+          className="btn btn-primary"
+          disabled={
+            dirty ||
+            !!w.approved ||
+            Object.keys(w.reviews).length !== 4 ||
+            !reviewer.trim()
+          }
+          onClick={() => {
+            if (confirm("已人工核实两篇文稿、引文和争议处理，批准当前版本？"))
+              void save("approve", { name: reviewer });
+          }}
+        >
+          批准本地定稿
+        </button>
+        <small>只写入项目，不向外发布。</small>
+      </div>
+    </div>
+  );
+}
+
+export function ModelDesk({ s, home, save, report }: Desk) {
+  const w = s.work!;
+  const [role, pickRole] = useState("主研");
+  const [provider, pickProvider] = useState(w.roles[role] ?? "Ollama");
+  const [model, setModel] = useState(w.profiles[provider]?.model ?? "");
+  const [refs, choose] = useState<string[]>([]);
+  const [preview, setPreview] = useState("");
+  const [limit, amount] = useState("0");
+  const [ack, consent] = useState(false);
+  const [previewRev, rev] = useState(0);
+  const meta = home.providers[provider]!;
+  const active =
+    w.roles[role] === provider && w.profiles[provider]?.model === model;
+  function reset() {
+    setPreview("");
+    consent(false);
+  }
+  function selectProvider(v: string) {
+    pickProvider(v);
+    setModel(w.profiles[v]?.model ?? "");
+    reset();
+  }
+  const blocked = w.calls.some((c) => c.cost === null);
+  async function inspect() {
+    try {
+      const reply = await act<{ text: string }>(s, "preview", { refs, role });
+      setPreview(reply.text);
+      rev(s.run.revision);
+      consent(false);
+    } catch (e) {
+      report(String(e));
+    }
+  }
+  return (
+    <div className="rt-stack">
+      <h3>角色与模型</h3>
+      <div className="rt-row">
+        <select
+          aria-label="角色"
+          value={role}
+          onChange={(e) => {
+            pickRole(e.target.value);
+            selectProvider(w.roles[e.target.value] ?? "Ollama");
+          }}
+        >
+          {home.roles.map((r) => (
+            <option key={r}>{r}</option>
+          ))}
+        </select>
+        <select
+          aria-label="供应商"
+          value={provider}
+          onChange={(e) => selectProvider(e.target.value)}
+        >
+          {Object.keys(home.providers).map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+        <input
+          className="rt-flex"
+          placeholder="模型 ID，勿输入密钥"
+          value={model}
+          onChange={(e) => {
+            setModel(e.target.value);
+            reset();
+          }}
+        />
+      </div>
+      <small>
+        {meta.protocol} · {meta.url}
+        <br />
+        {meta.env
+          ? meta.env +
+            (meta.configured
+              ? " 已配置，未探测"
+              : " 未配置，请在启动前设置环境变量")
+          : "本机回环服务，需已启动 Ollama"}
+        。同一供应商的角色共用模型 ID。
+      </small>
+      <form
+        className="rt-row"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const d = new FormData(e.currentTarget);
+          reset();
+          await save("configure", {
+            role,
+            provider,
+            model,
+            currency: d.get("currency"),
+            budget: Math.round(Number(d.get("budget")) * 1e6),
+          });
+        }}
+      >
+        项目预算
+        <input
+          type="number"
+          name="budget"
+          min="0"
+          step="0.000001"
+          required
+          defaultValue={(s.run.budgetMicros ?? 0) / 1e6}
+        />
+        <select name="currency" defaultValue={s.run.currency ?? "CNY"}>
+          <option>CNY</option>
+          <option>USD</option>
+        </select>
+        <button className="btn" disabled={!model.trim()}>
+          保存配置
+        </button>
+      </form>
+      <h3>单次请求</h3>
+      <Choose
+        s={s}
+        refs={refs}
+        change={(r) => {
+          reset();
+          choose(r);
+        }}
+      />
+      <button
+        className="btn"
+        disabled={
+          !active || !refs.length || blocked || s.run.phase !== "Running"
+        }
+        onClick={() => void inspect()}
+      >
+        预览完整请求文本
+      </button>
+      {preview && previewRev === s.run.revision && (
+        <>
+          <pre>{preview}</pre>
+          <div className="rt-row">
+            本次预留金额{" "}
+            <input
+              type="number"
+              min="0"
+              step="0.000001"
+              value={limit}
+              onChange={(e) => amount(e.target.value)}
+            />
+            {s.run.currency}
+          </div>
+          <small>
+            预算按预留金额检查。供应商的真实账单可能更高。费用未知时，下一次请求会暂停等待对账。
+          </small>
+          <label>
+            <input
+              type="checkbox"
+              checked={ack}
+              onChange={(e) => consent(e.target.checked)}
+            />
+            我确认有权将以上内容发送至 {provider} 的 {model}
+            ，同意本次调用及其费用。
+          </label>
+          <button
+            className="btn btn-primary"
+            disabled={!ack || meta.configured === false || !active || blocked}
+            onClick={async () => {
+              consent(false);
+              await save("invoke", {
+                provider,
+                role,
+                refs,
+                preview,
+                consent: true,
+                limit: Math.round(Number(limit) * 1e6),
+              });
+              reset();
+            }}
+          >
+            发送一次 · 结果写入研究讨论
+          </button>
+        </>
+      )}
+      <h3>调用与对账</h3>
+      {!w.calls.length && <small>还没有调用记录。</small>}
+      {[...w.calls].reverse().map((c) => (
+        <div key={c.id} className="rt-item">
+          <b>
+            {c.role} · {c.provider} / {c.model}
+          </b>
+          <p>
+            {c.state} · 输入 {c.input ?? "未知"} / 输出 {c.output ?? "未知"} ·
+            预留 {c.limit / 1e6} {s.run.currency}
+          </p>
+          {c.cost === null ? (
+            <form
+              className="rt-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void save("settle", {
+                  id: c.id,
+                  cost: Math.round(
+                    Number(new FormData(e.currentTarget).get("actual")) * 1e6,
+                  ),
+                });
+              }}
+            >
+              <input
+                type="number"
+                name="actual"
+                required
+                min="0"
+                step="0.000001"
+                placeholder="账单实付"
+              />
+              <button className="btn">确认实际金额</button>
+            </form>
+          ) : (
+            <small>
+              已记账 {c.cost / 1e6} {s.run.currency}
+            </small>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
