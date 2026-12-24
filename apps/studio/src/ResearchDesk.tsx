@@ -3,6 +3,7 @@ import { act } from "./adapters/runtime";
 import { Choose, type Desk } from "./ResearchBar";
 import { Bibliography } from "./Bibliography";
 import { NoteBridge } from "./NoteBridge";
+import { FormalArguments } from "./FormalArguments";
 
 export function Manuscript({ s, save, report }: Desk) {
   const w = s.work!;
@@ -137,6 +138,7 @@ export function Manuscript({ s, save, report }: Desk) {
       </div>
       <Bibliography s={s} save={save} report={report} />
       <NoteBridge s={s} save={save} report={report} />
+      <FormalArguments s={s} save={save} report={report} />
       <input
         aria-label="独立稿件标题"
         maxLength={200}

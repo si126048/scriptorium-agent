@@ -63,6 +63,12 @@ python -m pip install -r apps/host/requirements.txt
 
 ## 论文排版
 
+### 形式化推理
+
+在“文稿与出版”选择主张，逐行列出前提并写明结论，填写每个符号的含义与核对意见。不适合命题逻辑的主张可记录原因。支持最多六个大写命题符号和八条前提。按优先级从高到低使用 !、&、|、->，蕴含右结合。系统枚举布尔赋值，报告矛盾前提或反例，满足条件时生成 Lean 定理并检查公理依赖。只有编译成功且公理清单为空才标为已证明。
+
+使用 [Lean 4.19.0](https://github.com/leanprover/lean4/releases/tag/v4.19.0) 的独立可执行文件，启动前将 SCRIPTORIUM_LEAN 指向它。Windows 也可将发行包解压到仓库内的 .scriptorium/tools。未安装时仍可保存形式化记录，配置后重试。报告和私有档案包含原始主张、证据版本、映射、源码与结果。原主张或证据变更时，原报告标为失效。
+
 在“书目管理”中打开“读取外部书目”。[Zotero 桌面版](https://www.zotero.org/support/dev/web_api/v3/basics)需要开启本地 API，个人库可填写 0。在线库使用数字用户或群组 ID，启动前在环境变量 ZOTERO_API_KEY 中配置只读密钥。在线库按[版本号增量读取](https://www.zotero.org/support/dev/web_api/v3/syncing)，桌面版读取当前书目列表。单次最多 2000 条，每页最多 4 MB。远端删除会标记本地记录，已绑定的删除项需解除绑定或改绑后才能定稿。
 
 [Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)按 DOI 查询单项出版信息。预览与项目修订绑定，十分钟内确认导入。查询只读取元数据，项目正文、引文和讨论不参与请求。外部书目服务的实机联调待安排。

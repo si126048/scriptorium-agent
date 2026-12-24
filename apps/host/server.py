@@ -14,13 +14,25 @@ from pathlib import Path
 from time import monotonic
 from urllib.parse import urlsplit
 
-from . import bibliography, connectors, figures, obsidian, providers, schedule, search, topology
+from . import (
+    bibliography,
+    connectors,
+    figures,
+    obsidian,
+    proofs,
+    providers,
+    schedule,
+    search,
+    topology,
+)
 from . import domain as dom
 from . import publishing as pub
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "apps/studio/dist"
 NAMES = {
+    "formalize": "记录形式化推理",
+    "proofRetry": "重新运行 Lean",
     "noteImport": "导入笔记提案",
     "noteDecision": "审阅笔记提案",
     "bibApply": "同步外部书目",
@@ -186,6 +198,9 @@ class Workspace:
                 for e in reversed(history)
             ],
             "work": {
+                "proofs": [
+                    {**item, "status": proofs.status(p, item)} for item in p.get("proofs", [])
+                ],
                 "noteProposals": p.get("noteProposals", []),
                 "annotations": p.get("annotations", {}),
                 "bibliography": p.get("bibliography", []),
@@ -304,7 +319,11 @@ class Workspace:
                 self.save(p, "probe" if op == "probe" else "reserve", key)
                 self.busy.add(p["id"])
             else:
-                if op == "noteImport":
+                if op == "formalize":
+                    proofs.create(p, d)
+                elif op == "proofRetry":
+                    proofs.retry(p, d)
+                elif op == "noteImport":
                     obsidian.propose(p, d, self.read)
                 elif op == "noteDecision":
                     obsidian.decide(p, d, self.library)
@@ -355,6 +374,7 @@ class Workspace:
                         schedule.close(p, "stopped")
                     old = self.read(p["id"], int(d["revision"]))
                     p["figures"] = old.get("figures", [])
+                    p["proofs"] = old.get("proofs", [])
                     p["relations"] = old.get("relations", [])
                     p["bibliography"] = old.get("bibliography", [])
                     p["bibConflicts"] = old.get("bibConflicts", {})
@@ -422,6 +442,8 @@ class Workspace:
 
     def export(self, p, d):
         fmt = d["format"]
+        if fmt == "proof":
+            return proofs.archive(p, d["id"])
         if fmt in ("plotPng", "plotSvg", "plotPdf", "plotZip"):
             return figures.export(p, d)
         if fmt in ("csl", "vault", "graphml"):

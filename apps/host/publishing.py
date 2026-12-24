@@ -270,7 +270,10 @@ def bundle(p, history, redacted=False):
             summary["files"][name] = digest(blob)
 
         if not redacted:
-            from . import figures
+            from . import figures, proofs
+
+            for proof in p.get("proofs", []):
+                put("proofs/" + proof["id"] + ".zip", proofs.archive(p, proof["id"]))
 
             for figure in p.get("figures", []):
                 if figures.status(p, figure) == "stale":

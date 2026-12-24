@@ -47,6 +47,24 @@ export type Queue = {
   status?: string;
 };
 export interface Work {
+  proofs: {
+    id: string;
+    claim: string;
+    revision: number;
+    status: string;
+    mapping?: Record<string, string>;
+    premises?: string[];
+    conclusion?: string;
+    review: { reviewer: string; note: string };
+    snapshot: { text: string };
+    result: { diagnostic?: string; compiler?: string };
+    argument?: {
+      code: string;
+      assignments: number;
+      satisfying: number;
+      counterexample: Record<string, boolean> | null;
+    };
+  }[];
   annotations: Record<string, string>;
   noteProposals: {
     id: string;
