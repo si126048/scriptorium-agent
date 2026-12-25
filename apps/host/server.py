@@ -7,6 +7,7 @@ import json
 import os
 import secrets
 import subprocess
+import sys
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,6 +16,7 @@ from time import monotonic
 from urllib.parse import urlsplit
 
 from . import (
+    agent_runner,
     artifacts,
     assessments,
     bibliography,
@@ -30,6 +32,7 @@ from . import (
     readings,
     schedule,
     search,
+    swarm,
     topology,
 )
 from . import domain as dom
@@ -37,7 +40,58 @@ from . import publishing as pub
 
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "apps/studio/dist"
+_ENV_ALLOWLIST = frozenset(env for _, _, env in providers.CATALOG.values() if env)
+
+
+def _read_local_env(home: Path) -> dict[str, str]:
+    path = home / ".env.local"
+    if not path.is_file():
+        return {}
+    out: dict[str, str] = {}
+    try:
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key, value = key.strip(), value.strip()
+            if key in _ENV_ALLOWLIST and value:
+                out[key] = value
+    except OSError:
+        return {}
+    return out
+
+
+def _load_local_env(home: Path) -> None:
+    for key, value in _read_local_env(home).items():
+        os.environ.setdefault(key, value)
+
+
+def _write_local_env(home: Path, values: dict[str, str]) -> None:
+    home.mkdir(parents=True, exist_ok=True)
+    target = home / ".env.local"
+    tmp = home / ".env.local.tmp"
+    lines = ["# Scriptorium local provider credentials (never exported or committed)"]
+    for key in sorted(values):
+        if key in _ENV_ALLOWLIST and values[key]:
+            lines.append(f"{key}={values[key]}")
+    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    tmp.replace(target)
+    try:
+        os.chmod(target, 0o600)
+    except OSError:
+        pass
 NAMES = {
+    "setPolicy": "切换治理与预算模式",
+    "configureQuick": "一键配置蜂群模型",
+    "swarmStart": "启动并发研究蜂群",
+    "swarmSteer": "发送蜂群实时纠偏",
+    "swarmContinue": "推进蜂群下一阶段",
+    "swarmCancel": "终止蜂群任务",
+    "swarmRewrite": "单节局部重写",
+    "swarmCheckpoint": "保存蜂群阶段断点",
+    "swarmComplete": "蜂群完成并合成初稿",
+    "swarmFailed": "蜂群运行异常",
     "researchLog": "补记研究日志",
     "supportPropose": "提出证据支持判定",
     "supportReview": "独立复核证据关系",
@@ -112,10 +166,12 @@ class Workspace:
         self.db = self.home / "studio.sqlite3"
         dom.require(not self.db.is_relative_to(self.library), "项目目录不能设在资料库内")
         self.db.parent.mkdir(parents=True, exist_ok=True)
+        _load_local_env(self.home)
         self.binary = Path(binary).resolve(strict=True)
         self.lock = threading.RLock()
         self.busy = set()
         self.pending_books = {}
+        self.swarm = swarm.SwarmManager(self)
 
     def sql(self, op, **params):
         payload = pub.encoded(dict(op=op, **params))
@@ -246,6 +302,10 @@ class Workspace:
                 for e in reversed(history)
             ],
             "work": {
+                "swarms": p.get("swarms", []),
+                "lexicon": p.get("lexicon", []),
+                "governanceMode": p.get("governanceMode", "strict"),
+                "budgetPolicy": p.get("budgetPolicy", "hard"),
                 "proofs": [
                     {**item, "status": proofs.status(p, item)} for item in p.get("proofs", [])
                 ],
@@ -319,6 +379,8 @@ class Workspace:
             "catalog": entries,
             "providers": providers.available(),
             "roles": list(providers.ROLES),
+            "swarmPresets": swarm.public_presets(),
+            "misakaAvailable": agent_runner.misaka_available(),
         }
 
     def fetch_books(self, q):
@@ -334,9 +396,64 @@ class Workspace:
             self.pending_books[p["id"]] = (key, p["rev"], monotonic() + 600, batch)
         return {**batch, "token": key}
 
+    def save_api_key(self, d: dict):
+        provider = str(d.get("provider") or "")
+        dom.require(provider in providers.CATALOG, "未知供应商")
+        env_name = providers.CATALOG[provider][2]
+        dom.require(bool(env_name), "本地模型无需配置密钥")
+        current = _read_local_env(self.home)
+        if d.get("clear") is True:
+            current.pop(env_name, None)
+            _write_local_env(self.home, current)
+            os.environ.pop(env_name, None)
+            return {
+                "ok": True,
+                "provider": provider,
+                "env": env_name,
+                "configured": False,
+                "providers": providers.available(),
+            }
+        raw_key = str(d.get("apiKey") or "").strip()
+        dom.require(
+            8 <= len(raw_key) <= 512
+            and not any(ch in raw_key for ch in ("\n", "\r", "\x00")),
+            "密钥长度须在 8–512 字符之间且不含换行符",
+        )
+        current[env_name] = raw_key
+        _write_local_env(self.home, current)
+        os.environ[env_name] = raw_key
+        return {
+            "ok": True,
+            "provider": provider,
+            "env": env_name,
+            "configured": True,
+            "providers": providers.available(),
+        }
+
     def dispatch(self, q):
+        if q["op"] == "saveApiKey":
+            with self.lock:
+                return self.save_api_key(q.get("data", {}))
         if q["op"] == "bibFetch":
             return self.fetch_books(q)
+        if q["op"] == "swarmPresets":
+            return {"presets": swarm.public_presets(), "misakaAvailable": agent_runner.misaka_available()}
+        if q["op"] == "swarmStart":
+            return {"run": self.swarm.start(q["id"], q.get("data", {}))}
+        if q["op"] == "swarmStatus":
+            d = q.get("data", {})
+            return {"run": self.swarm.get_status(q["id"], d.get("runId"))}
+        if q["op"] == "swarmSteer":
+            d = q.get("data", {})
+            return {"run": self.swarm.steer(q["id"], d["runId"], d.get("message", ""))}
+        if q["op"] == "swarmContinue":
+            d = q.get("data", {})
+            return {"run": self.swarm.continue_run(q["id"], d["runId"], d.get("instruction", ""))}
+        if q["op"] == "swarmCancel":
+            d = q.get("data", {})
+            return {"run": self.swarm.cancel(q["id"], d["runId"])}
+        if q["op"] == "swarmRewrite":
+            return self.swarm.rewrite_section(q["id"], q.get("data", {}))
         with self.lock:
             op = q["op"]
             if op == "bootstrap":
@@ -499,6 +616,17 @@ class Workspace:
                     schedule.propose(p, d, self.library)
                 elif op == "configure":
                     providers.configure(p, d)
+                elif op == "configureQuick":
+                    providers.configure_quick(p, d)
+                elif op == "setPolicy":
+                    gov = d.get("governanceMode")
+                    bud = d.get("budgetPolicy")
+                    if gov is not None:
+                        dom.require(gov in ("autopilot", "strict"), "治理模式无效")
+                        p["governanceMode"] = gov
+                    if bud is not None:
+                        dom.require(bud in ("soft", "hard"), "预算策略无效")
+                        p["budgetPolicy"] = bud
                 elif op == "settle":
                     call = dom.pick(p["calls"], d["id"])
                     dom.require(
@@ -634,18 +762,19 @@ class Bridge(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.local():
             return self.send({}, 403)
+        dist = getattr(self.server, "dist", DIST)
         name = urlsplit(self.path).path
         if name == "/":
             body = (
-                (DIST / "index.html")
+                (dist / "index.html")
                 .read_text(encoding="utf-8")
                 .replace(
                     "<head>", f'<head><meta name="studio-session" content="{self.server.token}">'
                 )
             )
             return self.send(body.encode(), mime="text/html; charset=utf-8")
-        path = (DIST / name.lstrip("/")).resolve()
-        if not path.is_relative_to((DIST / "assets").resolve()) or not path.is_file():
+        path = (dist / name.lstrip("/")).resolve()
+        if not path.is_relative_to((dist / "assets").resolve()) or not path.is_file():
             return self.send({}, 404)
         return self.send(
             path.read_bytes(),
@@ -654,14 +783,44 @@ class Bridge(BaseHTTPRequestHandler):
             ),
         )
 
+    def _stream_swarm(self, req):
+        run_id = dom.field(req, "runId", 120)
+        after_seq = max(0, int(req.get("afterSeq") or 0))
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Accel-Buffering", "no")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.end_headers()
+        try:
+            for item in self.server.workspace.swarm.broker.iter_events(run_id, after_seq=after_seq):
+                if item is None:
+                    self.wfile.write(b": heartbeat\n\n")
+                else:
+                    payload = json.dumps(item, ensure_ascii=False)
+                    frame = f"id: {item['seq']}\nevent: {item['type']}\ndata: {payload}\n\n"
+                    self.wfile.write(frame.encode("utf-8"))
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
     def do_POST(self):
         if (
             not self.local()
-            or self.path != "/api"
+            or self.path not in ("/api", "/api/swarm/stream")
             or self.headers.get("Origin") != "http://" + self.server.address
             or not secrets.compare_digest(self.headers.get("X-Studio", ""), self.server.token)
         ):
             return self.send({}, 403)
+        if self.path == "/api/swarm/stream":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                dom.require(0 < length <= 65536, "请求超出限制")
+                req = json.loads(self.rfile.read(length))
+            except (ValueError, KeyError, TypeError):
+                return self.send({"error": "无效的流订阅参数"}, 400)
+            return self._stream_swarm(req)
         try:
             length = int(self.headers.get("Content-Length", "0"))
             dom.require(0 < length <= 24 << 20, "请求超出限制")
@@ -684,25 +843,42 @@ class Bridge(BaseHTTPRequestHandler):
         )
 
 
+def _default_dist() -> Path:
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        for cand in (exe_dir.parent / "studio-dist", exe_dir / "studio-dist"):
+            if (cand / "index.html").is_file():
+                return cand
+    return DIST
+
+
+def _default_binary() -> Path:
+    name = "scriptorium-cli.exe" if os.name == "nt" else "scriptorium-cli"
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        for cand in (exe_dir.parent / "bin" / name, exe_dir / name):
+            if cand.is_file():
+                return cand
+    return ROOT / "target/debug" / name
+
+
 def serve():
     cli = argparse.ArgumentParser()
     cli.add_argument("--library", type=Path, default=ROOT.parent / "PhiloForge-Library")
     cli.add_argument("--home", type=Path, default=ROOT / ".scriptorium/studio")
+    cli.add_argument("--dist", type=Path, default=_default_dist())
     cli.add_argument("--port", type=int, default=43127)
     cli.add_argument("--no-browser", action="store_true")
-    cli.add_argument(
-        "--binary",
-        type=Path,
-        default=ROOT
-        / "target/debug"
-        / ("scriptorium-cli.exe" if os.name == "nt" else "scriptorium-cli"),
-    )
+    cli.add_argument("--binary", type=Path, default=_default_binary())
     args = cli.parse_args()
-    if not (DIST / "index.html").is_file():
+    dist = args.dist.resolve()
+    if not (dist / "index.html").is_file():
         cli.error("请先构建 Studio")
+    args.library.mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Bridge)
     server.address = "127.0.0.1:" + str(server.server_port)
     server.token = secrets.token_hex(32)
+    server.dist = dist
     server.workspace = Workspace(args.library, args.home, args.binary)
     server.workspace.sql("list")
     url = "http://" + server.address + "/"

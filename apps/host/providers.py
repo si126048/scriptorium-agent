@@ -98,6 +98,69 @@ def configure(p, d):
     p["roles"][d["role"]] = name
 
 
+def _validate_model_id(model: str, provider: str) -> str:
+    clean = str(model or "").strip()
+    require(
+        0 < len(clean) <= 120
+        and re.fullmatch(r"[a-zA-Z0-9_.:/-]+", clean)
+        and ".." not in clean
+        and not has_credentials(clean),
+        "模型 ID 格式错误",
+    )
+    if provider == "Gemini":
+        require(re.fullmatch("[A-Za-z0-9_.-]+", clean), "请使用 Gemini 模型短名称")
+    return clean
+
+
+def _provider_url(provider: str, port=None) -> str:
+    url = CATALOG[provider][0]
+    if not CATALOG[provider][2] and port:
+        pnum = int(port)
+        require(1 <= pnum <= 65535, "端口范围为 1 到 65535")
+        url = f"http://127.0.0.1:{pnum}/v1/chat/completions"
+    return url
+
+
+def configure_quick(p, d):
+    """Configure all roles from one primary model (+ optional critic override) and mode policy."""
+    primary_provider = d.get("provider")
+    require(primary_provider in CATALOG, "未知主模型供应商")
+    primary_model = _validate_model_id(d.get("model"), primary_provider)
+    primary_url = _provider_url(primary_provider, d.get("port"))
+
+    critic_provider = d.get("criticProvider") or primary_provider
+    critic_model_raw = d.get("criticModel")
+    if critic_model_raw:
+        require(critic_provider in CATALOG, "未知审稿模型供应商")
+        critic_model = _validate_model_id(critic_model_raw, critic_provider)
+        critic_url = _provider_url(critic_provider, d.get("criticPort"))
+    else:
+        critic_provider, critic_model, critic_url = primary_provider, primary_model, primary_url
+
+    p.setdefault("roleProfiles", {})
+    for role in ROLES:
+        if role == "审稿":
+            p["roles"][role] = critic_provider
+            p["roleProfiles"][role] = {"model": critic_model, "url": critic_url}
+        else:
+            p["roles"][role] = primary_provider
+            p["roleProfiles"][role] = {"model": primary_model, "url": primary_url}
+
+    budget_policy = d.get("budgetPolicy", "soft")
+    require(budget_policy in ("soft", "hard"), "预算策略无效")
+    gov_mode = d.get("governanceMode", "autopilot")
+    require(gov_mode in ("autopilot", "strict"), "治理模式无效")
+    p["budgetPolicy"] = budget_policy
+    p["governanceMode"] = gov_mode
+    if "currency" in d and not p["calls"]:
+        require(d["currency"] in ["CNY", "USD"], "货币无效")
+        p["currency"] = d["currency"]
+    if "budget" in d and d["budget"] not in (None, ""):
+        budget = int(d["budget"])
+        require(0 <= budget <= 10**12, "预算范围错误")
+        p["budget"] = budget
+
+
 def prompt(p, role, refs, handoff=None, brief="", *, memory=None, chapter=None):
     require(role in ROLES, "未知角色")
     pack = context_compiler.compile_context_pack(
@@ -122,14 +185,19 @@ def reserve(p, d, *, probe=False, memory=None, chapter=None):
     require(text == d["preview"], "预览已经变化")
     key = CATALOG[name][2]
     require(not key or os.getenv(key), "未设置供应商环境变量")
-    require(not any(c["cost"] is None for c in p["calls"]), "上次费用未知，请先对账")
-    limit = int(d["limit"])
-    require(
-        0 <= limit <= 10**12
-        and (not key or limit > 0)
-        and sum(c["cost"] for c in p["calls"]) + limit <= p["budget"],
-        "预算不足，或本次预留金额未填写",
-    )
+    soft_call = p.get("budgetPolicy") == "soft" and d.get("softBudget") is True
+    if not soft_call:
+        require(not any(c["cost"] is None for c in p["calls"]), "上次费用未知，请先对账")
+    limit = int(d.get("limit") or 0)
+    if soft_call:
+        require(0 <= limit <= 10**12, "预算范围错误")
+    else:
+        require(
+            0 <= limit <= 10**12
+            and (not key or limit > 0)
+            and sum(c["cost"] for c in p["calls"]) + limit <= p["budget"],
+            "预算不足，或本次预留金额未填写",
+        )
     call = {
         "id": uid(),
         "provider": name,

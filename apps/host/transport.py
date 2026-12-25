@@ -18,7 +18,7 @@ from __future__ import annotations
 import codecs
 import json
 import threading
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -536,10 +536,12 @@ class EventReducer:
         allowed_tools: Iterable[str] = (),
         local_free_when_complete: bool = False,
         provenance: Provenance | None = None,
+        on_event: Callable[[SemanticEvent], None] | None = None,
     ) -> None:
         self.allowed_tools = frozenset(allowed_tools)
         self.local_free_when_complete = local_free_when_complete
         self.provenance = provenance
+        self._on_event = on_event
         self._text: list[str] = []
         self._pending: dict[int, dict[str, str]] = {}
         self._completed: list[ToolProposal] = []
@@ -557,6 +559,8 @@ class EventReducer:
 
     def push(self, event: SemanticEvent) -> None:
         self._events.append(event)
+        if self._on_event is not None:
+            self._on_event(event)
         if isinstance(event, Provenance):
             self.provenance = event
         elif isinstance(event, TextDelta):
@@ -707,6 +711,7 @@ def execute_http(
     local_free_when_complete: bool = False,
     cancel: threading.Event | None = None,
     timeout: float = 90.0,
+    on_event: Callable[[SemanticEvent], None] | None = None,
 ) -> NormalizedResult:
     """Execute one HTTP request with strict policy guards and no automatic retry."""
     if protocol not in SSE_PARSERS:
@@ -743,6 +748,7 @@ def execute_http(
     reducer = EventReducer(
         allowed_tools=allowed_tools,
         local_free_when_complete=local_free_when_complete,
+        on_event=on_event,
     )
 
     try:
