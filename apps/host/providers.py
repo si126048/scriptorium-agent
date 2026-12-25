@@ -169,7 +169,7 @@ def invoke(
     headers = {}
     model = call["model"]
     msg = [{"role": "user", "content": text}]
-    tokens = 64 if call.get("probe") else 2048
+    tokens = 64 if call.get("probe") else 8192
     body = {"model": model, "messages": msg, "max_tokens": tokens}
     if proto == "messages":
         headers = {"x-api-key": key, "anthropic-version": "2023-06-01"}

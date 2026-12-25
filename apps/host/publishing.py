@@ -137,8 +137,10 @@ def manuscript(p, lang, style="default", *, formal=False):
         )
         if publication:
             publication += " · "
+        title_fmt = f"《{s['title']}》" if lang == "zh" else f'"{s["title"]}"'
+        author_sep = "" if lang == "zh" else (", " if s.get("author") else "")
         notes.append(
-            f"[{i}] {s.get('author', '')}《{s['title']}》 · {publication}{s['edition']} · {label} · {s['hash'][:12]} · {s.get('url', '')}"
+            f"[{i}] {s.get('author', '')}{author_sep}{title_fmt} · {publication}{s['edition']} · {label} · {s['hash'][:12]} · {s.get('url', '')}"
         )
     status = (
         ("人工批准" if lang == "zh" else "Approved")
