@@ -1,0 +1,31 @@
+name: "Join & Collaborate · 加入共建 / 认领任务"
+about: "欢迎人文/哲学同好、前端/桌面端或后端开发者自我介绍并认领方向"
+title: "[Join]: "
+labels: ["good first issue", "collaboration"]
+body:
+  - type: dropdown
+    id: track
+    attributes:
+      label: 感兴趣的方向 / Track
+      options:
+        - 人文/哲学精读、研读卡与双人盲评 (Phase 0 / Stage 3)
+        - Studio 前端、PDF.js 划词或无障碍优化 (React / TS)
+        - Tauri 2 桌面端与跨平台启动体验 (Rust / OS)
+        - 生态连接器与插件宿主联调 (Zotero / Obsidian / MCP)
+        - 文档、教程与测试维护
+    validations:
+      required: true
+  - type: textarea
+    id: intro
+    attributes:
+      label: 简短自我介绍与可投入时间 / Intro
+      placeholder: 你的学科背景或技术栈、每周大概可投入时间、想先解决的一个小问题。
+    validations:
+      required: true
+  - type: checkboxes
+    id: ack
+    attributes:
+      label: 确认 / Acknowledgement
+      options:
+        - label: 我已浏览 CONTRIBUTING.md 与当前范围冻结清单 (ADR-015)
+          required: true

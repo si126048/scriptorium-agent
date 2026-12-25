@@ -1,0 +1,26 @@
+name: "Scholarly & Method Feedback · 学术与方法建议"
+about: "讨论精读方法论、M07/M03 研读卡规范、支持判定分类或评测集细则"
+title: "[Method]: "
+labels: ["research"]
+body:
+  - type: textarea
+    id: topic
+    attributes:
+      label: 讨论主题 / Topic
+      placeholder: 例如：SupportAssessment 关系类别边界、M07 研读卡字段、阶段 3 评分细则
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: 学术背景与建议 / Rationale & Proposal
+      placeholder: 请结合具体文本阅读场景说明当前设计的问题或改进思路（勿粘贴受版权保护的全文或未授权资料）。
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认 / Checks
+      options:
+        - label: 本提案不包含受版权限制的全文、私人笔记或未脱敏数据
+          required: true

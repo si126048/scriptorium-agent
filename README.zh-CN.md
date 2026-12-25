@@ -4,42 +4,134 @@
 
 <p align="center">
   <a href="https://github.com/si126048/scriptorium-agent/actions/workflows/ci.yml"><img src="https://github.com/si126048/scriptorium-agent/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/Preview-v4.0.0--alpha.1-2558d4?style=flat-square" alt="Preview v4.0.0-alpha.1">
   <img src="https://img.shields.io/badge/Plugin-v3.6.0-111318?style=flat-square" alt="Plugin v3.6.0">
-  <img src="https://img.shields.io/badge/Studio_%26_Desktop-4.0_Local-2558d4?style=flat-square" alt="4.0 Studio 与桌面端">
-  <img src="https://img.shields.io/badge/Offline_Gate-G01–G10-0f766e?style=flat-square" alt="离线门禁 G01–G10">
-  <img src="https://img.shields.io/badge/Lean-4.19.0_可选-146c43?style=flat-square" alt="Lean 4.19.0 可选">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/离线门禁-G01–G10-0f766e?style=flat-square" alt="离线门禁 G01–G10">
+  <img src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" alt="MIT License">
 </p>
 
 <p align="center">
   <a href="README.md">English</a> · <strong>简体中文</strong>
 </p>
 
-<h3 align="center">把原典校读、可审计论证、形式化验证与双语学术排版，收敛进同一本地优先工作台。</h3>
-<p align="center">五层文献身份 · Unicode 码点级引文 · 11 动作辩论 · Lean 4.19.0 · Figure IR v2 · 沙盒 Notebook</p>
+<h3 align="center">面向人文原典精读与严谨写作的本地优先证据型工作台。</h3>
+<p align="center">模型辅助阅读与起草 · 确定性工具核验 · 最终裁定留给人。</p>
 
 <p align="center">
-  <a href="#三条产品线">产品线</a> ·
-  <a href="#架构总览">架构总览</a> ·
-  <a href="#核心能力矩阵">核心能力</a> ·
-  <a href="#studio-40-实机界面">实机界面</a> ·
-  <a href="#研究闭环与工作流">研究闭环</a> ·
-  <a href="#快速开始">快速开始</a> ·
-  <a href="#验证与实测">验证与实测</a> ·
-  <a href="#剩余模块与路线图">路线图</a>
+  <a href="#为什么做-scriptorium">初衷</a> ·
+  <a href="#按你的身份开始">快速分流</a> ·
+  <a href="#5-分钟上手体验">上手体验</a> ·
+  <a href="#studio-40-实机预览">实机预览</a> ·
+  <a href="#招募同好与参与共建">招募共建</a> ·
+  <a href="#架构总览">架构</a> ·
+  <a href="#验证与自查">验证</a>
 </p>
 
 ---
 
-**Scriptorium** 是一套面向人文研究与原典校读的本地优先证据型工作台：模型负责辅助理解与起草，确定性工具层强制保证不可变材料快照、**Unicode 码点级精确引文核验**、方法论边界约束、修订失效追踪与人工审定。
+## 为什么做 Scriptorium？
 
-## 三条产品线
+通用 AI 对话框很擅长写出流畅的段落，却不擅长守住学术底线：面对多版本、多语种原典时，它经常**编造引文**、**混用版本**、**漏掉反证**，还会把真实的学术分歧“润色”成光滑结论。
 
-| 产品线 | 目录 | 状态 | 适用场景 |
-| :--- | :--- | :---: | :--- |
-| **`3.6.0` MCP / ACP 纯插件** | `scriptorium/` · `integrations/` | 稳定可用 | 直接接入 Codex、Cursor、Claude Code、VS Code、Zed、Qoder 与 DeepSeek Harness，提供 12 个证据锁定的 MCP 工具与只读 4.0 Bridge，无需额外模型密钥 |
-| **`4.0` 本地 Studio 与 Rust 运行时** | `crates/` · `apps/host/` · `apps/studio/` | 本地运行 | 完整 React 工作台（`ChapterDesk`、`ReadingCardDesk`、`SupportDesk` 核心路径 + 默认收起实验模块），经 CSRF 保护的 Python Host 直连单写入 Rust SQLite WAL 工作区（`127.0.0.1:43127`） |
-| **`4.0` Tauri 2 Windows 桌面端** | `apps/desktop/` | 本机实编 `.exe` | 通过 `cargo tauri build --no-bundle` 构建独立原生可执行文件（`scriptorium-desktop.exe`，`8.4 MB`）；签名安装包待补 |
+**Scriptorium** 用 **4 道本地确定性硬护栏** 把研究过程锁回原文：
+
+1. **精确引文锁定** — 每份导入见证都记录原始字节与清洗正文双 SHA-256 哈希，所有摘录按 **Unicode 码点左闭右开区间** `[start, end)` 锚定；原件被改动立即报警并停用旧引文。
+2. **显式支持判定（`SupportAssessment/1`）** — 证据与主张之间不再只是 ID 列表。模型只能“提议”，必须由独立复核人（禁止主张作者、关联章节作者与人类提出者自审）“确认”或“提出异议”；反证（`weakens`）必须记录回应或保留分歧。
+3. **中英文独立章节（`ChapterDesk`）** — 中文与英文稿件独立撰写、共用同一套已核验原典证据，支持段落级主张/引文回查、退修说明闭环与后端精确 `reusable`/`fingerprintMatch` 队列复用门禁。
+4. **统一定稿指纹与非破坏恢复** — 批准前随时可导出带「未审草稿」/「DRAFT」标记的文稿；正式定稿必须通过 `check_release`（支持判定已确认、反证已处理、四项人工审查完成、内容指纹一致）。此后任何实质改动或历史恢复都会自动撤销批准。
+
+> **诚实状态（`v4.0.0-alpha.1` 预览版）：** 核心工程闭环已通过离线 `G01–G10`、`runtime-smoke.mjs`、`runtime-e2e.mjs` 与远端 CI；首例由真人评审的真实研究（《关于费尔巴哈的提纲》1845 vs 1888 异文）及 OpenAI 实网烟测仍在推进中。
+
+---
+
+## 按你的身份开始
+
+| 你是… | 推荐入口 | 首次跑通耗时 |
+| :--- | :--- | :--- |
+| **人文 / 哲学研究者** | 先看 [《提纲》1845/1888 研究指南](docs/guides/theses-1845-1888-study-guide.md)，启动本地 `4.0` Studio（`.\studio.ps1` / `./studio.sh`） | 约 5 分钟 |
+| **MCP / IDE 重度用户** | 直接安装 **`3.6.0` MCP/ACP 纯插件** 接入 Codex、Cursor、Claude Code、VS Code 或 Zed，零额外 API 密钥 | 约 3 分钟 |
+| **前后端 / 桌面 / AI 工程师** | 直达 [架构总览](#架构总览)、[CONTRIBUTING.md](CONTRIBUTING.md) 与 [招募共建](#招募同好与参与共建) 方向表 | 约 10 分钟 |
+
+---
+
+## 5 分钟上手体验
+
+### 启动 `4.0` 本地 Studio
+
+环境要求：**Python 3.12+**、**Rust 稳定版**、**Node.js 22.12+ 与 npm**。可选：**Lean 4.19.0**（`SCRIPTORIUM_LEAN`）与 **XeLaTeX**（用于编译导出的 LaTeX ZIP）。
+
+**Windows PowerShell：**
+```powershell
+python -m pip install -r apps/host/requirements.txt
+.\studio.ps1 -Rebuild   # 首次或更新后；平时直接 .\studio.ps1
+```
+
+**macOS / Linux：**
+```sh
+python3 -m pip install -r apps/host/requirements.txt
+./studio.sh --rebuild   # 首次或更新后；平时直接 ./studio.sh
+```
+
+服务仅监听 **`http://127.0.0.1:43127/`**（带每会话随机 CSRF 令牌与严格 CSP）。API 密钥为可选项，仅从终端环境变量读取——见 [.env.example](.env.example) 与 [外部联调参考指南](docs/guides/integrations-reference.md)。
+
+### 第一次打开推荐走完这 4 步
+
+1. **导入并对读** — 新建项目或打开示例，导入两份 TXT/MD/DOCX/TEI-XML/PDF 见证，切换到双稿并排对照阅读。
+2. **摘录与支持判定** — 划词锁定 Unicode 精确引文并登记主张，进入 **`证据与论证 → SupportDesk`** 提议关系、体验禁自审拦截，以及用顶部筛选条按「待复核 / 反证待处理 / 已确认」过滤。
+3. **章节写作与追踪** — 进入 **`文稿与出版 → ChapterDesk`**，撰写带 `[[引文ID]]` 的独立中英段落，查看段落级主张/证据回查与退修闭环。
+4. **草稿导出与定稿门禁** — 随时导出带草稿标记的 Markdown/DOCX/LaTeX；完成支持判定确认与四审后批准定稿，再试试历史恢复自动清除批准。
+
+> 想先在现有 AI 编辑器里试用？前往 [GitHub Releases](https://github.com/si126048/scriptorium-agent/releases) 下载 `scriptorium-3.6.0-py3-none-any.whl`，执行 `python -m pip install scriptorium-3.6.0-py3-none-any.whl`，然后运行 `python -m scriptorium doctor` 与 `python -m scriptorium config --host codex --workspace "/ABS/PATH"`。
+
+---
+
+## Studio 4.0 实机预览
+
+以下截图均来自本机 **Rust + Python + React** 真实栈，全部使用 **100% 合成演示数据**（不含私人书库、密钥或外部 CDN 资源）。
+
+<p align="center">
+  <img src="apps/studio/screenshots/runtime-reader-compare.png" alt="Scriptorium 4.0 双稿并排对照阅读器" width="96%">
+  <br>
+  <sub><b>双稿并排对照视图（1440×900）：</b>保留各稿本独立滚动位置 · Unicode 码点级高亮 · 显式区分 <code>字面吻合 ≠ 学术核准</code>。</sub>
+</p>
+
+| 证据支持判定（`SupportDesk`） | 双语章节工作台（`ChapterDesk`） |
+| :---: | :---: |
+| <img src="apps/studio/screenshots/runtime-support-desk.png" alt="SupportDesk 证据支持判定面板与筛选条" width="100%"> | <img src="apps/studio/screenshots/runtime-chapter-desk.png" alt="ChapterDesk 双语章节目录与段落级证据追踪" width="100%"> |
+| <sub>支持 <code>全部 / 待复核 / 反证待处理 / 已确认</code> 筛选、一键展开/收起、有界引文滚动、禁自审拦截，左侧「实验模块」默认收起。</sub> | <sub>中英独立章节、段落级主张与原文回查、后端精确 <code>reusable</code>/<code>fingerprintMatch</code> 队列门禁与显式覆盖确认。</sub> |
+
+<p align="center">
+  <img src="apps/studio/screenshots/runtime-obsidian-dark.png" alt="Scriptorium 4.0 深墨高对比模式" width="92%">
+  <br>
+  <sub><b>深墨高对比模式（<code>LAB</code> ⇄ <code>INK</code>）：</b>1px 建筑细线网格、2px 棱镜色散顶冠与尊重减弱动效的对比度切换。</sub>
+</p>
+
+<details>
+<summary><b>展开查看实验模块与辅助界面截图（按 ADR-015 在 Studio 默认收起）</b></summary>
+
+| 形式化推理 · Lean 4.19.0 | 研究图谱与拓扑分析 |
+| :---: | :---: |
+| <img src="apps/studio/screenshots/runtime-formal-lean.png" alt="形式化推理面板" width="100%"> | <img src="apps/studio/screenshots/runtime-research-graph.png" alt="研究图谱" width="100%"> |
+
+| 科研图形（Matplotlib） | Obsidian 三方笔记合并 |
+| :---: | :---: |
+| <img src="apps/studio/screenshots/runtime-figures-png.png" alt="Matplotlib 术语频次图" width="100%"> | <img src="apps/studio/screenshots/runtime-obsidian-threeway.png" alt="Obsidian 三方合并冲突卡片" width="100%"> |
+
+</details>
+
+---
+
+## 招募同好与参与共建
+
+我们正在寻找真正关心**“可核验人文 AI”**的同好与从业者！欢迎直接提交 [「加入共建 / 认领任务」Issue](https://github.com/si126048/scriptorium-agent/issues/new?template=collaborator_join.yml)，或阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+| 共建方向 | 立即可认领的任务 | 适合背景 |
+| :--- | :--- | :--- |
+| **人文 / 哲学与方法论同好** | 编写 Phase 0 研读卡（M07/M03）、核对 1845/1888 异文、参与 Stage 3 L1/L2 评分细则与双人盲评 | 哲学、历史、文献学、比较文学（无需写代码） |
+| **前端 / 桌面端开发者** | 原生 PDF.js 文本划词层、无障碍与键盘焦点打磨、macOS/Linux 实测与 Tauri 2 打包反馈 | React + TypeScript、Vite、Playwright、Tauri 2 |
+| **后端 / 生态开发者** | Zotero 7 / Obsidian 工作流改进、`eval_v0_runner.py` 扩展、CI 稳定性与文档维护 | Python 3.12+、Rust、SQLite |
+
+> **范围纪律（[ADR-015](docs/adr/ADRs.md)）：** 在首例真实双语研究跑通之前，我们刻意**冻结** Lean 一阶逻辑、Notebook 专用 UI、PGFPlots/Graphviz/Pandoc 期刊样式、Rust 云端 TLS 迁移、常驻 IPC 池、PostgreSQL 多用户与 P5 训练/LoRA。提交大 PR 前请先对照 [2027H1 修订计划](docs/roadmap/development-plan-2027H1.md)。
 
 ---
 
@@ -49,234 +141,72 @@
   <img src="docs/assets/architecture-4.0.svg" alt="Scriptorium 4.0 四层系统架构与信任边界" width="100%">
 </p>
 
-| 层级 | 目录 | 核心职责 |
-| :--- | :--- | :--- |
-| **3.6.0 插件与 4.0 桥接** | `scriptorium/` · `integrations/` | 12 个 MCP 工具、ACP v1 上下文子集、按工作区隔离的 SQLite 库及严格 `?mode=ro` 只读 4.0 Studio Bridge |
-| **4.0 Rust 单写入权威层** | `crates/` | SQLite WAL 事件日志、任务租约与协同取消、幂等回执、分帧 NDJSON IPC 桥接、四协议网关契约、重试/熔断与纯 Rust 回环 HTTP/SSE 执行器 |
-| **4.0 受控 Python Host** | `apps/host/` | 回环 CSRF/CSP API、五层 TEI-XML 与 PDF 逐页渲染、FTS5 检索、LCS 对读、`C0–C6` 上下文编译器、`B01–B10` MethodSpec、11 动作辩论、Figure IR v2、CSL/GB/T 7714、Lean 4.19.0、AST 沙盒 Notebook 与出版导出 |
-| **4.0 Studio 前端** | `apps/studio/` | 画廊白（`LAB`）与深墨高对比（`INK`）12 模块工作台（`#F6F7F9` × `#FFFFFF` × `#111318` × `#2558D4`）、无障碍确认弹窗、Vitest 与 Playwright E2E |
-| **Tauri 2 桌面壳** | `apps/desktop/` | 独立隔离的 Tauri 2 crate，免第三方打包器直接构建桌面外壳 |
-| **Obsidian 桥接插件** | `apps/obsidian/` | 可选桌面插件，将所选笔记导出为 `ScriptoriumNotes/1` 三方合并审阅提案 |
-| **验证与审计脚本** | `scripts/` · `tests/` | 离线 `G01–G10` 门禁、发布/SBOM/密钥扫描、百炼/Crossref/OpenAlex 实网验收与仓库外 C01 公版原典验收 |
-
----
-
-## 核心能力矩阵
-
-| 领域 | 已验证能力 |
-| :--- | :--- |
-| **原典身份与版本校读** | 五层确定性身份卡（`Work → Expression → Witness → Artifact`，`SourceIdentity/1`）、安全 TEI-XML `<pb>` 解析（拦截 `<!DOCTYPE`/`<!ENTITY`）、内容寻址 SHA-256 PDF 逐页预览（区分 `printedPage` 与 `filePage`）、FTS5 三元组检索及逐字 LCS 异文对读 |
-| **结构化论证、支持判定与方法护栏** | 证据→主张 **`SupportAssessment/1`**（`supports`/`weakens`/`qualifies`/`contextualizes`/`irrelevant`，独立人工确认、反证处理、统一 `check_release` 指纹门禁）；**`ReadingCardDesk`（M07）** 竞争解释研读卡（`validated` 恒为 `false`）；`C0–C6` 上下文编译器；强制 `B01–B10` 护栏；11 动作辩论协议 |
-| **双语章节出版与可复现图形** | **`ChapterDesk`**（中英独立章节、段落级主张/引文回查、后端精确 `reusable`/`fingerprintMatch` 队列门禁、禁自审、退修说明闭环、显式覆盖确认合稿）；**Figure IR v2**（实验模块，默认收起）；**GB/T 7714 / Chicago / APA**、BibTeX/RIS、**Typst PDF**、**DOCX**、**XeLaTeX** ZIP 工程、四审门禁、草稿/正式导出分离与私有档案恢复 |
-| **学术生态连接器** | 实网验证 **Crossref**（`bibFetch`/`bibApply`/`bibBind` + SDK 检索/元数据）与 **OpenAlex** 单条 DOI 查询；带 SSRF 防护与权利清单（`training`/`publicDistribution` 默认 `false`）的 6 方法 Connector SDK；Zotero 本地/在线协议；Obsidian 三方合并；只读 4.0 MCP Bridge |
-| **模型网关、预算与安全** | 四协议（`chat`/`responses`/`messages`/`gemini`）SSE/JSON 归一化、Rust `RetryPolicy` / `CircuitBreaker` / `http_loopback` 执行器、逐次预览授权、`cost=null` 强制对账阻断、CSRF/Origin/Host 403 防护及 CI 集成的 SBOM 与密钥扫描 |
-
----
-
-## Studio 4.0 实机界面
-
-以下运行态截图均由本机 **Rust + Python + React** 真实栈使用合成中英文校读数据采集（不含私人书库、个人路径或任何外部 CDN 请求）。
-
 <p align="center">
-  <img src="apps/studio/screenshots/runtime-reader-compare.png" alt="Scriptorium 4.0 Studio 实机双稿并排对照阅读器" width="96%">
-  <br>
-  <sub><b>双稿并排对照视图（1440×900，实时运行时）</b>：保留各稿本独立滚动位置 · Unicode 码点级高亮 <code>引文命中 · 甲稿</code> · 显式区分 <code>字面吻合 ≠ 学术核准</code>、任务版本、稿本版本与费用状态。</sub>
+  <img src="docs/assets/evidence-compare.svg" alt="普通 AI 自由发挥 vs Scriptorium 证据链闭环对比" width="96%">
 </p>
 
-| 形式化推理 · 本地 Lean 4.19.0 | 研究图谱与拓扑分析 |
-| :---: | :---: |
-| <img src="apps/studio/screenshots/runtime-formal-lean.png" alt="形式化推理面板：Lean 4.19.0 已证明、反例与矛盾前提" width="100%"> | <img src="apps/studio/screenshots/runtime-research-graph.png" alt="研究图谱三栏邻域与有向主张关系" width="100%"> |
-| <sub>命题逻辑检查（`!`、`&`、`|`、`->`）：接入真实 <b>Lean 4.19.0</b> 校验空公理依赖，自动给出反例真值赋值与前提矛盾提示。</sub> | <sub>按版本、引文、主张、异议与回应逐层追溯；支持有向最短路径、中介中心性、社区划分、桥接边与修订差异对比。</sub> |
-
-| Obsidian 三方笔记合并 | 深墨高对比模式（`LAB` ⇄ `INK`） |
-| :---: | :---: |
-| <img src="apps/studio/screenshots/runtime-obsidian-threeway.png" alt="Obsidian 三方冲突合并审阅卡片" width="100%"> | <img src="apps/studio/screenshots/runtime-obsidian-dark.png" alt="Scriptorium 4.0 Studio 深墨高对比模式" width="100%"> |
-| <sub>导入外部编辑的 Markdown 或 Bridge 提案包，并排展示<b>导出时 / 当前内容 / 外部修改</b>，冲突项须人工确认后方可合并。</sub> | <sub>`1px` 建筑细线网格、`2px` 棱镜色散顶冠、四角光学取景框与尊重减弱动效的双对比度幕布切换。</sub> |
+| 层级 | 目录 | 核心职责 |
+| :--- | :--- | :--- |
+| **受控 Python Host**（研究语义权威） | `apps/host/` | 领域规则、`SupportAssessment/1`、统一 `check_release`、`ChapterDesk`、M07 研读卡、FTS5、LCS 对读、`C0–C6` 上下文编译器、Lean 4.19.0、出版与 CSRF API |
+| **Rust 持久化与并发权威层** | `crates/` | SQLite WAL 事件日志、幂等回执、任务租约、分帧 NDJSON IPC 探针、四协议网关契约、重试/熔断、纯 Rust 回环 HTTP/SSE 执行器 |
+| **Studio 前端** | `apps/studio/` | 光学画廊（`LAB` / `INK`）React + TS 工作台，内置 `SupportDesk`、`ChapterDesk`、`ReadingCardDesk` 与默认收起实验模块 |
+| **桌面与生态** | `apps/desktop/` · `apps/obsidian/` · `scriptorium/` | 隔离的 Tauri 2 桌面壳（`--no-bundle`）、可选 Obsidian 桥接插件与独立 `3.6.0` MCP/ACP 插件及只读 `?mode=ro` 4.0 Bridge |
 
 <details>
-<summary><b>展开查看科研图形与独立演示模式截图</b></summary>
+<summary><b>展开查看 <code>3.6.0</code> 插件全部 12 个 MCP 工具</b></summary>
 
-| 科研图形与术语频次（Matplotlib） | 修订失效检测（演示模式） |
-| :---: | :---: |
-| <img src="apps/studio/screenshots/runtime-figures-png.png" alt="Matplotlib 术语频次柱状图预览" width="100%"> | <img src="apps/studio/screenshots/desktop-1440x900-revised-stale.png" alt="演示模式稿本修订后自动标为需复核" width="100%"> |
+| 阶段 | 工具 | 用途 |
+| :--- | :--- | :--- |
+| **状态与材料** | `research_status` / `source_import` / `sources_list` | 查看工作区边界、导入并列出不可变原典快照 |
+| **检索与核验** | `source_search` / `source_read` / `quote_verify` | 全文检索、Unicode 窗口精读与精确引文散列校验 |
+| **方法约束** | `research_prepare` | 返回方法契约、写作规范与材料覆盖情况 |
+| **论文文稿** | `manuscript_create` / `manuscript_write_section` / `manuscript_read` / `manuscript_restore_section` | 带修订历史与内联引文校验的草稿读写恢复 |
+| **导出** | `manuscript_export` | 导出固定修订号 Markdown（含脚注与引文审计） |
 
 </details>
 
 ---
 
-## 研究闭环与工作流
+## 验证与自查
 
-<p align="center">
-  <img src="docs/assets/evidence-compare.svg" alt="普通 AI 自由发挥 vs Scriptorium 证据链闭环对比" width="98%">
-</p>
+为避免 README 徽章数字漂移，精确测试计数统一记录于 CI 运行日志与 [docs/acceptance/4.0-engineering-closure-20261225.md](docs/acceptance/4.0-engineering-closure-20261225.md)。完整 P0–P6 / T01–T22 状态见 [docs/roadmap/status.md](docs/roadmap/status.md)。
 
-| 阶段 | Studio 4.0 模块 | 关键保障 |
-| :--- | :--- | :--- |
-| **1. 研究基础** | 项目与馆藏 · 全文检索（FTS5） · 研究图谱 | TXT、MD、DOCX、TEI-XML 与 PDF 文字层双 SHA-256 不可变快照（原始字节 + 清洗正文）；三元组粗筛 + 逐字精确命中 |
-| **2. 论证与检验** | 证据与 LCS 对读 · 11 动作辩论 · 形式化证明 · Notebook | 左闭右开 Unicode 区间 `[start, end)`；LCS 逐字异文标色；绑定主张快照的 Lean 4.19.0 证明；AST 门禁 `python -I` 统计单元 |
-| **3. 图形与出版** | Figure IR v2 · 中英文独立文稿 · CSL 书目 · Obsidian 合并 | 净化 SVG 与白名单 TikZ；`zh`/`en` 独立保存与 `[[id]]` 覆盖率检查；GB/T 7714 / Chicago / APA；Typst PDF、DOCX 与 XeLaTeX 工程 |
-| **4. 治理与审计** | 模型与费用 · 四审门禁 · 修订历史 | 分角色模型配置、预览与逐次授权、`cost=null` 对账阻断、不可变事件日志与非破坏性历史恢复 |
-
-> **学术边界声明：** 方法契约受「构境」「内在批判」「视差」启发，但**引文字面精确匹配不等于观点成立**；形式化证明仅针对所填前提与结论，最终学术裁定与定稿始终由研究者人工完成。
-
----
-
-## 快速开始
-
-### 路径 A — 启动 Scriptorium 4.0 本地 Studio
-
-环境要求：**Python 3.12+**、**Rust 稳定版**、**Node.js 22.12+ 与 npm**。可选：**Lean 4.19.0**（通过 `SCRIPTORIUM_LEAN` 或 `.scriptorium/tools/` 配置）与 **XeLaTeX**（含 `ctex`、`graphicx`、`geometry`）用于编译导出的 LaTeX ZIP。
-
-**Windows PowerShell：**
-
-```powershell
-python -m pip install -r apps/host/requirements.txt
-.\studio.ps1 -Rebuild   # 首次构建；之后直接运行 .\studio.ps1
-```
-
-**macOS / Linux：**
+<details>
+<summary><b>展开离线校验与显式 Opt-in 脚本命令</b></summary>
 
 ```sh
-python -m pip install -r apps/host/requirements.txt
-cargo build --locked -p scriptorium-cli
-npm --prefix apps/studio ci && npm --prefix apps/studio run build
-python -m apps.host.server
-```
-
-服务默认仅监听 `127.0.0.1:43127`，启用会话令牌（`X-Studio`）与严格 CSP（`default-src 'self'`）。凭据仅从启动环境变量读取（`DASHSCOPE_API_KEY`、`OPENALEX_API_KEY`、`MINIMAX_API_KEY`、`ARK_API_KEY`、`SILICONFLOW_API_KEY`、`OPENROUTER_API_KEY`、`ZOTERO_API_KEY`）。详情见 [apps/studio/README.md](apps/studio/README.md) 与 [docs/qwen-acceptance.md](docs/qwen-acceptance.md)。
-
-### 路径 B — 构建独立 Tauri 2 桌面端（Windows）
-
-```powershell
-cd apps/desktop
-cargo tauri build --no-bundle
-# 本机产物（不入库）：src-tauri\target\release\scriptorium-desktop.exe
-```
-
-前置依赖与跨平台说明见 [apps/desktop/README.md](apps/desktop/README.md)。
-
-### 路径 C — 安装 3.6.0 MCP / ACP 插件与只读 4.0 Bridge
-
-```sh
-python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS / Linux:      source .venv/bin/activate
-python -m pip install "git+https://github.com/si126048/scriptorium-agent.git"
-python -m scriptorium doctor
-python -m scriptorium config --host codex --workspace "D:/Research/my-paper"
-```
-
-通过 MCP 只读访问 4.0 Studio 数据库（`?mode=ro`）：
-
-```sh
-python -m scriptorium studio-bridge --db "/ABSOLUTE/PATH/TO/studio.db"
-```
-
-进阶指南：[2027H1 修订计划](docs/roadmap/development-plan-2027H1.md) · [《提纲》1845/1888 研究指南](docs/guides/theses-1845-1888-study-guide.md) · [评测集 v0 指南](docs/guides/eval-v0-harness.md) · [论文写作流程](docs/writing.md) · [宿主接入指南](docs/plugin-integration.md) · [从旧版迁移](docs/migration.md)
-
----
-
-## MCP 工具一览
-
-| 阶段 | 工具 | 用途 |
-| :--- | :--- | :--- |
-| **状态与材料** | `research_status` | 查看工作区状态、材料数量、已存文稿与执行边界 |
-| | `source_import` / `sources_list` | 导入并查看不可变原典快照 |
-| **检索与核验** | `source_search` / `source_read` | 全文检索、按 Unicode 码点窗口精读 |
-| | `quote_verify` | 精确摘录、重复消歧与内容散列核验 |
-| **方法约束** | `research_prepare` | 返回方法契约、写作规范与材料覆盖情况 |
-| **论文文稿** | `manuscript_create` | 创建空白、可修订论文文稿 |
-| | `manuscript_write_section` | 保存章节内容并同时校验引文合法性与修订冲突 |
-| | `manuscript_read` / `manuscript_restore_section` | 读取章节、查看历史修订与恢复为新修订 |
-| **导出** | `manuscript_export` | 导出固定修订号的 Markdown、脚注与证据追踪记录 |
-
----
-
-## 验证与实测
-
-### 默认离线检查（零密钥、零付费调用）
-
-```sh
-# 1. Rust 核心工作区
+# Rust 核心工作区
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 
-# 2. Python 插件、Host、发布/SBOM 审计与 G01–G10 门禁
+# Python 插件、Host、安全/SBOM 审计、评测自检与 G01–G10 门禁
 ruff check scriptorium tests scripts apps/host
 python -m scriptorium doctor
 python -m pytest -q
 python scripts/verify-plugin.py
 python scripts/verify-release-audit.py
+python scripts/eval_v0_runner.py --self-test
 python scripts/verify-studio-gate.py
 
-# 3. Studio 前端
+# Studio 前端
 cd apps/studio
-npm.cmd run typecheck && npm.cmd run lint && npm.cmd test && npm.cmd run build
-npm.cmd run test:e2e && node runtime-smoke.mjs && node runtime-e2e.mjs
+npm run typecheck && npm run lint && npm test && npm run build
+node runtime-smoke.mjs && node runtime-e2e.mjs
 ```
 
-### 显式 Opt-in 实网、评测与外部原典脚本
+可选实网/外部语料脚本：`scripts/verify-openai-acceptance.py`（默认离线 Mock）、`scripts/verify-bailian-acceptance.py`、`scripts/verify-connectors-live.py`、`scripts/fetch-c01-public-domain.py`、`scripts/verify-c01-public-domain.py`、`scripts/verify-m07-local.py`。详见 [外部联调参考](docs/guides/integrations-reference.md) 与 [评测 v0 指南](docs/guides/eval-v0-harness.md)。
 
-| 脚本 | 开关参数 | 用途与边界 |
-| :--- | :--- | :--- |
-| `scripts/verify-openai-acceptance.py` | `--confirm-paid --model <id> --reserve-micros <n>` | OpenAI Responses（`store: false`）合成短文烟测；**默认离线 Mock** |
-| `scripts/verify-bailian-acceptance.py` | `--confirm-paid --model <id>` | 使用合成短文对阿里云百炼 DashScope 进行流式实测（需临时环境变量 `DASHSCOPE_API_KEY`） |
-| `scripts/verify-connectors-live.py` | `--confirm-network` | 只读实网验证 Crossref 与 OpenAlex DOI，并检测本机 Zotero 7 (`23119`)；零正文外发 |
-| `scripts/fetch-c01-public-domain.py` | `--confirm-network --out <dir>` | 将 6 份合法 C01 马克思见证强制下载至 **Git 仓库外**，生成双 SHA-256 `manifest.json` 与 `RIGHTS-MANIFEST.md` |
-| `scripts/verify-c01-public-domain.py` | `--corpus <dir>` | 对仓库外合法语料跑通离线 C01 工程验收（FTS5、1845 vs 1888 对读、Lean 4.19、Notebook、导出） |
-| `scripts/verify-m07-local.py` | `--corpus <dir>` | 离线验证 M07 研读卡工程链路（`validated: false`、`modelCalls: 0`） |
-| `scripts/eval_v0_runner.py` | `--self-test` / `l1` / `l2` | 阶段 3 离线 L1 Unicode 锚点校验（Wilson 95% 置信区间、伪引文计数）与 L2 双人盲评 Cohen's κ |
+</details>
 
-### 最新实测证据
+## 文档导航
 
-> 完整 **P0–P6 工作包状态**与 **T01–T22 矩阵**：[docs/roadmap/status.md](docs/roadmap/status.md)。工程收口报告：[docs/acceptance/4.0-engineering-closure-20261225.md](docs/acceptance/4.0-engineering-closure-20261225.md)。架构决策：[docs/adr/ADRs.md](docs/adr/ADRs.md)（ADR-001–015）。
+- **路线图与治理：** [2027H1 修订计划](docs/roadmap/development-plan-2027H1.md) · [验收矩阵](docs/roadmap/status.md) · [ADRs（001–015）](docs/adr/ADRs.md) · [工程收口记录](docs/acceptance/4.0-engineering-closure-20261225.md) · [更新日志](CHANGELOG.md)
+- **实操指南：** [《提纲》1845/1888 研究指南](docs/guides/theses-1845-1888-study-guide.md) · [外部联调参考](docs/guides/integrations-reference.md) · [评测集 v0 指南](docs/guides/eval-v0-harness.md) · [论文写作流程](docs/writing.md) · [宿主接入指南](docs/plugin-integration.md) · [Tauri 桌面壳](apps/desktop/README.md)
+- **协作与安全：** [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md)
 
-为避免 README 徽章数字漂移，精确测试计数统一记录于验收报告与 CI 运行日志中，不再在此硬编码。本机通过的离线与合成验证套件涵盖：`cargo fmt`、`cargo clippy -D warnings`、`cargo test --workspace --locked`、`ruff`、`doctor`、`pytest`、`verify-plugin.py`、`verify-release-audit.py`、`verify-openai-acceptance.py`（离线 Mock）、`verify-m07-local.py`、`verify-c01-public-domain.py`、`verify-studio-gate.py`（`G01–G10`）、`eval_v0_runner.py --self-test`、Studio `typecheck`/`lint`/`vitest`/`build`、`runtime-smoke.mjs` 与 `runtime-e2e.mjs`。
-- **真实云端烟测（1 家供应商）：** 百炼 `deepseek-v4.1-flash-1214` 合成短文流式烟测已通过；OpenAI Responses 实网运行待用户自行配置 `OPENAI_API_KEY`。
-- **实网书目连接器：** Crossref 与 OpenAlex 单条 DOI 查询已验证；OpenAlex 未认证关键词检索受限于 `daily_budget`；本机 Zotero 7 未开启 `23119` 故跳过。
-- **C01 合法语料工程验收：** 仓库外 6 份见证（5 份 Public Domain + 1 份 Carl Manchester 2007 CC BY-SA 4.0 / GFDL 英译，共 `143,591` 字符）通过离线工程验收（不等同人工同行评审）。
+## 许可与隐私
 
----
-
-## 剩余模块与路线图
-
-为保持诚实边界，尚未完成项按**本地工程模块**与**外部 / 人工阻塞项**分列：
-
-### 1. 尚待深化的本地工程模块
-- **P1 运行时与网关：** 将云端 TLS 套接字从 Python Host 迁移至 `crates/model-gateway`（回环 SSE 已纯 Rust 实现）；将分帧 IPC Worker 池从探针扩展至完整研究循环；按需接入固定提交 Misaka Adapter。
-- **P2 / P3 Studio 体验：** 原生 PDF.js 文本划词高亮层（当前为内容寻址逐页 PNG 预览）；ProseMirror 富文本编辑器；Graphviz 自动布局、PGFPlots 与 Pandoc/citeproc 期刊样式后端；沙盒 Research Notebook 专用 UI 面板。
-- **P4 扩展能力：** Lean 一阶逻辑扩展（当前为最多 6 个命题符号 / 8 条前提的受限命题逻辑）；Obsidian Canvas 双向 sidecar；多译本段级人工对齐界面。
-- **P6 多用户架构：** PostgreSQL 与对象存储多租户服务端（当前为单用户本机 SQLite）。
-
-### 2. 外部资源与人工门禁项
-- **P0-R / P3 学术验证：** 现代版权中文 C01 核定本（《文集》/《全集》）、MEGA² 校勘装置、12–18 张 ReadingCard、36 条微测、人工 `validated` 方法卡及正式人工同行评审。
-- **P1 / P4 外部服务：** 除百炼外的其余云端模型供应商实测；OpenAlex 关键词检索（需 `OPENALEX_API_KEY`）；本机 Zotero 7（开启 `127.0.0.1:23119`）/ Web API 与 NCPSSD 真实联调。
-- **P3 / P6 安装包签发：** 签名的跨平台 NSIS / WiX / DMG / AppImage 安装包（Windows `.exe` 当前通过 `--no-bundle` 本机实编）。
-- **P5 数据集与 LoRA 训练（0%，按计划延后）：** 合规语料治理、双人标注复核、保留集隔离与 GPU LoRA/QLoRA 训练。
-
-> **隐私与安全：** 工作区 SQLite 为未加密的单用户本机文件——切勿对外暴露 `43127` 端口，也严禁将私人书库、研究档案或 API 密钥提交到 Git。
-
----
-
-## 仓库结构
-
-```text
-scriptorium-agent/
-├── scriptorium/          # 3.6.0 MCP / ACP 插件与只读 4.0 Studio Bridge
-├── integrations/         # 7 种宿主静态配置模板
-├── crates/               # 4.0 Rust 工作区（cli / storage / model-gateway）
-├── apps/
-│   ├── host/             # 4.0 Python 回环 Host（Lean / Notebook / Figure IR / CSL 等）
-│   ├── studio/           # 4.0 React + TS 工作台、单测、E2E 与实机截图
-│   ├── desktop/          # 独立 Tauri 2 桌面壳（scriptorium-desktop.exe）
-│   └── obsidian/         # 可选 Obsidian Bridge 桌面插件
-├── docs/                 # 指南、ADR（001–015）、路线图与 SVG 品牌视觉
-├── scripts/              # 打包、离线 G01–G10 门禁、评测 v0 入口与审计脚本
-└── tests/                # Python 单元测试与边界校验
-```
-
-## 许可与致谢
-
-- 代码采用 [MIT](LICENSE) 许可。历史改编来源与版权声明保留于 [NOTICE](NOTICE) 与 [LICENSE-MISAKA](LICENSE-MISAKA)。
-- 方法契约受张一兵「构境」、黑格尔「内在批判」与齐泽克「视差」启发；工具实现不构成对相关理论的最终解释。
+- 代码采用 [MIT](LICENSE) 许可，历史来源声明保留于 [NOTICE](NOTICE) 与 [LICENSE-MISAKA](LICENSE-MISAKA)。
+- 本地 SQLite 工作区与私有档案为**未加密单用户文件**——切勿对外暴露 `43127` 端口，严禁提交私人书库、研究档案或 API 密钥。
+- 方法契约受张一兵「构境」、黑格尔「内在批判」与齐泽克「视差」启发；工具检查绝不替代人工学术判断。

@@ -1,0 +1,27 @@
+name: "Bug Report · 问题反馈"
+about: "报告复现明确的程序错误、UI 异常或文档断链（请勿包含私人语料或 API 密钥）"
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题描述 / Summary
+      placeholder: 简要说明遇到了什么问题，以及预期行为是什么。
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤 / Steps to Reproduce
+      placeholder: |
+        1. 启动命令（如 .\studio.ps1 或 ./studio.sh）
+        2. 打开模块 / 操作步骤
+        3. 实际报错或截图（请脱敏！）
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 环境信息 / Environment
+      placeholder: OS / Python / Rust / Node / 浏览器版本 或 commit hash

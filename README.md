@@ -4,42 +4,134 @@
 
 <p align="center">
   <a href="https://github.com/si126048/scriptorium-agent/actions/workflows/ci.yml"><img src="https://github.com/si126048/scriptorium-agent/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/Preview-v4.0.0--alpha.1-2558d4?style=flat-square" alt="Preview v4.0.0-alpha.1">
   <img src="https://img.shields.io/badge/Plugin-v3.6.0-111318?style=flat-square" alt="Plugin v3.6.0">
-  <img src="https://img.shields.io/badge/Studio_%26_Desktop-4.0_Local-2558d4?style=flat-square" alt="4.0 Local Studio and Desktop">
   <img src="https://img.shields.io/badge/Offline_Gate-G01–G10-0f766e?style=flat-square" alt="Offline Gate G01–G10">
-  <img src="https://img.shields.io/badge/Lean-4.19.0_Optional-146c43?style=flat-square" alt="Lean 4.19.0 optional">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" alt="MIT License">
 </p>
 
 <p align="center">
   <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<h3 align="center">Close reading, auditable arguments, formal verification, and bilingual scholarly publishing — in one local-first workbench.</h3>
-<p align="center">5-layer source identity · Unicode code-point citations · 11-action dialectic · Lean 4.19.0 · Figure IR v2 · Sandboxed Notebook</p>
+<h3 align="center">An evidence-locked, local-first research workbench for close reading and scholarly writing.</h3>
+<p align="center">Models assist. Deterministic tools verify. Humans decide.</p>
 
 <p align="center">
-  <a href="#three-tracks">Tracks</a> ·
+  <a href="#why-scriptorium">Why</a> ·
+  <a href="#choose-your-path">Start Here</a> ·
+  <a href="#5-minute-walkthrough">Walkthrough</a> ·
+  <a href="#studio-40-preview">Preview</a> ·
+  <a href="#join-us--contribute">Join Us</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#core-capabilities">Capabilities</a> ·
-  <a href="#studio-40-showcase">Showcase</a> ·
-  <a href="#research-workflow">Workflow</a> ·
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#verification">Verification</a> ·
-  <a href="#remaining-roadmap">Roadmap</a>
+  <a href="#verification">Verification</a>
 </p>
 
 ---
 
-**Scriptorium** is a local-first, evidence-centered research workbench for humanities close reading and scholarly writing. Models assist with reading and drafting, while deterministic tools enforce immutable source snapshots, **Unicode code-point exact citation verification**, explicit methodological bounds, revision invalidation, and human sign-off.
+## Why Scriptorium?
 
-## Three Tracks
+General-purpose AI chats are great at drafting fluent prose — and terrible at scholarly rigor. When reading primary sources across editions and languages, they routinely **invent quotes**, **mix up editions**, **skip counter-evidence**, and **smooth over real disagreements**.
 
-| Track | Path | Status | Best For |
-| :--- | :--- | :---: | :--- |
-| **`3.6.0` MCP / ACP Plugin** | `scriptorium/` · `integrations/` | Stable | Using 12 evidence-locked MCP tools + read-only 4.0 Bridge directly inside Codex, Cursor, Claude Code, VS Code, Zed, Qoder, or DeepSeek Harness — zero extra API keys |
-| **`4.0` Local Studio & Rust Runtime** | `crates/` · `apps/host/` · `apps/studio/` | Local Runtime | Full React workbench (`ChapterDesk`, `ReadingCardDesk`, `SupportDesk`, core workflow + default-collapsed experimental modules) backed by a CSRF-protected Python host and single-writer Rust SQLite WAL workspace (`127.0.0.1:43127`) |
-| **`4.0` Tauri 2 Windows Desktop** | `apps/desktop/` | Local Release `.exe` | Standalone native shell built via `cargo tauri build --no-bundle` (`scriptorium-desktop.exe`, `8.4 MB`); signed installers pending |
+**Scriptorium** flips the workflow with **4 deterministic hard guardrails** that run locally on your machine:
+
+1. **Exact Quote Locks** — Every imported witness gets dual SHA-256 hashes (raw bytes + normalized body), and every excerpt is anchored by half-open **Unicode code-point offsets** `[start, end)`. Modified sources trigger immediate tamper warnings.
+2. **Explicit Support Assessments (`SupportAssessment/1`)** — Links between evidence and claims are no longer bare IDs. Models may only *propose*; an independent human reviewer (never the author or human proposer) must *confirm* or *dispute*, and every weakening counter-evidence must be answered or explicitly preserved.
+3. **Bilingual Independent Chapters (`ChapterDesk`)** — Write standalone Chinese and English chapters sharing the same verified evidence, with paragraph-level claim traceability, self-review blocking, revision-response loops, and exact backend `reusable`/`fingerprintMatch` queue gating.
+4. **Unified Release Gate & Revision Safety** — Draft exports stay available at all times (`未审草稿` / `DRAFT`), while formal release requires passing `check_release` (confirmed support, addressed counter-evidence, 4 human reviews, and unchanged snapshot fingerprint). Any later edit or history restore invalidates approval automatically.
+
+> **Honest Status (`v4.0.0-alpha.1` Preview):** The core engineering loop is verified end-to-end offline (`G01–G10`, `runtime-smoke.mjs`, `runtime-e2e.mjs`, and green CI). Our first full human-peer-reviewed real study (*Theses on Feuerbach* 1845 vs 1888) and live OpenAI API verification are still in progress.
+
+---
+
+## Choose Your Path
+
+| You Are… | Recommended Entry | Time to First Result |
+| :--- | :--- | :--- |
+| **Humanities / Philosophy Researcher** | Follow the [1845/1888 Study Guide](docs/guides/theses-1845-1888-study-guide.md) & try `4.0` Local Studio (`.\studio.ps1` / `./studio.sh`) | ~5 min (local) |
+| **MCP / IDE Power User** | Install the standalone **`3.6.0` MCP/ACP Plugin** into Codex, Cursor, Claude Code, VS Code, or Zed — zero extra API keys | ~3 min |
+| **Frontend / Desktop / AI Engineer** | Jump to [Architecture](#architecture), [CONTRIBUTING.md](CONTRIBUTING.md), and the [Join Us](#join-us--contribute) tracks | ~10 min |
+
+---
+
+## 5-Minute Walkthrough
+
+### Launch `4.0` Local Studio
+
+Requirements: **Python 3.12+**, **Rust stable**, **Node.js 22.12+ & npm**. Optional: **Lean 4.19.0** (`SCRIPTORIUM_LEAN`) and **XeLaTeX** for LaTeX ZIP compilation.
+
+**Windows PowerShell:**
+```powershell
+python -m pip install -r apps/host/requirements.txt
+.\studio.ps1 -Rebuild   # first run; later just .\studio.ps1
+```
+
+**macOS / Linux:**
+```sh
+python3 -m pip install -r apps/host/requirements.txt
+./studio.sh --rebuild   # first run; later just ./studio.sh
+```
+
+The workbench opens at **`http://127.0.0.1:43127/`** (loopback-only, per-session CSRF token, strict CSP). API keys are optional and read **solely** from shell environment variables — see [.env.example](.env.example) and [Integrations Reference](docs/guides/integrations-reference.md).
+
+### What to Try First (4 Steps)
+
+1. **Import & Read** — Create a project (or open the demo), import two TXT/MD/DOCX/TEI-XML/PDF witnesses, and open side-by-side comparison.
+2. **Quote & Assess** — Highlight text to lock exact Unicode excerpts, register a claim, then open **`证据与论证 → SupportDesk`** to propose a relation, test self-review blocking, and filter by pending/counter-evidence.
+3. **Draft & Trace** — Open **`文稿与出版 → ChapterDesk`**, write standalone `zh` / `en` paragraphs citing `[[evidence_id]]`, inspect paragraph-level claim traceability, and run an independent review/revise loop.
+4. **Export Draft vs Formal** — Export `DRAFT` Markdown/DOCX/LaTeX anytime; complete 4 reviews + confirmed support assessments to unlock formal approval, then test non-destructive history restore.
+
+> Prefer using your existing AI host? Grab `scriptorium-3.6.0-py3-none-any.whl` from the [GitHub Releases](https://github.com/si126048/scriptorium-agent/releases) page, run `python -m pip install scriptorium-3.6.0-py3-none-any.whl`, check `python -m scriptorium doctor`, and generate your host config with `python -m scriptorium config --host codex --workspace "/ABS/PATH"`.
+
+---
+
+## Studio 4.0 Preview
+
+All screenshots below were captured locally from the live **Rust + Python + React** stack using **100% synthetic data** (zero private libraries, zero credentials, zero external CDN requests).
+
+<p align="center">
+  <img src="apps/studio/screenshots/runtime-reader-compare.png" alt="Scriptorium 4.0 dual-edition collation reader" width="96%">
+  <br>
+  <sub><b>Dual-Edition Collation Reader (1440×900):</b> Independent witness scroll positions · exact Unicode code-point highlight · explicit <code>literal match ≠ scholarly approval</code> separation.</sub>
+</p>
+
+| SupportAssessment Desk (`SupportDesk`) | Bilingual Chapter Workbench (`ChapterDesk`) |
+| :---: | :---: |
+| <img src="apps/studio/screenshots/runtime-support-desk.png" alt="SupportAssessment panel with status filters, confirmed support, counter-evidence, and collapsed experimental rail" width="100%"> | <img src="apps/studio/screenshots/runtime-chapter-desk.png" alt="ChapterDesk with ordered TOC, paragraph-level evidence traceability, and independent review workflow" width="100%"> |
+| <sub>Filter bar (<code>All / Pending / Counter / Confirmed</code>), one-click expand/collapse, bounded quote scroll, self-review blocking, and collapsed experimental rail on the left.</sub> | <sub>Independent <code>zh</code>/<code>en</code> chapters, paragraph-level claim &amp; evidence links, exact backend <code>reusable</code>/<code>fingerprintMatch</code> queue gating, and explicit overwrite confirmation.</sub> |
+
+<p align="center">
+  <img src="apps/studio/screenshots/runtime-obsidian-dark.png" alt="Scriptorium 4.0 Obsidian Ink dark mode" width="92%">
+  <br>
+  <sub><b>High-Contrast Dark Mode (<code>LAB</code> ⇄ <code>INK</code>):</b> Architectural 1px hairline grid, 2px prismatic focal crown, and reduced-motion-safe contrast toggle.</sub>
+</p>
+
+<details>
+<summary><b>Expand experimental &amp; secondary module screenshots (collapsed by default in Studio per ADR-015)</b></summary>
+
+| Formal Arguments · Lean 4.19.0 | Research Topology Graph |
+| :---: | :---: |
+| <img src="apps/studio/screenshots/runtime-formal-lean.png" alt="Formal Arguments panel with Lean 4.19.0" width="100%"> | <img src="apps/studio/screenshots/runtime-research-graph.png" alt="Research topology graph" width="100%"> |
+
+| Term-Frequency Figures (Matplotlib) | Obsidian 3-Way Note Merge |
+| :---: | :---: |
+| <img src="apps/studio/screenshots/runtime-figures-png.png" alt="Matplotlib term-frequency chart" width="100%"> | <img src="apps/studio/screenshots/runtime-obsidian-threeway.png" alt="Obsidian three-way merge conflict review card" width="100%"> |
+
+</details>
+
+---
+
+## Join Us & Contribute
+
+We are actively looking for fellow builders and scholars who care about **verifiable humanities AI** rather than hype. Start with a [Join & Collaborate Issue](https://github.com/si126048/scriptorium-agent/issues/new?template=collaborator_join.yml) or read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+| Track | What You Can Own Right Away | Ideal Background |
+| :--- | :--- | :--- |
+| **Humanities & Philosophy Fellows** | Author Phase 0 ReadingCards (M07/M03), verify 1845/1888 witness collations, help design & blind-rate Stage 3 L1/L2 rubrics | Philosophy, history, philology, comparative lit (no coding needed) |
+| **Frontend & Desktop Engineers** | Native PDF.js text-selection overlay, accessibility/keyboard refinements, macOS/Linux testing & Tauri 2 packaging feedback | React + TypeScript, Vite, Playwright, Tauri 2 |
+| **Backend & Ecosystem Engineers** | Zotero 7 / Obsidian live workflows, `eval_v0_runner.py` extensions, CI stability & documentation polish | Python 3.12+, Rust, SQLite |
+
+> **Scope Discipline ([ADR-015](docs/adr/ADRs.md)):** Until our first real bilingual study completes, we intentionally **freeze** Lean FOL expansion, dedicated Notebook UI, PGFPlots/Graphviz/Pandoc journal styles, moving cloud TLS into Rust, persistent IPC pools, PostgreSQL multi-user servers, and P5 LoRA training. Check [development-plan-2027H1.md](docs/roadmap/development-plan-2027H1.md) before opening large PRs.
 
 ---
 
@@ -49,234 +141,72 @@
   <img src="docs/assets/architecture-4.0.svg" alt="Scriptorium 4.0 four-tier system architecture and trust boundaries" width="100%">
 </p>
 
-| Layer | Path | Core Responsibility |
-| :--- | :--- | :--- |
-| **3.6.0 Plugin & 4.0 Bridge** | `scriptorium/` · `integrations/` | 12 MCP tools, ACP v1 context subset, isolated workspace SQLite store, and strictly `?mode=ro` read-only 4.0 Studio Bridge |
-| **4.0 Rust Core Authority** | `crates/` | SQLite WAL event journal, task leases & cooperative cancellation, idempotent receipts, framed NDJSON IPC bridge, 4-protocol gateway contracts, retry/circuit-breaker, and pure-Rust loopback HTTP/SSE executor |
-| **4.0 Governed Python Host** | `apps/host/` | Loopback CSRF/CSP API, 5-layer TEI-XML & PDF page viewer, FTS5 search, LCS collation, `C0–C6` Context Compiler, `B01–B10` MethodSpec, 11-action dialectic, Figure IR v2, CSL/GB/T 7714, Lean 4.19.0, AST-gated Notebook, and publishing |
-| **4.0 Studio Frontend** | `apps/studio/` | Optical gallery-light (`LAB`) & high-contrast dark (`INK`) 12-module workbench (`#F6F7F9` × `#FFFFFF` × `#111318` × `#2558D4`), accessible dialogs, Vitest, and Playwright E2E |
-| **Tauri 2 Desktop Shell** | `apps/desktop/` | Isolated Tauri 2 crate launching the bundled Studio dist over the local runtime without external bundlers |
-| **Obsidian Bridge** | `apps/obsidian/` | Optional desktop plugin exporting selected notes as `ScriptoriumNotes/1` 3-way merge proposals |
-| **Verification & Audits** | `scripts/` · `tests/` | Offline `G01–G10` gate, release/SBOM/secret scanner, opt-in live Bailian/Crossref/OpenAlex runners, and out-of-repo C01 corpus acceptance |
-
----
-
-## Core Capabilities
-
-| Domain | Verified Capabilities |
-| :--- | :--- |
-| **Primary-Source Identity & Collation** | 5-layer deterministic identity (`Work → Expression → Witness → Artifact`, `SourceIdentity/1`), safe TEI-XML `<pb>` parsing (rejects `<!DOCTYPE`/`<!ENTITY`), content-addressed SHA-256 PDF page viewer distinguishing `printedPage` vs `filePage`, FTS5 trigram search, and verbatim LCS witness collation |
-| **Argumentation, Support & Method Guardrails** | Evidence-to-claim **`SupportAssessment/1`** (`supports`/`weakens`/`qualifies`/`contextualizes`/`irrelevant`, independent human confirmation, counter-evidence response, unified `check_release` fingerprint gate); **`ReadingCardDesk` (M07)** competing explanations (permanent `validated: false`); `C0–C6` Context Compiler; mandatory `B01–B10` rules; 11-action dialectic protocol |
-| **Bilingual Chapter Press & Reproducible Figures** | **`ChapterDesk`** (independent `zh`/`en` chapters, paragraph-level claim/evidence traceability, exact backend `reusable`/`fingerprintMatch` queue gating, self-review prohibition, revision-response loop, explicit overwrite assemble); **Figure IR v2** (experimental, collapsed by default); **GB/T 7714 / Chicago / APA**, BibTeX/RIS, **Typst PDF**, **DOCX**, **XeLaTeX** ZIPs, 4-review gate, draft-vs-formal export, and private archive restore |
-| **Academic Ecosystem Connectors** | Live-verified **Crossref** (`bibFetch`/`bibApply`/`bibBind` + SDK search/metadata) and **OpenAlex** single-work DOI lookup; SSRF-guarded 6-method Connector SDK with explicit rights manifests (`training`/`publicDistribution` default `false`); Zotero local/web protocol; Obsidian 3-way conflict merge; read-only 4.0 MCP Bridge |
-| **Model Gateway, Budget & Security** | Normalized SSE/JSON streaming across 4 protocols (`chat`, `responses`, `messages`, `gemini`), Rust `RetryPolicy` / `CircuitBreaker` / `http_loopback` SSE executor, per-call prompt preview & authorization, `cost=null` reconciliation block (never fakes free), CSRF/Origin/Host 403 guards, and CI-enforced SBOM + secret scanning |
-
----
-
-## Studio 4.0 Showcase
-
-All runtime screenshots below were captured locally from the live **Rust + Python + React** stack using synthetic Chinese/English collation data (zero personal libraries, zero private paths, zero external CDN requests).
-
 <p align="center">
-  <img src="apps/studio/screenshots/runtime-reader-compare.png" alt="Scriptorium 4.0 Studio live dual-edition collation reader" width="96%">
-  <br>
-  <sub><b>Dual-Edition Collation Reader (1440×900, live runtime):</b> Independent scroll positions per witness · exact Unicode code-point highlight <code>引文命中 · 甲稿</code> · explicit separation of <code>literal match ≠ scholarly approval</code>, task revision, witness revision, and budget state.</sub>
+  <img src="docs/assets/evidence-compare.svg" alt="Unverified AI drafting vs Scriptorium evidence-linked workflow" width="96%">
 </p>
 
-| Formal Arguments · Local Lean 4.19.0 | Research Topology Graph |
-| :---: | :---: |
-| <img src="apps/studio/screenshots/runtime-formal-lean.png" alt="Formal Arguments panel with Lean 4.19.0 verified proof, counterexample, and inconsistent premises" width="100%"> | <img src="apps/studio/screenshots/runtime-research-graph.png" alt="Research topology graph showing neighborhood focus, metrics, and directed claim relations" width="100%"> |
-| <sub>Propositional checking (`!`, `&`, `|`, `->`): real <b>Lean 4.19.0</b> verification with empty axiom list, truth-table counterexample witness, and inconsistent-premise detection.</sub> | <sub>3-column neighborhood focus across versions, citations, claims, objections, and replies; directed shortest path, betweenness centrality, communities, bridges, and revision diffs.</sub> |
-
-| Obsidian 3-Way Note Merge | Obsidian Ink Dark Mode (`LAB` ⇄ `INK`) |
-| :---: | :---: |
-| <img src="apps/studio/screenshots/runtime-obsidian-threeway.png" alt="Obsidian three-way merge conflict review card" width="100%"> | <img src="apps/studio/screenshots/runtime-obsidian-dark.png" alt="Scriptorium 4.0 Studio Obsidian Ink high-contrast dark mode" width="100%"> |
-| <sub>Imports edited Markdown or Bridge JSON proposals, diffs <b>base / current / incoming</b> revisions, and enforces explicit conflict acknowledgment before revising claims.</sub> | <sub>Architectural `1px` hairline grid, `2px` prismatic spectral focal crown, 4-corner viewfinder ticks, and reduced-motion-safe curtain contrast toggle.</sub> |
+| Layer | Path | Responsibility |
+| :--- | :--- | :--- |
+| **Governed Python Host** *(Semantic Authority)* | `apps/host/` | Domain rules, `SupportAssessment/1`, unified `check_release`, `ChapterDesk`, M07 `ReadingCardDesk`, FTS5, LCS collation, `C0–C6` Context Compiler, Lean 4.19.0, publishing & CSRF API |
+| **Rust Core Authority** | `crates/` | SQLite WAL event journal, idempotent receipts, task leases, framed NDJSON IPC probe, 4-protocol gateway contracts, retry/circuit breaker, pure-Rust loopback HTTP/SSE executor |
+| **Studio Frontend** | `apps/studio/` | Optical gallery (`LAB` / `INK`) React + TS workbench with `SupportDesk`, `ChapterDesk`, `ReadingCardDesk`, and default-collapsed experimental modules |
+| **Desktop & Ecosystem** | `apps/desktop/` · `apps/obsidian/` · `scriptorium/` | Isolated Tauri 2 Windows shell (`--no-bundle`), optional Obsidian Bridge plugin, and standalone `3.6.0` MCP/ACP plugin + read-only `?mode=ro` 4.0 Bridge |
 
 <details>
-<summary><b>View term-frequency chart &amp; standalone fixture screenshots</b></summary>
+<summary><b>Expand all 12 MCP tools in the <code>3.6.0</code> Plugin</b></summary>
 
-| Term-Frequency Figures (Matplotlib) | Stale-Revision Detection (Fixture) |
-| :---: | :---: |
-| <img src="apps/studio/screenshots/runtime-figures-png.png" alt="Matplotlib term-frequency chart rendered inside Studio" width="100%"> | <img src="apps/studio/screenshots/desktop-1440x900-revised-stale.png" alt="Fixture mode stale revision alert" width="100%"> |
+| Stage | Tool | Purpose |
+| :--- | :--- | :--- |
+| **Status & Sources** | `research_status` / `source_import` / `sources_list` | Inspect workspace bounds and import/list immutable snapshots |
+| **Search & Verify** | `source_search` / `source_read` / `quote_verify` | Full-text search, Unicode window reading, and exact quote digest checks |
+| **Methodology** | `research_prepare` | Return method contract, writing spec, and source coverage |
+| **Manuscripts** | `manuscript_create` / `manuscript_write_section` / `manuscript_read` / `manuscript_restore_section` | Revision-tracked drafts with inline citation validation |
+| **Export** | `manuscript_export` | Export pinned revision Markdown with footnotes & citation audit |
 
 </details>
 
 ---
 
-## Research Workflow
-
-<p align="center">
-  <img src="docs/assets/evidence-compare.svg" alt="Unverified AI drafting vs Scriptorium evidence-linked workflow" width="98%">
-</p>
-
-| Stage | Studio 4.0 Modules | Core Guarantees |
-| :--- | :--- | :--- |
-| **1. Foundation** | Collection & Library · Full-Text Search (FTS5) · Research Graph | Immutable dual SHA-256 snapshots (raw bytes + normalized body) for TXT, MD, DOCX, TEI-XML, and PDF text layers; trigram prefiltering + exact character match |
-| **2. Evidence & Proof** | Arguments & LCS Collation · 11-Action Dialectic · Formal Proofs · Notebook | Half-open Unicode spans `[start, end)`; LCS character collation; bounded Lean 4.19.0 proofs tied to claim snapshots; AST-gated `python -I` statistical cells |
-| **3. Figures & Press** | Figure IR v2 · Bilingual Manuscript · CSL / Bibliography · Obsidian Merge | Sanitized SVG & allowlisted TikZ; independent `zh` / `en` drafts with `[[id]]` citation coverage; GB/T 7714 / Chicago / APA; Typst PDF, DOCX, and XeLaTeX projects |
-| **4. Governance & Audit** | Model & Cost Desk · 4-Review Gate · Revision History | Role-specific model profiles, prompt preview & per-call consent, `cost=null` reconciliation block, immutable event log, and non-destructive history restore |
-
-> **Methodological discipline:** Scriptorium encodes explicit prompt contracts inspired by *contextualization*, *immanent critique*, and *parallax*, but **never equates literal quote matching with scholarly truth**. Every formal proof applies only to the stated premises and conclusion; final approval remains a human decision.
-
----
-
-## Quick Start
-
-### Option A — Launch Scriptorium 4.0 Local Studio
-
-Requirements: **Python 3.12+**, **Rust stable**, **Node.js 22.12+ & npm**. Optional: **Lean 4.19.0** (`SCRIPTORIUM_LEAN` or `.scriptorium/tools/`) and **XeLaTeX** (`ctex`, `graphicx`, `geometry`) for compiling exported LaTeX ZIPs.
-
-**Windows PowerShell:**
-
-```powershell
-python -m pip install -r apps/host/requirements.txt
-.\studio.ps1 -Rebuild   # first run; later just .\studio.ps1
-```
-
-**macOS / Linux:**
-
-```sh
-python -m pip install -r apps/host/requirements.txt
-cargo build --locked -p scriptorium-cli
-npm --prefix apps/studio ci && npm --prefix apps/studio run build
-python -m apps.host.server
-```
-
-Binds strictly to `127.0.0.1:43127` with per-session CSRF token (`X-Studio`) and strict CSP (`default-src 'self'`). Credentials are read solely from environment variables (`DASHSCOPE_API_KEY`, `OPENALEX_API_KEY`, `MINIMAX_API_KEY`, `ARK_API_KEY`, `SILICONFLOW_API_KEY`, `OPENROUTER_API_KEY`, `ZOTERO_API_KEY`). See [apps/studio/README.md](apps/studio/README.md) and [docs/qwen-acceptance.md](docs/qwen-acceptance.md).
-
-### Option B — Build the Standalone Tauri 2 Desktop (Windows)
-
-```powershell
-cd apps/desktop
-cargo tauri build --no-bundle
-# Output (local, gitignored): src-tauri\target\release\scriptorium-desktop.exe
-```
-
-See [apps/desktop/README.md](apps/desktop/README.md) for prerequisites and platform notes.
-
-### Option C — Install the 3.6.0 MCP / ACP Plugin & Read-Only 4.0 Bridge
-
-```sh
-python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS / Linux:      source .venv/bin/activate
-python -m pip install "git+https://github.com/si126048/scriptorium-agent.git"
-python -m scriptorium doctor
-python -m scriptorium config --host codex --workspace "/ABSOLUTE/PATH/TO/RESEARCH"
-```
-
-Read-only inspection of a 4.0 Studio workspace via MCP (`?mode=ro`):
-
-```sh
-python -m scriptorium studio-bridge --db "/ABSOLUTE/PATH/TO/studio.db"
-```
-
-More guides: [2027H1 Revised Plan](docs/roadmap/development-plan-2027H1.md) · [1845/1888 Study Guide](docs/guides/theses-1845-1888-study-guide.md) · [Eval v0 Harness](docs/guides/eval-v0-harness.md) · [Writing Workflow](docs/writing.md) · [Plugin Integration](docs/plugin-integration.md) · [Migration](docs/migration.md)
-
----
-
-## MCP Tools
-
-| Stage | Tool | Purpose |
-| :--- | :--- | :--- |
-| **Status & Sources** | `research_status` | Inspect workspace state, source count, saved manuscripts, and bounds |
-| | `source_import` / `sources_list` | Import and list immutable primary-source snapshots |
-| **Search & Verify** | `source_search` / `source_read` | Full-text search and Unicode code-point window reading |
-| | `quote_verify` | Exact excerpt matching, duplicate disambiguation, and digest check |
-| **Methodology** | `research_prepare` | Return method contract, writing spec, and source coverage report |
-| **Manuscripts** | `manuscript_create` | Create an empty, revision-tracked manuscript |
-| | `manuscript_write_section` | Save a section while validating citations and revision concurrency |
-| | `manuscript_read` / `manuscript_restore_section` | Read sections, inspect history, and restore as a new revision |
-| **Export** | `manuscript_export` | Export a pinned revision as Markdown with footnotes and citation audit |
-
----
-
 ## Verification
 
-### Default Offline Checks (Zero Secrets, Zero Paid Calls)
+Exact test counts live in CI logs and [docs/acceptance/4.0-engineering-closure-20261225.md](docs/acceptance/4.0-engineering-closure-20261225.md) rather than hardcoded README badges. Full P0–P6 / T01–T22 matrix: [docs/roadmap/status.md](docs/roadmap/status.md).
+
+<details>
+<summary><b>Expand default offline &amp; opt-in verification commands</b></summary>
 
 ```sh
-# 1. Rust core workspace
+# Rust core workspace
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 
-# 2. Python plugin, host, release/SBOM audit & G01–G10 gate
+# Python plugin, host, security/SBOM audit, eval self-test & G01–G10 gate
 ruff check scriptorium tests scripts apps/host
 python -m scriptorium doctor
 python -m pytest -q
 python scripts/verify-plugin.py
 python scripts/verify-release-audit.py
+python scripts/eval_v0_runner.py --self-test
 python scripts/verify-studio-gate.py
 
-# 3. Studio frontend
+# Studio frontend
 cd apps/studio
-npm.cmd run typecheck && npm.cmd run lint && npm.cmd test && npm.cmd run build
-npm.cmd run test:e2e && node runtime-smoke.mjs && node runtime-e2e.mjs
+npm run typecheck && npm run lint && npm test && npm run build
+node runtime-smoke.mjs && node runtime-e2e.mjs
 ```
 
-### Opt-in Live, Evaluation & External-Corpus Scripts
+Opt-in runners: `scripts/verify-openai-acceptance.py` (offline mock by default), `scripts/verify-bailian-acceptance.py`, `scripts/verify-connectors-live.py`, `scripts/fetch-c01-public-domain.py`, `scripts/verify-c01-public-domain.py`, `scripts/verify-m07-local.py`. See [Integrations Reference](docs/guides/integrations-reference.md) and [Eval v0 Harness](docs/guides/eval-v0-harness.md).
 
-| Script | Flag | Purpose & Scope |
-| :--- | :--- | :--- |
-| `scripts/verify-openai-acceptance.py` | `--confirm-paid --model <id> --reserve-micros <n>` | OpenAI Responses (`store: false`) smoke on synthetic short text; **defaults to offline mock** without `--confirm-paid` |
-| `scripts/verify-bailian-acceptance.py` | `--confirm-paid --model <id>` | Live DashScope / Bailian streaming smoke on synthetic short texts (requires transient `DASHSCOPE_API_KEY`) |
-| `scripts/verify-connectors-live.py` | `--confirm-network` | Live read-only Crossref & OpenAlex DOI checks + local Zotero 7 (`23119`) detection; sends zero body text |
-| `scripts/fetch-c01-public-domain.py` | `--confirm-network --out <dir>` | Fetches 6 legal C01 Marx witnesses strictly **outside Git** with dual SHA-256 `manifest.json` & `RIGHTS-MANIFEST.md` |
-| `scripts/verify-c01-public-domain.py` | `--corpus <dir>` | Runs full offline C01 engineering acceptance against the external corpus (FTS5, 1845 vs 1888 collation, Lean 4.19, Notebook, exports) |
-| `scripts/verify-m07-local.py` | `--corpus <dir>` | Runs offline M07 ReadingCard engineering acceptance (`validated: false`, `modelCalls: 0`) |
-| `scripts/eval_v0_runner.py` | `--self-test` / `l1` / `l2` | Offline Stage 3 L1 Unicode anchor check (Wilson 95% CI, fake citation count) & L2 dual-blind Cohen's κ |
+</details>
 
-### Latest Verified Evidence
+## Documentation Map
 
-> Full **P0–P6 work-package status** and **T01–T22 matrix**: [docs/roadmap/status.md](docs/roadmap/status.md). Engineering closure report: [docs/acceptance/4.0-engineering-closure-20261225.md](docs/acceptance/4.0-engineering-closure-20261225.md). Architecture decisions: [docs/adr/ADRs.md](docs/adr/ADRs.md) (ADR-001–015).
+- **Roadmap & Governance:** [2027H1 Revised Plan](docs/roadmap/development-plan-2027H1.md) · [Status Matrix](docs/roadmap/status.md) · [ADRs (001–015)](docs/adr/ADRs.md) · [Closure Report](docs/acceptance/4.0-engineering-closure-20261225.md) · [CHANGELOG](CHANGELOG.md)
+- **Guides:** [1845/1888 Study Guide](docs/guides/theses-1845-1888-study-guide.md) · [Integrations Reference](docs/guides/integrations-reference.md) · [Eval v0 Harness](docs/guides/eval-v0-harness.md) · [Writing Workflow](docs/writing.md) · [Plugin Integration](docs/plugin-integration.md) · [Tauri Desktop](apps/desktop/README.md)
+- **Community & Security:** [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md)
 
-To avoid README badge drift, exact test counts are maintained in the acceptance report and CI runs rather than hardcoded here. Verified local suites include: `cargo fmt`, `cargo clippy -D warnings`, `cargo test --workspace --locked`, `ruff`, `doctor`, `pytest`, `verify-plugin.py`, `verify-release-audit.py`, `verify-openai-acceptance.py` (offline mock), `verify-m07-local.py`, `verify-c01-public-domain.py`, `verify-studio-gate.py` (`G01–G10`), `eval_v0_runner.py --self-test`, Studio `typecheck`/`lint`/`vitest`/`build`, `runtime-smoke.mjs`, and `runtime-e2e.mjs`.
-- **Live Cloud Smoke (1 Provider):** Bailian `deepseek-v4.1-flash-1214` streamed smoke verified on synthetic text; OpenAI Responses live run awaits user-configured `OPENAI_API_KEY`.
-- **Live Connectors:** Crossref & OpenAlex single-work DOI lookup verified; OpenAlex unauthenticated keyword search gated by `daily_budget`; local Zotero 7 skipped when port `23119` is closed.
-- **C01 Legal Corpus Engineering Acceptance:** 6 witnesses outside Git (5 Public Domain + 1 Carl Manchester 2007 CC BY-SA 4.0 / GFDL translation, `143,591` chars) passed offline pipeline acceptance (not human peer review).
+## License & Privacy
 
----
-
-## Remaining Roadmap
-
-To keep claims strictly honest, unfinished work is split into **local engineering modules** and **external / human-gated items**:
-
-### 1. Remaining Local Engineering Modules
-- **P1 Runtime & Gateway:** Move cloud TLS sockets from Python Host into `crates/model-gateway` (loopback SSE is already in Rust); expand the framed IPC worker pool beyond read-only probes; add optional pinned Misaka adapter.
-- **P2 / P3 Studio Depth:** Native PDF.js text-selection overlay (beyond current page-rendered PNG viewer); ProseMirror rich manuscript editor; Graphviz auto-layout, PGFPlots, and Pandoc/citeproc journal backends; dedicated UI panel for sandboxed Research Notebook cells.
-- **P4 Extensions:** Lean first-order logic beyond bounded propositional arguments (currently max 6 symbols / 8 premises); Obsidian Canvas sidecar; automated multi-translator paragraph alignment UI.
-- **P6 Scale:** Multi-user server mode with PostgreSQL and object storage (currently single-user local SQLite).
-
-### 2. External & Human-Gated Items
-- **P0-R / P3 Scholarly Validation:** Copyrighted modern Chinese C01 editions (e.g.,《文集》/《全集》), MEGA² apparatus, 12–18 ReadingCards, 36 micro-tests, human `validated` MethodSpecs, and formal human peer review of C01 drafts.
-- **P1 / P4 Live Services:** Additional cloud LLM providers beyond Bailian; OpenAlex keyword search (`OPENALEX_API_KEY`); live Zotero 7 (`127.0.0.1:23119`) / Web API and NCPSSD testing.
-- **P3 / P6 Installers:** Signed cross-platform NSIS / WiX / DMG / AppImage installers (Windows `.exe` currently builds locally with `--no-bundle`).
-- **P5 Datasets & LoRA Training (0%, deferred):** Licensed corpus curation, dual human annotation, holdout isolation, and GPU LoRA/QLoRA runs.
-
-> **Privacy & Safety:** SQLite workspaces are unencrypted single-user local files — never expose port `43127` externally or commit private libraries, archives, or API keys.
-
----
-
-## Repository Structure
-
-```text
-scriptorium-agent/
-├── scriptorium/          # 3.6.0 MCP / ACP plugin & read-only 4.0 Studio Bridge
-├── integrations/         # 7 host integration config templates
-├── crates/               # 4.0 Rust workspace (cli / storage / model-gateway)
-├── apps/
-│   ├── host/             # 4.0 Python loopback host (Lean, Notebook, Figure IR, CSL, etc.)
-│   ├── studio/           # 4.0 React + TS workbench, Vitest, Playwright & screenshots
-│   ├── desktop/          # Isolated Tauri 2 desktop shell (scriptorium-desktop.exe)
-│   └── obsidian/         # Optional Obsidian Bridge desktop plugin
-├── docs/                 # Guides, ADRs (001–015), roadmap status & SVG brand assets
-├── scripts/              # Packaging, offline G01–G10 gate, eval v0 harness & audits
-└── tests/                # Python unit and boundary tests
-```
-
-## License & Acknowledgments
-
-- Code is licensed under [MIT](LICENSE). Historical attribution notices remain in [NOTICE](NOTICE) and [LICENSE-MISAKA](LICENSE-MISAKA).
-- Methodological contracts are inspired by contextualization (Zhang Yibing), immanent critique (Hegel), and parallax (Žižek). Tool implementations do not claim definitive interpretations of these theories.
+- Code is licensed under [MIT](LICENSE). Attribution notices remain in [NOTICE](NOTICE) and [LICENSE-MISAKA](LICENSE-MISAKA).
+- Local SQLite workspaces are **unencrypted single-user files** — never expose port `43127` externally or commit private libraries, archives, or API keys.
+- Methodological contracts are inspired by contextualization (Zhang Yibing), immanent critique (Hegel), and parallax (Žižek); software checks never substitute for human scholarly judgment.

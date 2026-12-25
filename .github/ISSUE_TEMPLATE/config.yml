@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "2027H1 修订计划与范围冻结 (ADR-015)"
+    url: https://github.com/si126048/scriptorium-agent/blob/main/docs/roadmap/development-plan-2027H1.md
+    about: 提出大功能 PR 前建议先了解当前开发顺序与冻结清单
+  - name: "安全漏洞私密报告"
+    url: https://github.com/si126048/scriptorium-agent/blob/main/SECURITY.md
+    about: 请勿在公开 Issue 披露安全漏洞或任何密钥
