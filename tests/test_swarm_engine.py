@@ -270,10 +270,13 @@ def _cli_binary() -> Path:
 
 
 def _make_workspace(tmp_path: Path):
+    binary = _cli_binary()
+    if not binary.is_file():
+        pytest.skip("scriptorium-cli binary not built in this job")
     lib = tmp_path / "lib"
     lib.mkdir()
     home = tmp_path / "home"
-    return server.Workspace(lib, home, _cli_binary())
+    return server.Workspace(lib, home, binary)
 
 
 def test_extract_json_lenient_and_misaka_hook():
