@@ -1,11 +1,12 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="Scriptorium 4.0 — Read closely. Argue carefully." width="100%">
+  <img src="docs/assets/hero.svg" alt="Scriptorium 4.1 — Read closely. Argue carefully." width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/si126048/scriptorium-agent/actions/workflows/ci.yml"><img src="https://github.com/si126048/scriptorium-agent/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/Preview-v4.0.0--alpha.1-2558d4?style=flat-square" alt="Preview v4.0.0-alpha.1">
-  <img src="https://img.shields.io/badge/Plugin-v3.6.0-111318?style=flat-square" alt="Plugin v3.6.0">
+  <a href="https://github.com/si126048/scriptorium-agent/releases/tag/v4.1.0-alpha.1"><img src="https://img.shields.io/badge/Release-v4.1.0--alpha.1-2558d4?style=flat-square" alt="Release v4.1.0-alpha.1"></a>
+  <img src="https://img.shields.io/badge/Windows-Setup.exe_%2B_Portable-0f766e?style=flat-square" alt="Windows Setup.exe and Portable">
+  <img src="https://img.shields.io/badge/Swarm-Textology_10K-111318?style=flat-square" alt="Textology 10K Swarm">
   <img src="https://img.shields.io/badge/Offline_Gate-G01–G10-0f766e?style=flat-square" alt="Offline Gate G01–G10">
   <img src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" alt="MIT License">
 </p>
@@ -14,148 +15,151 @@
   <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<h3 align="center">An evidence-locked, local-first research workbench for close reading and scholarly writing.</h3>
-<p align="center">Models assist. Deterministic tools verify. Humans decide.</p>
+<h3 align="center">A local-first, evidence-locked multi-agent research swarm &amp; textological studio for humanities and social sciences.</h3>
+<p align="center">Swarms read, diff, debate, and draft in parallel. Code locks every quote to exact Unicode offsets. Humans steer and decide.</p>
 
 <p align="center">
-  <a href="#why-scriptorium">Why</a> ·
-  <a href="#choose-your-path">Start Here</a> ·
-  <a href="#live-academic-showcase--multi-model-test">Live Showcase</a> ·
-  <a href="#studio-40-real-material-preview">Preview</a> ·
-  <a href="#5-minute-walkthrough">Walkthrough</a> ·
-  <a href="#join-us--contribute">Join Us</a> ·
-  <a href="#architecture">Architecture</a>
+  <a href="#download-scriptorium-desktop-no-setup-required">Download</a> ·
+  <a href="#core-features-in-depth">Features</a> ·
+  <a href="#live-18109-char-textology-swarm-showcase">18K Showcase</a> ·
+  <a href="#studio-41-real-material-preview">Preview</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#run-from-source">From Source</a> ·
+  <a href="#join-us--contribute">Join Us</a>
 </p>
 
 ---
 
-## Why Scriptorium?
+## Download Scriptorium Desktop (No Setup Required)
 
-General-purpose AI chats excel at fluent prose — and fail badly at scholarly rigor. When reading primary sources across editions and languages, they routinely **invent quotes**, **mix up editions**, **skip counter-evidence**, and **smooth over real disagreements**.
+No Python, Node.js, or Rust required — download, install (or unzip), enter your API key in the local vault, and start researching immediately.
 
-**Scriptorium** enforces **4 deterministic hard guardrails** locally on your machine:
+| Deliverable | Platform | Notes |
+| :--- | :---: | :--- |
+| **[`Scriptorium-Studio-4.1.0-windows-x64-Setup.exe`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.1.0-alpha.1)** | Windows x64 | One-click NSIS installer (user-level, desktop shortcut, built-in ACL & self-check guard) |
+| **[`scriptorium-desktop-4.1.0-windows-x64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.1.0-alpha.1)** | Windows x64 | Portable archive (~71 MB); unzip and double-click `Scriptorium Studio.exe` |
+| **[`scriptorium-3.6.0-py3-none-any.whl`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.1.0-alpha.1)** | Cross-platform | Standalone MCP / ACP plugin (12 evidence-locked tools for Codex, Cursor, Claude Code, Zed) |
 
-1. **Exact Quote Locks** — Every imported witness gets dual SHA-256 hashes (raw bytes + normalized body), and every excerpt is anchored by half-open **Unicode code-point offsets** `[start, end)`. Modified sources trigger immediate tamper warnings.
-2. **Explicit Support Assessments (`SupportAssessment/1`)** — Links between evidence and claims are no longer bare IDs. Models may only *propose*; an independent human reviewer (never the author or human proposer) must *confirm* or *dispute*, and every weakening counter-evidence must be answered or explicitly preserved.
-3. **Bilingual Independent Chapters (`ChapterDesk`)** — Write standalone English and Chinese chapters sharing the same verified evidence, with paragraph-level claim traceability, self-review blocking, revision-response loops, and exact backend `reusable`/`fingerprintMatch` queue gating.
-4. **Unified Release Gate & Revision Safety** — Draft exports stay available at all times (`DRAFT`), while formal release requires passing `check_release` (confirmed support, addressed counter-evidence, 4 human reviews, and unchanged snapshot fingerprint). Any later edit or history restore invalidates approval automatically.
-
-> **Honest Status (`v4.0.0-alpha.1` Preview):** The core engineering loop is verified end-to-end (`G01–G10`, `runtime-smoke.mjs`, `runtime-e2e.mjs`, and green CI), and live 4-model Alibaba Cloud Bailian testing plus a draft 1845/1888 showcase are now included. Formal human peer review and live OpenAI API verification remain in progress.
-
----
-
-## Choose Your Path
-
-| You Are… | Recommended Entry | Time to First Result |
-| :--- | :--- | :--- |
-| **Humanities / Philosophy Researcher** | Read the [Live 1845/1888 Showcase](examples/theses-1845-1888-showcase/README.md) & launch `4.0` Local Studio (`.\studio.ps1` / `./studio.sh`) | ~5 min (local) |
-| **MCP / IDE Power User** | Install the standalone **`3.6.0` MCP/ACP Plugin** into Codex, Cursor, Claude Code, VS Code, or Zed — zero extra API keys | ~3 min |
-| **Frontend / Desktop / AI Engineer** | Jump to [Architecture](#architecture), [CONTRIBUTING.md](CONTRIBUTING.md), and the [Join Us](#join-us--contribute) tracks | ~10 min |
+> **Privacy & Honesty:** All project databases and API keys stay strictly on your machine (`127.0.0.1` loopback-only; keys live only in workspace `.env.local` and are never written to project files, exports, or Git). Swarm outputs are clearly labeled as **AI drafts pending human revision** — software checks never substitute for peer review.
 
 ---
 
-## Live Academic Showcase & Multi-Model Test
+## Why Scriptorium 4.1?
 
-On **2026-12-25**, we ran all four popular Chinese-ecosystem models on Alibaba Cloud Bailian against real Public Domain German excerpts from Marx's *Thesen über Feuerbach* (1845 notebook vs 1888 Engels edition, Thesis III), then drafted a full bilingual working paper using **`deepseek-v4.1-flash-1214`** with **`glm-5.4`** as independent cross-model reviewer.
+General AI chats write smoothly and fail academically: across editions and languages they **fabricate quotes**, **blend drafts**, **hide counter-evidence**, and **collapse into cliché summaries**. Conversely, overly rigid pre-gated workflows stall creativity by forcing approval clicks on every single step.
 
-| Model ID | Protocol | Result | Citation Retention | Input / Output Tokens | Latency | Notes |
-| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| `deepseek-v4.1-flash-1214` | Chat SSE | Pass | `2 / 2` | `406 / 624` | `9.6 s` | Primary writer in showcase |
-| `qwen3.8-flash` | Chat SSE | Pass | `2 / 2` | `451 / 2136` | `25.9 s` | Passed at `max_tokens=2048` |
-| `glm-5.4` | Chat SSE | Pass | `2 / 2` | `385 / 1712` | `29.4 s` | Independent cross-model reviewer |
-| `kimi-k3.1-pro` | Chat SSE | Pass | `2 / 2` | `476 / 2208` | `47.8 s` | Exposed & fixed `2048` token cap (now `8192`) |
+**Scriptorium 4.1** unites **both worlds** — an autonomous concurrent multi-agent swarm backed by **deterministic philological tools** and optional post-hoc human audit gates:
 
-**Explore the real draft outputs** (clearly marked **`DRAFT`**, awaiting human peer review; all 6 model-proposed `SupportAssessment/1` links remain `proposed`):
-
-- [Showcase Overview](examples/theses-1845-1888-showcase/README.md) · [English Draft (`.md`)](examples/theses-1845-1888-showcase/paper-en-draft.md) · [English Draft (`.docx`)](examples/theses-1845-1888-showcase/paper-en-draft.docx) · [Chinese Draft (`.md`)](examples/theses-1845-1888-showcase/paper-zh-draft.md) · [Sanitized Metrics JSON](examples/theses-1845-1888-showcase/model-benchmark-20261225.json)
+- **Free Swarm Drafting by Default (`Autopilot + Soft Budget`)** — Launch one run, watch concurrent agents search, diff, argue, and draft via live SSE streaming, steer mid-flight, rewrite any section individually, and export `.md`/`.docx` anytime for human editing.
+- **Strict Publication Mode on Demand (`Strict Audit + Hard Gate`)** — Flip one switch for formal peer-review workflows: independent confirmation, mandatory counter-evidence responses, 4-part human sign-off, and snapshot fingerprint invalidation.
 
 ---
 
-## Studio 4.0 Real-Material Preview
+## Core Features in Depth
 
-All four primary screenshots below were captured locally from the live **Rust + Python + React** stack running on **real Public Domain Marx witnesses (1845 DE & 1888 DE)** and **live `deepseek-v4.1-flash-1214` outputs** (zero mock LLM responses, zero credentials, zero private libraries).
+### 1. Exact Quote Locks & Multi-Edition Collation
+- Imports **PDF, TEI-XML, DOCX, TXT, and Markdown** into immutable local snapshots with dual SHA-256 hashes (raw bytes + normalized body) and 5-layer `SourceIdentity/1` provenance (`Work → Expression → Witness → Artifact`).
+- Every excerpt is locked by half-open **Unicode code-point offsets** `[start, end)` with dual printed/file page labels. Silent edits to source files immediately trigger tamper warnings and mark dependent citations stale.
+- Side-by-side reader compares multiple editions (e.g., 1845 manuscript vs 1888 published witness) and jumps straight from any footnote back to its exact character span.
 
-<p align="center">
-  <img src="apps/studio/screenshots/runtime-reader-compare.png" alt="Scriptorium 4.0 live side-by-side collation reader showing 1845 and 1888 German witnesses" width="96%">
-  <br>
-  <sub><b>Dual-Edition Collation Reader (1440×900, real witnesses):</b> 1845 Notebook DE vs 1888 Engels DE side-by-side with Thesis III exact Unicode code-point anchors and explicit <code>literal match ≠ scholarly approval</code> separation.</sub>
-</p>
+### 2. Concurrent Multi-Agent Swarm Engine (`SwarmDesk`)
+- **3 Built-In Presets:**
+  - **`quick`** — 4 parallel sections (~3,000–4,500 chars) for rapid hypothesis checks.
+  - **`deep_adversarial`** — 5 sections (~5,000–7,000 chars) with independent cross-model critic, M07 competing interpretations, and auto-generated argument graph.
+  - **`textology_10k`** *(Flagship)* — Inspired by deep historical-textological close reading: deterministic edition diffing, shared source-term lexicon, M03 symptomatic & contextual analysis, anti-cliché critic, and **7 concurrent micro-depth sections** targeting 10,000–12,500+ chars.
+- **3-Stage Concurrent DAG:**
+  1. **Archaeology & Lexicon** — Parallel `Archivist` & `Philologist` agents call `list_sources`, `search_sources`, `read_passage`, `diff_passages`, `extract_evidence`, and `lexicon_register`.
+  2. **Contextualization, Critique & Outline** — Parallel M03 symptomatic analyst and cross-model anti-cliché critic (e.g., `deepseek-v4.1-flash-1214` vs `glm-5.4`) produce claims, objections, M07 reading cards (`validated: false`), proposed `SupportAssessment/1` rows, `FigureIR/2` graphs, and the section plan.
+  3. **Parallel Section Drafting & Citation Auto-Repair** — Concurrent section writers draft in Chinese, English, or both; every section passes deterministic `verify_citations`, automatically repairing or stripping any unknown IDs before assembly.
+- **Live SSE Streaming, Interactive Checkpoints & Steering:** Powered by authenticated `POST /api/swarm/stream` (token in `X-Studio` header, replayable ring buffer, heartbeats). Run continuously (`Autopilot`) or pause after Stages 1 and 2 (`Interactive Checkpoints`), send live mid-run **steering instructions**, rewrite any single section post-hoc, and resume safely from SQLite checkpoints.
+- **Resilient Runner & Misaka Hook:** `NativeSwarmRunner` combines OpenAI native function calling with inline `<tool_call>` fallback, bounded exponential-backoff retries, and automatic fallback model switching. Includes a pluggable `MisakaAgentRunner` interface (uses `NativeSwarmRunner` out of the box when `misaka` is absent).
 
-| Live Model-Proposed `SupportDesk` | Live DeepSeek `ChapterDesk` (Thesis III) |
+### 3. Deterministic Academic Toolbox
+- **`diff_passages`** — Exact word-level `[-deleted-]` / `{+inserted+}` alignment between witnesses with similarity scoring so models analyze real textual shifts instead of guessing.
+- **`lexicon_register`** — Shared original-language terminology table keeping translations consistent across long multi-section drafts.
+- **`verify_citations`** — Guarantees zero fabricated `[[16-hex-id]]` tokens in final drafts.
+- **`SupportAssessment/1` (`SupportDesk`)** — Explicit `supports / weakens / qualifies / contextualizes / irrelevant` relations with independent review and counter-evidence tracking.
+- **`ReadingCard/1` (M07 `ReadingCardDesk`)** — Competing-interpretation matrix with manual evidence category declaration (`validated` always stays `false`).
+- **`FigureIR/2`** — Auto-generated, sanitized SVG / allowlisted TikZ argument relationship graphs.
+
+### 4. Dual-Mode Governance & Soft Budget
+- **Default `Autopilot + Soft Budget`:** One-click launch, single-model quick setup (optional cross-model critic override), no per-step consent popups, no unknown-pricing lockouts, live token/call telemetry, and immediate `.md`/`.docx` draft export.
+- **Optional `Strict Audit + Hard Gate`:** Full per-request consent, budget reservation caps, `check_release` fingerprint binding, 4-review human sign-off, and non-destructive history restore invalidation.
+
+### 5. Bilingual Independent Chapters & Academic Publishing
+- Standalone Chinese and English manuscripts (`ChapterDesk`) sharing the exact same verified evidence pool, with paragraph-level traceability, review/revise loops, and backend `reusable`/`fingerprintMatch` checks.
+- One-click export to **Markdown, DOCX, LaTeX, Typst, BibTeX, RIS, CSL-JSON (`GB/T 7714`, `Chicago`, `APA`), Obsidian Vault ZIP, and GraphML** — with automatic sequential footnotes and `Crossref` / `OpenAlex` / `Zotero` connector support.
+
+### 6. Local-First Privacy, `.env.local` Key Vault & 15 Providers
+- Supports **15 providers** across 4 normalized streaming protocols (`chat`, `responses`, `messages`, `gemini`), including DeepSeek, Qwen/Bailian, GLM, Kimi, MiniMax, Ark, SiliconFlow, OpenRouter, OpenAI, Anthropic, Gemini, Ollama, vLLM, llama.cpp, and LM Studio.
+- Configure API keys right inside the Desktop/Studio UI — stored solely in `<workspace>/.env.local` (never echoed, exported, logged, or committed to Git).
+- Packaged with **Tauri 2** (strict loopback-only guard, `CREATE_NO_WINDOW`, `--verify-install` self-check) plus a standalone **`3.6.0` MCP/ACP plugin** (12 tools).
+
+---
+
+## Live 18,109-Char `textology_10k` Swarm Showcase
+
+On **2026-12-25**, we ran Scriptorium 4.1's `textology_10k` swarm live on **real Public Domain witnesses** of Marx's *Thesen über Feuerbach* (1845 notebook DE, 1888 Engels DE, 2007 EN) using **`deepseek-v4.1-flash-1214`** + **`glm-5.4`** (cross-model anti-cliché critic):
+
+| Metric | Live Result |
+| :--- | :--- |
+| Completion & Wall Time | `completed` · **`300.1 s`** (`0` retries / `0` fallbacks / `0` unknown usages) |
+| Total Prose Length | **`18,109` pure prose characters** (`19,682` raw draft chars across **7 sections**, `2,144–3,125` chars each) |
+| Citation Integrity | **`strictOk: true`** · `0` unknown IDs · `0` malformed tokens · **`36` verified anchor occurrences** |
+| Streaming & Native Tool Use | **`5,346` SSE `token` frames** · **`28` native `tool_call` / `tool_result` pairs** |
+| Auto-Populated Structures | `5` evidence anchors · `5` claims · `9` proposed `SupportAssessment/1` · `1` M07 card · `1` `FigureIR/2` graph |
+| Token Usage | `125,245` input / `52,834` output (`12` calls) |
+
+> **Notable Finding:** Rather than blindly confirming our input hypothesis, the swarm checked the actual 1845 German witness verbatim and **self-corrected the hypothesis** — showing that `Selbstveränderung` and `revolutionäre Praxis` already appear in the 1845 notebook edition, and reframing the 1888 shift around syntactic rearrangement, compression, and thematic foregrounding.
+
+**Inspect the live outputs** (`AI_DRAFT_PENDING_HUMAN_REVIEW`):
+- [Showcase Overview](examples/theses-1845-1888-showcase/README.md) · [`textology-10k-zh.md`](examples/theses-1845-1888-showcase/textology-10k-zh.md) · [`textology-10k-zh.docx`](examples/theses-1845-1888-showcase/textology-10k-zh.docx) · [`textology-10k-report.json`](examples/theses-1845-1888-showcase/textology-10k-report.json)
+- Earlier 4-model Bailian test (`deepseek-v4.1-flash-1214`, `qwen3.8-flash`, `glm-5.4`, `kimi-k3.1-pro`) + bilingual drafts: [`paper-en-draft.md`](examples/theses-1845-1888-showcase/paper-en-draft.md) · [`paper-zh-draft.md`](examples/theses-1845-1888-showcase/paper-zh-draft.md) · [`model-benchmark-20261225.json`](examples/theses-1845-1888-showcase/model-benchmark-20261225.json)
+
+---
+
+## Studio 4.1 Real-Material Preview
+
+Every screenshot below comes directly from the live **Rust + Python + React** stack running on **real Public Domain Marx witnesses** and **live Bailian model outputs** (zero mock responses, zero API keys, zero private libraries).
+
+| Concurrent Swarm Desk (`textology_10k`) | 18,109-Char Completed Sections & Rewrite Controls |
 | :---: | :---: |
-| <img src="apps/studio/screenshots/runtime-support-desk.png" alt="SupportDesk showing real deepseek-v4.1-flash-1214 model-proposed assessments awaiting human confirmation" width="100%"> | <img src="apps/studio/screenshots/runtime-chapter-desk.png" alt="ChapterDesk showing real deepseek-v4.1-flash-1214 generated chapter with German evidence traceability" width="100%"> |
-| <sub>Real <code>deepseek-v4.1-flash-1214</code> proposals stay strictly <b>pending independent human review</b>. Includes status filters, bounded quote scroll, self-review blocking, and collapsed experimental rail.</sub> | <sub>Standalone chapter drafted live by <code>deepseek-v4.1-flash-1214</code> with paragraph-level German evidence traceability, coverage counters, and unreviewed draft gating.</sub> |
+| <img src="apps/studio/screenshots/runtime-swarm-desk.png" alt="Scriptorium 4.1 SwarmDesk launch bar, presets, local key vault, and completed 3-stage pipeline" width="100%"> | <img src="apps/studio/screenshots/runtime-swarm-results.png" alt="Scriptorium 4.1 SwarmDesk live completed section cards, export buttons, and per-section rewrite controls" width="100%"> |
+| <sub>Preset picker (<code>quick</code> / <code>deep_adversarial</code> / <code>textology_10k</code>), single-model quick setup, optional cross-model critic, local <code>.env.local</code> key vault, and clean soft-budget rail.</sub> | <sub>Parallel DeepSeek writers producing 2,100–3,100-char micro-depth chapters, one-click MD/DOCX export, and post-hoc per-section rewrite controls.</sub> |
 
 <p align="center">
-  <img src="apps/studio/screenshots/runtime-obsidian-dark.png" alt="Scriptorium 4.0 Obsidian Ink dark mode highlighting real 1845 German Thesis III excerpt" width="92%">
+  <img src="apps/studio/screenshots/runtime-reader-compare.png" alt="Scriptorium dual-edition collation reader comparing 1845 and 1888 German witnesses" width="96%">
   <br>
-  <sub><b>High-Contrast Dark Mode (<code>LAB</code> ⇄ <code>INK</code>):</b> Exact Unicode highlight on the real 1845 Thesis III passage containing <code>oder Selbstveränderung</code> and <code>revolutionäre Praxis</code>.</sub>
+  <sub><b>Dual-Edition Collation Reader (1440×900):</b> 1845 Notebook DE vs 1888 Engels DE side-by-side with exact Unicode anchors and explicit <code>literal match ≠ scholarly approval</code> separation.</sub>
 </p>
+
+| Live Model-Proposed `SupportDesk` | Live DeepSeek `ChapterDesk` |
+| :---: | :---: |
+| <img src="apps/studio/screenshots/runtime-support-desk.png" alt="SupportDesk showing model-proposed assessments awaiting human review" width="100%"> | <img src="apps/studio/screenshots/runtime-chapter-desk.png" alt="ChapterDesk showing German evidence traceability" width="100%"> |
 
 <details>
-<summary><b>Expand secondary &amp; experimental module screenshots (collapsed by default per ADR-015)</b></summary>
+<summary><b>Expand dark mode &amp; experimental module screenshots</b></summary>
+
+<p align="center">
+  <img src="apps/studio/screenshots/runtime-obsidian-dark.png" alt="Obsidian Ink dark mode highlighting 1845 German Thesis III" width="92%">
+</p>
 
 | Formal Arguments · Lean 4.19.0 | Research Topology Graph |
 | :---: | :---: |
-| <img src="apps/studio/screenshots/runtime-formal-lean.png" alt="Formal Arguments panel with Lean 4.19.0" width="100%"> | <img src="apps/studio/screenshots/runtime-research-graph.png" alt="Research topology graph" width="100%"> |
+| <img src="apps/studio/screenshots/runtime-formal-lean.png" alt="Formal Arguments panel" width="100%"> | <img src="apps/studio/screenshots/runtime-research-graph.png" alt="Research topology graph" width="100%"> |
 
-| Term-Frequency Figures (Matplotlib) | Obsidian 3-Way Note Merge |
+| Term-Frequency Figures | Obsidian 3-Way Merge |
 | :---: | :---: |
-| <img src="apps/studio/screenshots/runtime-figures-png.png" alt="Matplotlib term-frequency chart" width="100%"> | <img src="apps/studio/screenshots/runtime-obsidian-threeway.png" alt="Obsidian three-way merge conflict review card" width="100%"> |
+| <img src="apps/studio/screenshots/runtime-figures-png.png" alt="Matplotlib term-frequency chart" width="100%"> | <img src="apps/studio/screenshots/runtime-obsidian-threeway.png" alt="Obsidian three-way merge card" width="100%"> |
 
 </details>
-
----
-
-## 5-Minute Walkthrough
-
-### Launch `4.0` Local Studio
-
-Requirements: **Python 3.12+**, **Rust stable**, **Node.js 22.12+ & npm**. Optional: **Lean 4.19.0** (`SCRIPTORIUM_LEAN`) and **XeLaTeX** for LaTeX ZIP compilation.
-
-**Windows PowerShell:**
-```powershell
-python -m pip install -r apps/host/requirements.txt
-.\studio.ps1 -Rebuild   # first run; later just .\studio.ps1
-```
-
-**macOS / Linux:**
-```sh
-python3 -m pip install -r apps/host/requirements.txt
-./studio.sh --rebuild   # first run; later just ./studio.sh
-```
-
-The workbench opens at **`http://127.0.0.1:43127/`** (loopback-only, per-session CSRF token, strict CSP). API keys are optional and read **solely** from shell environment variables — see [.env.example](.env.example) and [Integrations Reference](docs/guides/integrations-reference.md).
-
-### What to Try First (4 Steps)
-
-1. **Import & Read** — Create a project, import two TXT/MD/DOCX/TEI-XML/PDF witnesses, and open side-by-side comparison.
-2. **Quote & Assess** — Highlight text to lock exact Unicode excerpts, register a claim, then open **Evidence & Arguments → `SupportDesk`** to propose a relation, test self-review blocking, and filter by pending/counter-evidence.
-3. **Draft & Trace** — Open **Manuscript & Press → `ChapterDesk`**, write standalone English / Chinese paragraphs citing `[[evidence_id]]`, inspect paragraph-level claim traceability, and run an independent review/revise loop.
-4. **Export Draft vs Formal** — Export `DRAFT` Markdown/DOCX/LaTeX anytime; complete 4 reviews + confirmed support assessments to unlock formal approval, then test non-destructive history restore.
-
-> Prefer using your existing AI host? Grab `scriptorium-3.6.0-py3-none-any.whl` from [GitHub Releases](https://github.com/si126048/scriptorium-agent/releases), run `python -m pip install scriptorium-3.6.0-py3-none-any.whl`, verify with `python -m scriptorium doctor`, and generate config with `python -m scriptorium config --host codex --workspace "/ABS/PATH"`.
-
----
-
-## Join Us & Contribute
-
-We are actively looking for fellow builders and scholars who care about **verifiable humanities AI** rather than hype. Open a [Join & Collaborate Issue](https://github.com/si126048/scriptorium-agent/issues/new?template=collaborator_join.yml) or read [CONTRIBUTING.md](CONTRIBUTING.md).
-
-| Track | What You Can Own Right Away | Ideal Background |
-| :--- | :--- | :--- |
-| **Humanities & Philosophy Fellows** | Author Phase 0 ReadingCards (M07/M03), verify 1845/1888 witness collations, help design & blind-rate Stage 3 L1/L2 rubrics | Philosophy, history, philology, comparative lit (no coding needed) |
-| **Frontend & Desktop Engineers** | Native PDF.js text-selection overlay, accessibility/keyboard refinements, macOS/Linux testing & Tauri 2 packaging feedback | React + TypeScript, Vite, Playwright, Tauri 2 |
-| **Backend & Ecosystem Engineers** | Zotero 7 / Obsidian live workflows, `eval_v0_runner.py` extensions, CI stability & documentation polish | Python 3.12+, Rust, SQLite |
-
-> **Scope Discipline ([ADR-015](docs/adr/ADRs.md)):** Until our first real bilingual study completes, we intentionally **freeze** Lean FOL expansion, dedicated Notebook UI, PGFPlots/Graphviz/Pandoc journal styles, moving cloud TLS into Rust, persistent IPC pools, PostgreSQL multi-user servers, and P5 LoRA training.
 
 ---
 
 ## Architecture
 
 <p align="center">
-  <img src="docs/assets/architecture-4.0.svg" alt="Scriptorium 4.0 four-tier system architecture and trust boundaries" width="100%">
+  <img src="docs/assets/architecture-4.0.svg" alt="Scriptorium system architecture and trust boundaries" width="100%">
 </p>
 
 <p align="center">
@@ -164,39 +168,61 @@ We are actively looking for fellow builders and scholars who care about **verifi
 
 | Layer | Path | Responsibility |
 | :--- | :--- | :--- |
-| **Governed Python Host** *(Semantic Authority)* | `apps/host/` | Domain rules, `SupportAssessment/1`, unified `check_release`, `ChapterDesk`, M07 `ReadingCardDesk`, FTS5, LCS collation, `C0–C6` Context Compiler, Lean 4.19.0, publishing & CSRF API |
-| **Rust Core Authority** | `crates/` | SQLite WAL event journal, idempotent receipts, task leases, framed NDJSON IPC probe, 4-protocol gateway contracts, retry/circuit breaker, pure-Rust loopback HTTP/SSE executor |
-| **Studio Frontend** | `apps/studio/` | Optical gallery (`LAB` / `INK`) React + TS workbench with `SupportDesk`, `ChapterDesk`, `ReadingCardDesk`, and default-collapsed experimental modules |
-| **Desktop & Ecosystem** | `apps/desktop/` · `apps/obsidian/` · `scriptorium/` | Isolated Tauri 2 Windows shell (`--no-bundle`), optional Obsidian Bridge plugin, and standalone `3.6.0` MCP/ACP plugin + read-only `?mode=ro` 4.0 Bridge |
+| **Swarm & Governed Python Host** | `apps/host/` | `swarm.py` DAG & SSE broker, `agent_runner.py` (native tool loop + Misaka hook), `swarm_tools.py` (`diff_passages`, `lexicon_register`, `verify_citations`), `SupportAssessment/1`, `ChapterDesk`, M07 cards, FTS5, publishing & `.env.local` vault |
+| **Rust Persistence & Runtime** | `crates/` | SQLite WAL event journal, idempotent receipts, task leases, framed NDJSON IPC probe, 4-protocol gateway contracts, retry/circuit breaker, pure-Rust loopback SSE executor |
+| **Studio Frontend** | `apps/studio/` | Optical gallery (`LAB` / `INK`) React + TS workbench with `SwarmDesk`, `SupportDesk`, `ChapterDesk`, `ReadingCardDesk`, and collapsed-by-default experimental modules |
+| **Desktop & Ecosystem** | `apps/desktop/` · `scripts/` · `scriptorium/` | Tauri 2 shell (`--verify-install`, `CREATE_NO_WINDOW`), PyInstaller + NSIS packager (`build-desktop-bundle.py`), optional Obsidian plugin, and standalone `3.6.0` MCP/ACP plugin |
 
-<details>
-<summary><b>Expand all 12 MCP tools &amp; offline verification commands</b></summary>
+---
 
-| Stage | Tool | Purpose |
-| :--- | :--- | :--- |
-| **Status & Sources** | `research_status` / `source_import` / `sources_list` | Inspect workspace bounds and import/list immutable snapshots |
-| **Search & Verify** | `source_search` / `source_read` / `quote_verify` | Full-text search, Unicode window reading, and exact quote digest checks |
-| **Methodology** | `research_prepare` | Return method contract, writing spec, and source coverage |
-| **Manuscripts** | `manuscript_create` / `manuscript_write_section` / `manuscript_read` / `manuscript_restore_section` | Revision-tracked drafts with inline citation validation |
-| **Export** | `manuscript_export` | Export pinned revision Markdown with footnotes & citation audit |
+## Run from Source
+
+Requirements: **Python 3.12+**, **Rust stable**, **Node.js 22.12+ & npm**. Optional: **NSIS** (for `Setup.exe`), **PyInstaller** (for standalone bundle), **Lean 4.19.0**, **XeLaTeX**.
+
+```powershell
+# Windows PowerShell — Launch Studio from source
+python -m pip install -r apps/host/requirements.txt
+.\studio.ps1 -Rebuild
+
+# Build standalone Windows Setup.exe + portable ZIP (~71 MB)
+python scripts/build-desktop-bundle.py
+```
 
 ```sh
+# macOS / Linux — Launch Studio from source
+python3 -m pip install -r apps/host/requirements.txt
+./studio.sh --rebuild
+```
+
+```sh
+# Verification suite
 cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 ruff check scriptorium tests scripts apps/host && python -m scriptorium doctor && python -m pytest -q
 python scripts/verify-plugin.py && python scripts/verify-release-audit.py && python scripts/eval_v0_runner.py --self-test && python scripts/verify-studio-gate.py
 cd apps/studio && npm run typecheck && npm run lint && npm test && npm run build && node runtime-smoke.mjs && node runtime-e2e.mjs
 ```
 
-</details>
+---
 
-## Documentation Map
+## Join Us & Contribute
 
-- **Roadmap & Governance:** [2027H1 Revised Plan](docs/roadmap/development-plan-2027H1.md) · [Status Matrix](docs/roadmap/status.md) · [ADRs (001–015)](docs/adr/ADRs.md) · [Closure Report](docs/acceptance/4.0-engineering-closure-20261225.md) · [CHANGELOG](CHANGELOG.md)
-- **Guides & Showcase:** [Live 1845/1888 Showcase](examples/theses-1845-1888-showcase/README.md) · [1845/1888 Study Guide](docs/guides/theses-1845-1888-study-guide.md) · [Integrations Reference](docs/guides/integrations-reference.md) · [Eval v0 Harness](docs/guides/eval-v0-harness.md) · [Tauri Desktop](apps/desktop/README.md)
+We are actively welcoming fellow builders and humanities researchers! Open a [Join & Collaborate Issue](https://github.com/si126048/scriptorium-agent/issues/new?template=collaborator_join.yml) or read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+| Track | What You Can Own Right Away | Ideal Background |
+| :--- | :--- | :--- |
+| **Humanities & Textology Fellows** | Evaluate 18K swarm drafts, author M07/M03 ReadingCards, verify multi-edition collations & blind-rate L1/L2 rubrics | Philosophy, history, philology, comparative lit (no coding needed) |
+| **Frontend & Desktop Engineers** | Polish `SwarmDesk` real-time visualization, PDF.js text-selection overlay, macOS/Linux desktop builds & accessibility | React + TypeScript, Vite, Playwright, Tauri 2 |
+| **Agent & Backend Engineers** | Strengthen `lexicon_register` scheduling, optional Misaka-Agent runtime integration, Zotero 7 / Obsidian live workflows & CI | Python 3.12+, Rust, SQLite |
+
+## Documentation & Community
+
+- **Plans & Records:** [2027H1 Plan](docs/roadmap/development-plan-2027H1.md) · [Status Matrix](docs/roadmap/status.md) · [ADRs (001–015)](docs/adr/ADRs.md) · [Closure Report](docs/acceptance/4.0-engineering-closure-20261225.md) · [CHANGELOG](CHANGELOG.md)
+- **Guides & Showcases:** [1845/1888 Showcases](examples/theses-1845-1888-showcase/README.md) · [Study Guide](docs/guides/theses-1845-1888-study-guide.md) · [Integrations Reference](docs/guides/integrations-reference.md) · [Eval v0 Harness](docs/guides/eval-v0-harness.md) · [Tauri Desktop](apps/desktop/README.md)
 - **Community & Security:** [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md)
 
 ## License & Privacy
 
-- Code is licensed under [MIT](LICENSE). Attribution notices remain in [NOTICE](NOTICE) and [LICENSE-MISAKA](LICENSE-MISAKA).
-- Local SQLite workspaces are **unencrypted single-user files** — never expose port `43127` externally or commit private libraries, archives, or API keys.
-- Methodological contracts are inspired by contextualization (Zhang Yibing), immanent critique (Hegel), and parallax (Žižek); software checks never substitute for human scholarly judgment.
+- Licensed under [MIT](LICENSE). Attribution notices in [NOTICE](NOTICE) and [LICENSE-MISAKA](LICENSE-MISAKA).
+- Local SQLite workspaces and `.env.local` are **unencrypted single-user files** — never expose port `43127` externally or commit private libraries, archives, or API keys.
+- Methodological design draws inspiration from contextualization (Zhang Yibing), immanent critique (Hegel), and parallax (Žižek). Software checks never replace human scholarly judgment.

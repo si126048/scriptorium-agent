@@ -49,7 +49,7 @@
     <!-- Top meta strip -->
     <g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" letter-spacing="1.45" fill="#5b6472">
       <circle cx="66" cy="29" r="3" fill="#2558d4"/>
-      <text x="78" y="33">SCRIPTORIUM 4.0 · RUST WAL RUNTIME · STUDIO &amp; TAURI 2 DESKTOP · v3.6 PLUGIN</text>
+      <text x="78" y="33">SCRIPTORIUM 4.1 · CONCURRENT RESEARCH SWARM · TEXTOLOGY 10K · WINDOWS DESKTOP EXE</text>
       <text x="1214" y="33" text-anchor="end">OPTICAL RESEARCH WORKBENCH</text>
     </g>
 
@@ -62,7 +62,7 @@
     </g>
 
     <text x="126" y="106" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif" font-size="27" font-weight="700" fill="#0f1115" letter-spacing="-0.5">Scriptorium</text>
-    <text x="127" y="128" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#6b7280">原典精读 · 证据核验 · 可修订学术工作台</text>
+    <text x="127" y="128" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="12.5" fill="#6b7280">Evidence-Locked Multi-Agent Swarm · Textology Studio</text>
 
     <!-- Display headline -->
     <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif" font-size="54" font-weight="700" letter-spacing="-1.7">
@@ -76,8 +76,8 @@
     <rect x="156" y="288" width="140" height="3" rx="1.5" fill="#0f1115" fill-opacity="0.14"/>
 
     <!-- Subtitle -->
-    <text x="56" y="319" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="15.5" fill="#1f2937" font-weight="500">把原典校读、形式化论证、可复现图形与双语排版，收敛进同一本地工作台。</text>
-    <text x="56" y="340" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif" font-size="12.5" fill="#6b7280">Local-first Rust WAL runtime · Python governed host · React Studio · Tauri 2 · MCP/ACP.</text>
+    <text x="56" y="319" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif" font-size="15.5" fill="#1f2937" font-weight="500">Close reading, cross-edition diff, concurrent 10K-word drafting &amp; bilingual publishing.</text>
+    <text x="56" y="340" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif" font-size="12.5" fill="#6b7280">Local-first Rust WAL runtime · Streaming Python Swarm Host · Tauri 2 Desktop · MCP/ACP.</text>
 
     <!-- Bottom colophon -->
     <g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10.5" fill="#5b6472" letter-spacing="1.05">
@@ -127,9 +127,9 @@
     <g transform="translate(790 290)">
       <rect width="434" height="58" rx="10" fill="url(#darkCard)"/>
       <text x="18" y="23" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="10" font-weight="700" fill="#93b4fb" letter-spacing="1.1">04 / GATEWAY &amp; DESKTOP</text>
-      <text x="18" y="43" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif" font-size="14" font-weight="600" fill="#ffffff">4-protocol SSE gateway, Notebook &amp; Tauri 2</text>
+      <text x="18" y="43" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif" font-size="14" font-weight="600" fill="#ffffff">Streaming SSE Swarm, .env.local Vault &amp; Setup.exe</text>
       <rect x="330" y="11" width="86" height="18" rx="9" fill="#2558d4"/>
-      <text x="373" y="23.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="9.2" font-weight="700" fill="#ffffff" letter-spacing="0.4">4.0 RUNTIME</text>
+      <text x="373" y="23.5" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Consolas,monospace" font-size="9.2" font-weight="700" fill="#ffffff" letter-spacing="0.4">4.1 SWARM</text>
     </g>
 
     <rect x="0.75" y="0.75" width="1278.5" height="418.5" rx="19.5" fill="none" stroke="#e2e5ec" stroke-width="1.5"/>

@@ -1,0 +1,93 @@
+{
+  "projectId": "875b030575fa43bd",
+  "runId": "019a7ffe31504509",
+  "status": "completed",
+  "error": null,
+  "elapsedSecs": 300.1,
+  "totalChars": 18109,
+  "rawDraftLen": 19682,
+  "sections": [
+    {
+      "title": "导论：从“增加革命实践”到异文构境的重审",
+      "chars": {
+        "zh": 2144
+      },
+      "status": "done"
+    },
+    {
+      "title": "原典次序与版本构境：布鲁塞尔笔记手稿与1888附录刊本",
+      "chars": {
+        "zh": 2284
+      },
+      "status": "done"
+    },
+    {
+      "title": "L15异文群：感性人的活动、主体性与叙事化改写",
+      "chars": {
+        "zh": 2536
+      },
+      "status": "done"
+    },
+    {
+      "title": "L23与L25论证链：环境改变、教育者被教育、自我改变与革命实践",
+      "chars": {
+        "zh": 3125
+      },
+      "status": "done"
+    },
+    {
+      "title": "L29与术语论战：世俗家庭、理论—实践双重否定及引号中的革命实践",
+      "chars": {
+        "zh": 2695
+      },
+      "status": "done"
+    },
+    {
+      "title": "竞争解释的拆解：润色说、政治化说与认识论校正说",
+      "chars": {
+        "zh": 2702
+      },
+      "status": "done"
+    },
+    {
+      "title": "结论：实践概念的构境位移与可核验的文本学步骤",
+      "chars": {
+        "zh": 2351
+      },
+      "status": "done"
+    }
+  ],
+  "evidenceCount": 5,
+  "lexiconCount": 0,
+  "claimsCount": 5,
+  "assessmentsCount": 9,
+  "m07CardsCount": 1,
+  "figureIrsCount": 1,
+  "citations": {
+    "ok": true,
+    "strictOk": true,
+    "validCount": 5,
+    "totalOccurrences": 36,
+    "unknownIds": [],
+    "outsideIds": [],
+    "malformedCount": 0,
+    "charCount": 18109,
+    "citationDensityPer600": 1.19,
+    "summary": "valid=5, unknown=0, malformed=0, chars=18109"
+  },
+  "callCount": 12,
+  "inputTokens": 125245,
+  "outputTokens": 52834,
+  "usageUnknownCount": 0,
+  "sseEventCounts": {
+    "run_start": 1,
+    "stage_change": 3,
+    "agent_start": 12,
+    "token": 5346,
+    "tool_call": 28,
+    "tool_result": 28,
+    "agent_done": 12,
+    "section_done": 7,
+    "run_done": 1
+  }
+}

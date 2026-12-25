@@ -4,6 +4,31 @@
 
 所有重要版本变动均记录于此。版本号遵循语义化规范；带 `-alpha` / `-beta` 后缀的为公开预览版。
 
+## [v4.1.0-alpha.1] - 2026-12-25（预览版）
+
+> **定位：** 面向所有人文研究者的重大可用性与桌面打包版本。现在无需安装 Python / Node / Rust 即可直接双击安装或解压使用，支持本机 `.env.local` 密钥金库、并发流式研究蜂群，以及面向《回到列宁》式历史文本学的万字级深研工作台。
+
+### 新增
+- **并发多 Agent 研究蜂群引擎（`apps/host/swarm.py`、`agent_runner.py`、`swarm_tools.py`）**：3 阶段并发 DAG（显微考古与词源建档 → 构境论/M03/M07 与反套话对抗 → 并发分节深写与引文自修），内置 `quick`、`deep_adversarial` 与旗舰预设 **`textology_10k`**。
+- **原生流式工具循环与 Misaka 可插拔接口**：`NativeSwarmRunner` 支持 OpenAI 原生 function calling 与 `<tool_call>` 容错回退、指数退避重试、备用模型自动降级，以及 `MisakaAgentRunner` 检测钩子。
+- **确定性学术工具箱**：激活 `diff_passages`（逐词异文对齐）、`lexicon_register`（原语词谱系表）、`verify_citations`（引文自动修复 + 硬剔除未知 ID）、`upsert_claim_and_assessment`、`record_debate`、`save_m07_card` 与自动生成 `FigureIR/2` 论证图。
+- **实时 SSE 流式推送、阶段交互推进与随时插话（`SwarmDesk.tsx`）**：鉴权 `POST /api/swarm/stream` 环形缓冲 SSE（支持断线重放与心跳）；一键切换「一路跑到底 / 阶段交互推进」；运行中常驻底部实时插话纠偏输入框；支持单节局部重写与随时导出 `.md`/`.docx`（诚实标明 AI 蜂群初稿）。
+- **双模式治理与软预算**：新增 `governanceMode = "autopilot" | "strict"` 与 `budgetPolicy = "soft" | "hard"`，在 `ModelDesk` 与 `SwarmDesk` 提供一键全配，完整保留旧版严格门禁测试兼容。
+- **本机 `.env.local` 密钥金库（`saveApiKey`）**：在界面内保存/清除供应商 API Key，绝不写入 SQLite、快照、导出或接口回显。
+- **零依赖 Windows 桌面安装包与便携包**：升级 Tauri 2 桌面壳（`apps/desktop/`），支持独立打包目录发现、`CREATE_NO_WINDOW` 无黑窗启动与 `--verify-install` 自检；新增 `scripts/build-desktop-bundle.py`、`scripts/host_entry.py` 与 `scripts/installer.nsi`（内置 `*S-1-15-2-1:(OI)(CI)(RX)` ACL 防护），产出 **`Scriptorium-Studio-4.1.0-windows-x64-Setup.exe`** 与 **`scriptorium-desktop-4.1.0-windows-x64-portable.zip`**。
+- **18,109 字真实 `textology_10k` 实跑范例**：基于 1845/1888 德语双稿 + 2007 英译实跑 `deepseek-v4.1-flash-1214` + `glm-5.4`（`strictOk: true`、`0` 未知 ID、`36` 次锚点引用、`28` 次原生工具调用、`5,346` 帧 SSE 流）。
+
+### 修复
+- 移除 AI 蜂群初稿声明中的字面双中括号，确保导出 `.md`/`.docx` 恒通过引用校验。
+- 软预算模式下隐藏左侧栏红色「待对账」误报徽标。
+- 排除 `scipy / pandas / numba / llvmlite` 等无关重依赖，便携包体积瘦身至约 **71 MB**。
+
+### 随附制品
+- `Scriptorium-Studio-4.1.0-windows-x64-Setup.exe`、`scriptorium-desktop-4.1.0-windows-x64-portable.zip`、`scriptorium-desktop-4.1.0-windows-x64-SHA256SUMS.txt`
+- `scriptorium-3.6.0-py3-none-any.whl`、`scriptorium-3.6.0-plugin.zip`、`manifest.json`
+
+---
+
 ## [v4.0.0-alpha.1] - 2026-12-25（预览版）
 
 > **定位：** 面向早期试用与同好招募的首个 4.0 公开预览版。核心工程流程已通过离线 `G01–G10`、`runtime-smoke.mjs`、`runtime-e2e.mjs` 与远端 CI；已补充百炼 4 模型实测与 1845/1888 真实公版语料草稿范例，**正式人工同行评审仍待完成。**

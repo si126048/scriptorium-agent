@@ -4,6 +4,31 @@
 
 All notable changes are documented in this file. Versioning follows Semantic Versioning; tags with `-alpha` or `-beta` suffixes are public pre-releases.
 
+## [v4.1.0-alpha.1] - 2026-12-25 (Pre-release)
+
+> **Scope:** Major usability, multi-agent swarm, and standalone Windows desktop release. Researchers can now install and run Scriptorium with **zero Python / Node / Rust setup**, configure API keys locally in `.env.local`, and run streaming concurrent research swarms producing 10K–18K-word anchored drafts ready for post-hoc human editing.
+
+### Added
+- **Concurrent Multi-Agent Swarm Engine (`apps/host/swarm.py`, `agent_runner.py`, `swarm_tools.py`):** 3-stage concurrent DAG (`Archaeology & Lexicon` → `Contextualization, M03/M07 & Anti-Cliche Critique` → `Parallel Section Writing & Citation Repair`) with 3 built-in presets (`quick`, `deep_adversarial`, and flagship **`textology_10k`**).
+- **Native Streaming Tool Loop & Pluggable Misaka Hook:** `NativeSwarmRunner` supports OpenAI native function calling with inline `<tool_call>` fallback, bounded exponential-backoff retries, optional fallback model switching, and `MisakaAgentRunner` detection hook.
+- **Deterministic Academic Toolbox:** Activated `diff_passages` (word-level edition alignment), `lexicon_register` (shared terminology register), `verify_citations` (automatic repair + hard strip of unknown IDs), `upsert_claim_and_assessment`, `record_debate`, `save_m07_card`, and auto-generated `FigureIR/2` argument graphs.
+- **Live SSE Streaming, Interactive Checkpoints & Steering (`SwarmDesk.tsx`):** Authenticated `POST /api/swarm/stream` SSE broker with replay and heartbeats; switch seamlessly between `Autopilot` and `Interactive Checkpoints`; inject mid-run `Live Steer` instructions; rewrite any individual section post-hoc; export `.md`/`.docx` anytime with explicit AI draft notices.
+- **Dual-Mode Governance & Soft Budget:** Added `governanceMode = "autopilot" | "strict"` and `budgetPolicy = "soft" | "hard"` with one-click `configureQuick` setup in `ModelDesk` and `SwarmDesk` (preserving 100% legacy strict tests).
+- **Local `.env.local` Credential Vault (`saveApiKey`):** Save/clear provider API keys inside your local workspace without ever storing keys in SQLite, snapshots, exports, or responses.
+- **Standalone Windows Desktop Packaging:** Updated Tauri 2 shell (`apps/desktop/`) with bundled runtime discovery, `CREATE_NO_WINDOW`, and `--verify-install` self-check; added `scripts/build-desktop-bundle.py`, `scripts/host_entry.py`, and `scripts/installer.nsi` (proactive `*S-1-15-2-1:(OI)(CI)(RX)` ACL guard) producing both **`Scriptorium-Studio-4.1.0-windows-x64-Setup.exe`** and **`scriptorium-desktop-4.1.0-windows-x64-portable.zip`**.
+- **Live 18,109-Character `textology_10k` Showcase:** Verified on real 1845/1888 German + 2007 English witnesses with `deepseek-v4.1-flash-1214` + `glm-5.4` (`strictOk: true`, `0` unknown IDs, `36` anchors, `28` native tool calls, `5,346` SSE frames).
+
+### Fixed
+- Removed literal double brackets from AI draft notice headers so exported `.md`/`.docx` files always pass citation bracket validation.
+- Hid the red `Pending Reconciliation` sidebar badge when `budgetPolicy === "soft"`.
+- Excluded heavy unused libraries (`scipy`, `pandas`, `numba`, `llvmlite`, etc.) from PyInstaller builds, shrinking the portable bundle to **~71 MB**.
+
+### Included Artifacts
+- `Scriptorium-Studio-4.1.0-windows-x64-Setup.exe`, `scriptorium-desktop-4.1.0-windows-x64-portable.zip`, `scriptorium-desktop-4.1.0-windows-x64-SHA256SUMS.txt`
+- `scriptorium-3.6.0-py3-none-any.whl`, `scriptorium-3.6.0-plugin.zip`, `manifest.json`
+
+---
+
 ## [v4.0.0-alpha.1] - 2026-12-25 (Pre-release)
 
 > **Scope:** First public preview of Scriptorium 4.0 for early adopters and prospective collaborators. Core engineering workflows pass offline `G01–G10`, `runtime-smoke.mjs`, `runtime-e2e.mjs`, and remote CI. Live 4-model Alibaba Cloud Bailian checks and a draft 1845/1888 showcase have been added; **formal human peer review remains pending.**
