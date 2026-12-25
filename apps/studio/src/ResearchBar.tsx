@@ -4,6 +4,7 @@ import {
   BookMarked,
   BookText,
   ChartNoAxesCombined,
+  Cpu,
   FilePenLine,
   FolderOpen,
   History,
@@ -36,6 +37,7 @@ import { ResearchGraph } from "./ResearchGraph";
 import { Bibliography } from "./Bibliography";
 import { NoteBridge } from "./NoteBridge";
 import { FormalArguments } from "./FormalArguments";
+import { SwarmDesk } from "./SwarmDesk";
 
 export { Choose };
 export type { Desk, ResearchTabId };
@@ -52,6 +54,7 @@ type TabDef = {
 const TABS: readonly TabDef[] = [
   { id: "collection", label: "项目与馆藏", Icon: Library, group: "研究基础", topBar: true },
   { id: "fulltext", label: "全文检索", Icon: Search, group: "研究基础", topBar: true },
+  { id: "swarm", label: "蜂群研究", Icon: Cpu, group: "研究基础", topBar: true },
   { id: "arguments", label: "证据与论证", Icon: Blocks, group: "论证与检验", topBar: true },
   { id: "discussion", label: "研究讨论", Icon: MessagesSquare, group: "论证与检验", topBar: true },
   { id: "manuscript", label: "文稿与出版", Icon: FilePenLine, group: "出版与协作", topBar: true },
@@ -230,11 +233,12 @@ export function ResearchBar({
       const total = w ? Object.keys(w.annotations).length : 0;
       return total ? { text: String(total) } : undefined;
     })(),
-    models: w?.calls.some((c) => c.cost === null)
-      ? { text: "待对账", tone: "alert" }
-      : w?.calls.length
-        ? { text: String(w.calls.length) }
-        : undefined,
+    models:
+      w?.budgetPolicy !== "soft" && w?.calls.some((c) => c.cost === null)
+        ? { text: "待对账", tone: "alert" }
+        : w?.calls.length
+          ? { text: String(w.calls.length) }
+          : undefined,
     history: s.events.length ? { text: String(s.events.length) } : undefined,
   };
 
@@ -421,6 +425,7 @@ export function ResearchBar({
             <fieldset disabled={busy} className="rt-panel" key={activeTab}>
               {activeTab === "collection" && <CollectionPanel {...desk} />}
               {activeTab === "fulltext" && <FullText {...desk} locate={loc} />}
+              {activeTab === "swarm" && <SwarmDesk {...desk} />}
               {activeTab === "graph" && <ResearchGraph {...desk} locate={loc} />}
               {activeTab === "arguments" && (
                 <ArgumentsPanel {...desk} locate={loc} />

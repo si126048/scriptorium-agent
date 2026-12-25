@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, BookText, NotebookPen, Sigma } from "lucide-react";
-import { act } from "./adapters/runtime";
+import { act, request } from "./adapters/runtime";
 import { ChapterDesk } from "./ChapterDesk";
 import { Choose, type Desk } from "./ResearchBar";
 
@@ -515,6 +515,26 @@ export function ModelDesk({ s, home, save, report }: Desk) {
   const [limit, amount] = useState("0");
   const [ack, consent] = useState(false);
   const [previewRev, rev] = useState(0);
+  const [quickProv, setQuickProv] = useState(w.roles["主研"] ?? "Qwen");
+  const [quickModel, setQuickModel] = useState(
+    w.roleProfiles["主研"]?.model ?? "deepseek-v4.1-flash-1214",
+  );
+  const [quickCriticModel, setQuickCriticModel] = useState(
+    w.roleProfiles["审稿"]?.model &&
+      w.roleProfiles["审稿"]?.model !== w.roleProfiles["主研"]?.model
+      ? w.roleProfiles["审稿"].model
+      : "",
+  );
+  const [apiKeyInput, setApiKeyInput] = useState("");
+  const [keyStatusMsg, setKeyStatusMsg] = useState("");
+  const [keyConfiguredOverride, setKeyConfiguredOverride] = useState<
+    Record<string, boolean>
+  >({});
+  const govMode = w.governanceMode ?? "strict";
+  const budPolicy = w.budgetPolicy ?? "hard";
+  const quickMeta = home.providers[quickProv];
+  const quickConfigured =
+    keyConfiguredOverride[quickProv] ?? Boolean(quickMeta?.configured);
   const meta = home.providers[provider]!;
   const url = meta.local
     ? "http://127.0.0.1:" + port + "/v1/chat/completions"
@@ -587,8 +607,135 @@ export function ModelDesk({ s, home, save, report }: Desk) {
             按角色独立绑定本机或云端文本模型。凭据仅从启动环境变量读取，每次调用均需手工确认预览与预留预算。
           </p>
         </div>
-        {blocked && <span className="badge badge-stale">有待对账调用</span>}
+        {blocked && budPolicy !== "soft" && (
+          <span className="badge badge-stale">有待对账调用</span>
+        )}
       </div>
+
+      <section className="rt-card rt-stack" aria-label="一键快捷配置与运行模式">
+        <div className="rt-card-head">
+          <h4>一键快捷配置与运行模式</h4>
+          <span className={`badge ${govMode === "autopilot" ? "badge-matched" : "badge-pending"}`}>
+            {govMode === "autopilot" ? "自由蜂群模式" : "严格审计模式"} ·{" "}
+            {budPolicy === "soft" ? "软预算" : "硬预算"}
+          </span>
+        </div>
+        <div className="rt-row" style={{ flexWrap: "wrap", gap: 8 }}>
+          <select
+            aria-label="快捷主力供应商"
+            value={quickProv}
+            onChange={(e) => setQuickProv(e.target.value)}
+          >
+            {Object.keys(home.providers).map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+          <input
+            className="rt-flex"
+            aria-label="快捷主力模型"
+            placeholder="主力模型 ID（如 deepseek-v4.1-flash-1214）"
+            value={quickModel}
+            onChange={(e) => setQuickModel(e.target.value)}
+          />
+          <input
+            aria-label="可选审稿反方模型"
+            placeholder="可选反方审稿模型（如 glm-5.4）"
+            value={quickCriticModel}
+            onChange={(e) => setQuickCriticModel(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!quickModel.trim()}
+            onClick={() =>
+              void save("configureQuick", {
+                provider: quickProv,
+                model: quickModel.trim(),
+                criticProvider: quickProv,
+                criticModel: quickCriticModel.trim() || undefined,
+                governanceMode: "autopilot",
+                budgetPolicy: "soft",
+              })
+            }
+          >
+            一键全配（自由模式）
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              void save("setPolicy", {
+                governanceMode: govMode === "autopilot" ? "strict" : "autopilot",
+                budgetPolicy: budPolicy === "soft" ? "hard" : "soft",
+              })
+            }
+          >
+            切换为{govMode === "autopilot" ? "严格审计" : "自由蜂群"}
+          </button>
+        </div>
+        {quickMeta && !quickMeta.local && (
+          <div className="rt-row" style={{ flexWrap: "wrap", gap: 8 }}>
+            <input
+              type="password"
+              className="rt-flex"
+              aria-label="本机 API Key"
+              autoComplete="off"
+              placeholder={`${quickMeta.env}（仅存本机 .env.local，不进项目或导出）`}
+              value={apiKeyInput}
+              onChange={(e) => setApiKeyInput(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn"
+              disabled={!apiKeyInput.trim()}
+              onClick={async () => {
+                setKeyStatusMsg("");
+                try {
+                  const res = await request<{ configured: boolean; env: string }>(
+                    "saveApiKey",
+                    { data: { provider: quickProv, apiKey: apiKeyInput.trim() } },
+                  );
+                  setKeyConfiguredOverride((prev) => ({
+                    ...prev,
+                    [quickProv]: res.configured,
+                  }));
+                  setApiKeyInput("");
+                  setKeyStatusMsg(`已保存 ${res.env} 到本机工作区`);
+                } catch (err) {
+                  report(String(err));
+                }
+              }}
+            >
+              保存本机密钥
+            </button>
+            {quickConfigured && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={async () => {
+                  try {
+                    await request("saveApiKey", {
+                      data: { provider: quickProv, clear: true },
+                    });
+                    setKeyConfiguredOverride((prev) => ({
+                      ...prev,
+                      [quickProv]: false,
+                    }));
+                    setKeyStatusMsg("已清除本机密钥");
+                  } catch (err) {
+                    report(String(err));
+                  }
+                }}
+              >
+                清除密钥
+              </button>
+            )}
+            <small className="rt-muted">
+              {keyStatusMsg || (quickConfigured ? `${quickMeta.env} 已就绪` : `${quickMeta.env} 未配置`)}
+            </small>
+          </div>
+        )}
+      </section>
 
       <section className="rt-card rt-stack">
         <div className="rt-card-head">

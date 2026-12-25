@@ -11,6 +11,7 @@ import { ReadingCardDesk } from "../../ReadingCardDesk";
 export type ResearchTabId =
   | "collection"
   | "fulltext"
+  | "swarm"
   | "graph"
   | "arguments"
   | "formal"

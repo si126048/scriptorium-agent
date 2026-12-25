@@ -14,6 +14,8 @@ export interface Home {
     status: string;
   }[];
   roles: string[];
+  swarmPresets?: import("./swarm").SwarmPreset[];
+  misakaAvailable?: boolean;
   providers: Record<
     string,
     {
@@ -70,6 +72,10 @@ export type Queue = {
   chapter?: ChapterQueueMeta;
 };
 export interface Work {
+  swarms?: import("./swarm").SwarmRun[];
+  lexicon?: import("./swarm").LexiconEntry[];
+  governanceMode?: "autopilot" | "strict";
+  budgetPolicy?: "soft" | "hard";
   researchLog?: { id: string; revision: number; kind: string; call?: string; author: string; reason: string }[];
   support?: import("../SupportDesk").SupportReport;
   paper?: import("./chapters").PaperState | null;
@@ -290,11 +296,15 @@ export async function request<T>(
   args: Dict = {},
   signal?: AbortSignal,
 ): Promise<T> {
-  if (!session) throw new Error("需要使用本地启动程序");
+  const token =
+    session ||
+    document.querySelector<HTMLMetaElement>("meta[name=studio-session]")
+      ?.content;
+  if (!token) throw new Error("需要使用本地启动程序");
   const r = await fetch("/api", {
     method: "POST",
     signal,
-    headers: { "Content-Type": "application/json", "X-Studio": session },
+    headers: { "Content-Type": "application/json", "X-Studio": token },
     body: JSON.stringify({ op, ...args }),
   });
   if (!r.ok)
