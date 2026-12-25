@@ -1,8 +1,23 @@
 # Scriptorium 4.0 开发进度与 Gate 验收状态
 
-更新：2026-12-24（本机 Windows 验证 + **远端 GitHub Actions CI 已通过**：Run [`51590338665`](https://github.com/si126048/scriptorium-agent/actions/runs/51590338665) @ `da5b192`，`offline-runtime` / `plugin` / `studio` 3/3 全绿）。
+更新：2026-12-25（本机工程收口完成，改动保留本地待审；此前远端 GitHub Actions CI 已通过：Run [`51620239913`](https://github.com/si126048/scriptorium-agent/actions/runs/51620239913) @ `61eeece`）。
 
-> **数据与范围声明：** 下表所有 `verified` 结论均仅覆盖**本机临时目录中的合成文本 / 明确公版短文本与本地回环 Mock 模型服务**，不含私人书库读取、付费云端 API 调用或正式学术同行评审。**局部工程通过不等于阶段全面通过。** C01 指定四份原典（《1844 年经济学哲学手稿》《关于费尔巴哈的提纲》核定本、《1857 年导言》《资本论》卷一第一章第四节）的完整授权版本与人工学术评审仍处于 **blocked** 状态。
+- **修订计划与冻结清单**：[Scriptorium 开发计划 · 2027 上半年（修订版）](development-plan-2027H1.md)
+- **最新工程收口验收记录**：[docs/acceptance/4.0-engineering-closure-20261225.md](../acceptance/4.0-engineering-closure-20261225.md)
+- **首例真实研究操作指南**：[docs/guides/theses-1845-1888-study-guide.md](../guides/theses-1845-1888-study-guide.md)
+- **阶段 3 评测集 v0 指南**：[docs/guides/eval-v0-harness.md](../guides/eval-v0-harness.md)
+
+> **数据与范围声明：** 下表所有 `verified` 结论均仅覆盖**本机临时目录中的合成文本 / 仓库外合法公版及 CC BY-SA 短文本与本地回环 Mock 模型服务**，不含私人书库读取、付费云端 API 调用或正式学术同行评审。**局部工程通过不等于学术阶段全面通过。** C01 现代版权中文核定本、具名人工评审、M07/SupportAssessment 学术复核及 OpenAI 实网调用仍处于 **partial / blocked** 状态。
+
+---
+
+## 本轮工程收口摘要（2026-12-25）
+
+- **`SupportAssessment/1` 与统一定稿门禁（阶段 1a/1b，ADR-014）**：显式建模证据→主张判定（`supports`/`weakens`/`qualifies`/`contextualizes`/`irrelevant` × 5 类主张类型）；模型仅可 `proposed`，独立人工复核方可 `confirmed`（禁主张作者、关联章节作者及人类提出者自审）；`weakens` 反证须 `answered` 或 `preserved`。`domain.check_release(p)` 成为批准、正式导出与历史恢复复审唯一入口；图/书目/关系/问题/冻结/原件篡改/修订均自动失效批准，草稿仍可导出。
+- **双语章节工作台 `ChapterDesk` 与精确队列复用**：已完成章节队列由 `chapters.annotate_completed_queues(p)` 在快照只读返回精确 `fingerprintMatch` / `reusable` / `staleReason`；前端优先信任后端字段，通过完整 `runtime-e2e.mjs`（`chapterPlan → ResearchDiscussion → stepPreview/step/decide → chapterSave(queue) → 精确失效 → revise/review → assemble`）。
+- **M07 竞争解释研读卡 `ReadingCardDesk`**：手动声明证据类别（不预选 `primary`）、单次写入 `readingSearch`、`readingExtract` 原样传 `hit` 校验摘要、`validated` 恒为 `false`。
+- **范围冻结与实验模块默认收起（ADR-015）**：`研究图谱`、`形式化推理`、`科研图形` 从 Studio 顶栏移至左侧栏默认收起的「实验模块」分组（代码与测试保留，跳转自动展开）。
+- **文档与评测入口**：修订 ADR-002/004/006、新增 ADR-014/015、清除 `docs/status/remaining-tasks.md` 过期内容、移除 README 硬编码测试计数徽章；新增 `scripts/eval_v0_runner.py`（L1 Unicode 锚点校验 + Wilson 95% CI + L2 Cohen's κ）与《提纲》1845/1888 操作指南。
 
 ---
 
@@ -10,21 +25,19 @@
 
 | 阶段 | 工作包 | 状态 | 已验证证据 / 命令 | 尚缺项与阻塞原因 |
 | :--- | :--- | :---: | :--- | :--- |
-| **P0** | P0-E01–E04 工程审计与 ADR | `verified` | [审计摘要](../audit/overview.md)、[ADR 草案](../adr/ADRs.md)、[插件 3.6 验收](../acceptance/plugin-3.6-20261027.md) | 仅为技术基线审计，不含授权原典准备 |
-| **P0** | P0-R C01 授权原典与方法卡 | `partial` | 已通过 `scripts/fetch-c01-public-domain.py` 在仓库外 `D:\ai\scriptorium-c01-public-domain` 拉取 4 部 C01 著作共 6 份合法见证（5 份 Public Domain + 1 份 CC BY-SA 4.0/GFDL 英译，`143,591` 字符，双 SHA-256 与 `RIGHTS-MANIFEST.md`），并由 `scripts/verify-c01-public-domain.py` 完成全链路工程验收（FTS5 / 1845 vs 1888 异文对读 / Crossref 绑定 / 辩论 / FigureIR / Lean 4.19.0 / Notebook / 中英导出与恢复） | 现代版权中文核定本（中央编译局《文集》/《全集》）、MEGA² 校勘装置、12–18 张 ReadingCard、36 条微测与人工 `validated` 方法卡仍待研究者提供与人工完成 |
-| **P1** | 事件存储、幂等回执、任务租约、熔断重试、Embedding 与 Rust 回环 SSE（P1-R01/R02/M02/M03） | `verified` | `cargo test --workspace --locked`（**32/32**，含 `protocol.rs` 6、`reliability.rs` 3、`http_loopback.rs` 3 真实 TCP SSE/429/401/302/熔断、`leases.rs` 3、`ipc.rs` 2）；`verify-studio-gate.py` `G06` / `G07` | 云端 TLS 套接字仍位于 Python Host；其余云端供应商实测待授权 |
-| **P1** | 版本化 Rust↔Python 只读 IPC（P1-A01） | `partial` | `crates/cli/src/ipc.rs` + `apps/host/ipc_worker.py`；`cargo test --test ipc`（2/2 密钥擦除/`stderr` 隔离/坏帧 fail-closed）+ `pytest test_runtime_ipc.py`（3/3 握手/心跳/取消） | 尚未将全部 Host 操作切至常驻 IPC 池，亦未接入外部固定提交 Misaka Adapter |
-| **P1** | 证据感知上下文编译器（P1-C01 / P2-C02） | `partial` | `apps/host/context_compiler.py` + `contextPreview` 接口；`pytest test_context_and_methods.py`（`cache_key` 命中/失效、仅裁剪 C5、保留 C3 反证/C4 原文、超预算拒绝） | LCM 分层历史摘要与大规模语料成本消融仍待扩展 |
-| **P1** | 统一流式协议、Mock 可靠性、预算与队列（P1-M02/M03） | `partial` | `pytest`（**59/59**，含 17 项 `test_transport_protocol.py` + 3 项 IPC + 3 项 Context/Method + 2 项辩论 + 12 项 Figure IR/安全校验）；`verify-studio-gate.py` `G05` | **待办**：统一由 Rust 网关承担网络执行（见 [ADR-004](../adr/ADRs.md)）、其余云端供应商限流与异常处理采样 |
-| **P1** | 真实云端模型联网验收 | `partial` | 2026-12-24 经授权执行 `scripts/verify-bailian-acceptance.py --confirm-paid --model deepseek-v4.1-flash-1214`（阿里云百炼 DashScope 兼容端点，合成短文）：**5 次流式调用全通**（`1990` input / `2906` output tokens，`probeResult=ok`，`主研`/`审稿`/`中文写作`/`英文写作` 均 `2/2` 保留引文标记，未知费用阻断续调直到人工 `settle`，Lean 4.19.0 `verified`，中英 8 项导出及 `render.py` 重建、`restore` 通过） | 仅完成 **1 家供应商 / 1 个模型**（百炼 `deepseek-v4.1-flash-1214`）工程烟测；其余供应商、真实长文及 C01 正式学术审查仍待验证 |
-| **P2** | 原典五层身份、TEI-XML、PDF 制品仓、Unicode 引文与失效检测（P2-L01 / P3-UI02） | `verified` | `sources.py` + `artifacts.py`（内容寻址 SHA-256 PDF 仓与按页渲染，阅读器支持原版 PDF 翻页预览及 `printedPage`/`filePage` 实值）；`pytest`（**74/74**） | 扫描版 OCR 校正映射与 C01 正式底本仍待补齐 |
-| **P2** | FTS5 三元组检索、LCS 逐字对读、MethodSpec、11 动作辩论与工作台 | `partial` | `methods.py` + `dialectic.py` + Studio 前端接线（11 动作研讨面板、Figure IR v2 SVG/TikZ 审查面板、`contextPreview` `cacheKey`/方法警示条）；`Vitest`（26/26）/ `test:e2e`（2/2）/ `runtime-smoke.mjs` | PDF.js 原生版面渲染、ProseMirror 富文本编辑器与 Phase 0 `validated` 方法核验待补 |
-| **P3** | 科研图形与可复现导出（Figure IR v2） | `verified` | `verify-studio-gate.py` `G04` / `G10`（Matplotlib PNG + `render.py` 逐字节重建 SVG）；`apps/host/figure_ir.py`（`argument_graph` + `version_timeline`、SVG 净化器、白名单 TikZ、SHA-256 审查门禁与 `figureIrZip` 清单） | 仍待补 Graphviz 自动布局、PGFPlots 与沙盒 XeLaTeX TikZ 实编译及人工目检 |
-| **P3** | 中英文稿件、CSL/GB/T 7714 格式化、四项审查门禁、实编译与恢复 | `partial` | `verify-studio-gate.py` `G10` + `apps/host/csl_format.py`（`gbt7714` / `chicago-note` / `apa` + BibTeX/RIS + 双射核验）；本机 MiKTeX `xelatex` 中英实编译 exit 0 | **阻塞**：C01 真实双语长篇样稿及外部人工学术审校尚未进行；Tauri 2 与 PDF.js 原生版面渲染待补 |
-| **P4** | 研究图谱、书目冲突、Connector SDK、Obsidian 与只读 4.0 MCP Bridge | `partial` | `G03` / `G08`；`academic_connectors.py`（6 方法 + `default_http_transport()` + Crossref/OpenAlex 实包归一化 + SSRF 防护）；2026-12-24 经授权执行 `scripts/verify-connectors-live.py --confirm-network`：Crossref 实网 `bibFetch`/`bibApply`/`bibBind` 及 `csl`/`bibtex`/`ris` 导出、SDK `search`/`get_metadata` 与 OpenAlex 单条 DOI 实网查询均通过（修复 `csl_format.py` 大写 `DOI`/`URL`/`issued` 导出遗漏） | OpenAlex 未认证关键词检索受 `daily_budget` 额度限制（需 `OPENALEX_API_KEY`）；本机 Zotero 7 (`127.0.0.1:23119`) 未运行故跳过；NCPSSD 与 Zotero 在线库仍待用户账号联调 |
-| **P4** | 形式化推理（命题逻辑 + Lean 4.19.0） | `verified` | `verify-studio-gate.py` `G09` + 独立复测（本机 Lean 4.19.0：`verified` 空公理依赖、`counterexample`、`inconsistent`、改主张自动 `stale`、ZIP 导出） | 仅限最多 6 个命题符号与 8 条前提的受限命题逻辑；不含一阶逻辑或历史事实认证 |
-| **P5** | 训练数据集与许可治理 | `blocked` | 未启动 | 需先具备明确训练许可与人工复核数据；未建训练流水线 |
-| **P6** | Studio CI、Tauri 2 桌面实编、安全/SBOM 审计与沙盒 Notebook | `partial` | 远端 CI 3/3 全绿；`cargo tauri build --no-bundle` 实编 `scriptorium-desktop.exe`（8,826,368 B）；`apps/host/notebook.py`（AST 白名单 + 代码哈希人工审批 + `python -I` 隔离执行）；`verify-release-audit.py` 接入 CI | **外部/人工阻塞**：签发 NSIS/WiX/DMG 安装包、C01 授权原典与正式学术评审、PostgreSQL 多用户服务 |
+| **P0** | P0-E01–E04 工程审计、ADR-001–015 与文档收口 | `verified` | [审计摘要](../audit/overview.md)、[ADRs](../adr/ADRs.md)、[2026-12-25 收口记录](../acceptance/4.0-engineering-closure-20261225.md) | 本轮未提交推送，远端 CI 待审后跑 |
+| **P0** | P0-R C01 授权原典与方法卡 | `partial` | 仓库外 `D:\ai\scriptorium-c01-public-domain` 6 份合法见证（5 PD + 1 CC BY-SA 4.0/GFDL，`143,591` 字符）通过 `verify-c01-public-domain.py` 与 `verify-m07-local.py`（`validated: false`） | 现代版权中文核定本、MEGA² 校勘装置、12–18 张人工研读卡、具名人工复核仍待研究者落实 |
+| **P1** | 事件存储、幂等回执、租约、熔断重试与回环 SSE | `verified` | `cargo test --workspace --locked`（`32/32`）、`verify-studio-gate.py` `G06`/`G07` | 云端 TLS 迁入 Rust 已按 [ADR-004](../adr/ADRs.md) 冻结 |
+| **P1** | 版本化 Rust↔Python 只读 IPC 探针 | `partial` | `cargo test --test ipc` + `pytest test_runtime_ipc.py` | 按 [ADR-002](../adr/ADRs.md) 不再扩张常驻 IPC 池与 Misaka Adapter |
+| **P1** | 上下文编译器、四协议归一化与 OpenAI Responses 入口 | `partial` | `pytest`（`120/120`）；`verify-studio-gate.py` `G05`；`verify-openai-acceptance.py` 离线 Mock 通过；2026-12-24 百炼 `deepseek-v4.1-flash-1214` 5 次流式实测通过 | OpenAI Responses **实网**烟测待用户配置 `OPENAI_API_KEY` 并显式带 `--confirm-paid` 执行 |
+| **P2** | 原典五层身份、TEI-XML、PDF 制品仓与 Unicode 引文 | `verified` | `verify-studio-gate.py` `G01`/`G02`、`pytest` | 扫描件 OCR 校正映射与 C01 现代底本待研究者补齐 |
+| **P2** | `SupportAssessment/1`、`ReadingCardDesk` (M07) 与 11 动作辩论 | `partial` | `pytest test_support_assessments.py test_reading_cases.py test_dialectic.py`、`SupportDesk.test.tsx`、`ReadingCardDesk.test.tsx`、`runtime-e2e.mjs`、`verify-m07-local.py` | 工程闭环已完成；真实学术证据判定、M07 人工卡片与 `validated` 签名待 Phase 0 完成 |
+| **P3** | `ChapterDesk` 双语独立章节、四审与统一定稿导出 | `partial` | `pytest test_chapter_workflow.py`（精确 `reusable`/`fingerprintMatch`）、`ChapterDesk.test.tsx`、`runtime-e2e.mjs`（正反例 + 历史恢复）、`verify-studio-gate.py` `G10` | **阻塞**：首例真实《提纲》1845/1888 双语全文、具名人工评审与打开成品人工排版审读 |
+| **P3** | 科研图形与 Figure IR v2（实验模块，默认收起） | `verified` | `verify-studio-gate.py` `G04`/`G10`、`figure_ir.py` / `figures.py` 失效一致性回归 | Graphviz/PGFPlots/Pandoc 期刊样式已按 [ADR-015](../adr/ADRs.md) 冻结 |
+| **P4** | 研究图谱、书目冲突、Connector SDK 与 Obsidian 合并（图谱已收起） | `partial` | `G03`/`G08`；2026-12-24 实网验证 Crossref 与 OpenAlex 单条 DOI | OpenAlex 关键词检索需 `OPENALEX_API_KEY`；Zotero 7 本机端口与在线库待用户联调 |
+| **P4** | 形式化推理（Lean 4.19.0，实验模块，默认收起） | `verified` | `verify-studio-gate.py` `G09` | 一阶逻辑扩展已按 [ADR-015](../adr/ADRs.md) 冻结 |
+| **P5** | 评测集 v0 工程入口 / 训练数据集与 LoRA | `partial` / `blocked` | `scripts/eval_v0_runner.py`（`--self-test`、`pytest test_eval_v0_runner.py` `3/3`） | 真实 36 题（`24 dev / 12 holdout`）与双人盲评待阶段 2 后执行；训练与 LoRA 冻结 |
+| **P6** | Studio CI、Tauri 2 本地实编与安全/SBOM 审计 | `partial` | `verify-release-audit.py`（`215` 文件、`0` 泄露）；Tauri 2 本地 `scriptorium-desktop.exe`；`runtime-smoke.mjs` + `runtime-e2e.mjs` | 签名安装包与 PostgreSQL 多用户按修订计划冻结 |
 
 ---
 
@@ -32,63 +45,33 @@
 
 | 编号 | 验收项 | 状态 | 实测命令 / 证据 | 局限与待补 |
 | :--- | :--- | :---: | :--- | :--- |
-| **T01** | 插件 3.6 MCP 协议与空库启动 | `verified` | `python -m scriptorium doctor`、`python scripts/verify-plugin.py` | 不涵盖未安装的 Qoder / DSH / Zed 原生宿主实测 |
-| **T02** | 原典原始文件与正文双哈希 + YAML 头排除 | `verified` | `verify-studio-gate.py` `G01`、`pytest` `test_front_matter.py` | 仅在临时合成 Markdown 验证 |
-| **T03** | 馆藏源篡改 / 错版警报与禁止引证/审查 | `verified` | `verify-studio-gate.py` `G01`（篡改后触发 alert、主张 `stale`、阻断 `quote` 与 `review`、`freeze` 恢复） | 未覆盖外部文件系统并发写入压测 |
-| **T04** | Unicode 码点切片（含非 BMP emoji 与 CJK） | `verified` | `verify-studio-gate.py` `G02`（`idx_a == 8`）、`apps/studio` `evidence.test.ts` | 未覆盖长卷（>4 MB）分段偏移 |
-| **T05** | 伪造引文 / 错误偏移 / 幻觉标记拦截 | `verified` | `verify-studio-gate.py` `G02` / `G10`（拒绝伪造 `quote`、不存在证据 ID 与 `[[0000000000000000]]`） | 不自动判定学术意义上的误引或断章取义 |
-| **T06** | 竞争主张、异议与未决争议阻断定稿 | `verified` | `verify-studio-gate.py` `G03`（`disputed` 状态阻断 `approve`） | 异议质量须研究者人工判断 |
-| **T07** | 撤销证据自动使关联主张与审查失效 | `verified` | `verify-studio-gate.py` `G01`（`revoke` 后依赖主张标为 `stale`）、`App.test.tsx` | 待补充多级图谱关系与形式化记录连锁失效回归用例 |
-| **T08** | 逐字 LCS 异文对读与主张回写 | `verified` | `apps/studio` 实机截图 `06-arguments-collation.png` | 重复字可能存在多种合法对齐 |
-| **T09** | FTS5 三元组全文检索与精确高亮 | `verified` | `apps/studio` 实机截图 `04-fulltext.png`、`runtime-smoke.mjs` 链路 | 未做百万字级性能基准 |
-| **T10** | Matplotlib 术语频次图与 SHA-256 审查门禁 | `verified` | `verify-studio-gate.py` `G04`（错误哈希被拒，精确哈希通过）、截图 `runtime-figures-png.png` | 尚需在 CI Linux 环境确认中文字体安装与字形覆盖 |
-| **T11** | 中英文稿件未审草稿标识与缺语种阻断 | `verified` | `verify-studio-gate.py` `G10`（`未审草稿` / `DRAFT`；缺英文阻断 `approve`） | — |
-| **T12** | 四项人工审查（文献/方法/论证/语言）门禁 | `verified` | `verify-studio-gate.py` `G10`（3/4 阻断 `approve`，4/4 通过） | **不可**替代真实人工学术审校 |
-| **T13** | Typst PDF、DOCX 与 MiKTeX XeLaTeX 实编译 | `verified` | `verify-studio-gate.py` `G10` + 本机 `xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error main.tex`（中英均 exit 0） | 无 TeX 发行版环境仅可用内置 Typst 生成 PDF |
-| **T14** | 私有档案导出、脱敏清单与 `render.py` 离线重建 | `verified` | `verify-studio-gate.py` `G10`（`redacted: true` 清单；`rebuilt.svg == figure.svg`） | 私有档案未加密，禁止公开分发 |
-| **T15** | 非破坏性历史恢复（重置审查、保留账目） | `verified` | `verify-studio-gate.py` `G10`（恢复新建修订、`approved=None`、`calls` 与预算保留） | — |
-| **T16** | 预算超限、未授权、篡改预览拦截、四协议流式归一化与断流对账 | `partial` | `pytest` `test_transport_protocol.py`（17 项，含 DashScope `reasoning_content`/SSE `id`/截断 `finishReason` 回归）；`cargo test` `protocol.rs`（6/6）；`verify-studio-gate.py` `G05`；**2026-12-24 百炼 `deepseek-v4.1-flash-1214` 实机流式烟测 5/5 通过** | **未覆盖**其余云端供应商在线限流行为、真实账单自动同步与 Rust 原生 HTTP 传输 |
-| **T17** | 暂停/恢复幂等回执与 HTTP 409 并发冲突 | `verified` | `verify-studio-gate.py` `G06`、`crates/storage/tests/journal.rs`、`crates/cli/tests/restart.rs` | 未做强制断电与进程强杀压测 |
-| **T18** | 跨项目隔离与 CSRF / Origin / Host 403 防护 | `verified` | `verify-studio-gate.py` `G07`（跨项目引用返回 400；非法令牌/Origin/Host 返回 403） | 单用户可信本机模型，不含多租户鉴权 |
-| **T19** | 书目冲突拦截与 Obsidian 三方冲突门禁 | `partial` | `verify-studio-gate.py` `G08`（CSL-JSON 冲突阻断 `approve`；Obsidian 冲突未确认返回 400）；2026-12-24 `scripts/verify-connectors-live.py --confirm-network` 实网通过 Crossref（Host + SDK）与 OpenAlex 单条 DOI（`csl`/`bibtex`/`ris` 均含真实 DOI） | OpenAlex 关键词检索需 `OPENALEX_API_KEY`；Zotero 桌面/Web 真实联调待用户开启端口或配置只读密钥 |
-| **T20** | 研究图谱拓扑分析、最短路径与修订差异 | `verified` | `verify-studio-gate.py` `G03`、截图 `runtime-research-graph.png` | 中心性仅描述连接结构，不构成学术判断 |
-| **T21** | 形式化推理与 Lean 4.19.0 零公理校验 | `verified` | `verify-studio-gate.py` `G09`（`verified`/`counterexample`/`inconsistent` + ZIP） | 无 Lean 的机器优雅降级为 `unavailable` |
-| **T22** | Studio 远端 CI、Tauri 打包与 C01 正式学术验收 | `partial` | 远端 GitHub Actions CI 3/3 全绿；Tauri 2 Windows Release `scriptorium-desktop.exe` 已本机实编；C01 6 份公版/CC BY-SA 见证全链路工程验收（`scripts/verify-c01-public-domain.py`）通过（含 Lean 4.19.0 `verified`、Notebook 与中英导出） | 签发 NSIS/WiX/DMG 安装包、现代中文核定本与正式人工学术同行评审仍待完成 |
+| **T01** | 插件 3.6 MCP 协议与空库启动 | `verified` | `python -m scriptorium doctor`、`python scripts/verify-plugin.py` | 未测 Qoder/DSH/Zed 原生宿主 |
+| **T02** | 原典双哈希 + YAML 头排除 | `verified` | `G01`、`pytest test_front_matter.py` | 合成文本验证 |
+| **T03** | 篡改/错版警报、阻断与冻结后判定失效 | `verified` | `G01`、`test_support_assessments.py`（`warning`/`freeze` 均失效） | 未做并发写盘压测 |
+| **T04** | Unicode 码点切片（含 emoji 与 CJK） | `verified` | `G02`、`evidence.test.ts`、`SupportDesk.test.tsx` | 未做 >4 MB 分段压测 |
+| **T05** | 伪造引文 / 错误偏移 / 幻觉标记拦截 | `verified` | `G02`/`G10`、`eval_v0_runner.py` | 不自动判定学术意义误引 |
+| **T06** | 竞争主张、结构化质疑与 `weakens` 反证阻断定稿 | `verified` | `G03`、`test_dialectic.py`、`test_support_assessments.py`、`runtime-e2e.mjs` | 论证质量须人工判断 |
+| **T07** | 撤销证据 / 修订主张 / 图 / 书目 / 关系 / 章节作者冲突连锁失效 | `verified` | `G01`、`test_support_assessments.py` | 已覆盖全部核心失效路径 |
+| **T08** | 逐字 LCS 异文对读（含 1845 vs 1888） | `verified` | `verify-c01-public-domain.py`、`Collation.tsx` | 多重对齐需人工辨析 |
+| **T09** | FTS5 三元组全文检索与精确高亮 | `verified` | `verify-c01-public-domain.py`、`runtime-smoke.mjs` | 未做百万字基准 |
+| **T10** | 图形 SHA-256 审查门禁与未审图阻断正式导出 | `verified` | `G04`、`test_support_assessments.py`（`formal=True` 阻断） | 人工目检待真实研究完成 |
+| **T11** | 中英文稿件草稿标识、独立章节与缺语种阻断 | `verified` | `G10`、`test_chapter_workflow.py`、`runtime-e2e.mjs` | — |
+| **T12** | 支持判定 + 四项人工审查 + 统一定稿门禁 | `verified` | `G10`、`test_support_assessments.py`、`runtime-e2e.mjs`（正反例） | **不可**替代真人学术审校 |
+| **T13** | Typst PDF、DOCX 与 XeLaTeX 工程导出 | `verified` | `G10`、`verify-c01-public-domain.py` | 无 TeX 环境仅用内置 Typst |
+| **T14** | 私有档案导出（含支持判定/章节/研究日志）与脱敏清单 | `verified` | `G10`、`test_chapter_workflow.py`（`summary` 排除私密 JSON） | 私有档案未加密，禁公开 |
+| **T15** | 非破坏性历史恢复（清除批准、阻断正式导出、保留草稿导出） | `verified` | `G10`、`test_support_assessments.py`、`runtime-e2e.mjs` | — |
+| **T16** | 预算超限、未授权、四协议归一化与 OpenAI Responses 入口 | `partial` | `G05`、`test_transport_protocol.py`、`verify-openai-acceptance.py`（Mock）、百炼 5/5 实测 | OpenAI 实网待用户配置密钥 |
+| **T17** | 暂停/恢复幂等回执与 HTTP 409 并发冲突保留输入 | `verified` | `G06`、`SupportDesk.test.tsx`、`ChapterDesk.test.tsx`、`ReadingCardDesk.test.tsx` | 未做强杀断电压测 |
+| **T18** | 跨项目隔离与 CSRF / Origin / Host 403 防护 | `verified` | `G07` | 单用户可信本机模型 |
+| **T19** | 书目冲突拦截与 Obsidian 三方合并门禁 | `partial` | `G08`、Crossref/OpenAlex DOI 实网历史验证 | Zotero/OpenAlex 关键词待用户配置 |
+| **T20** | 研究图谱拓扑分析与关系变更失效批准 | `verified` | `G03`、`test_support_assessments.py` | 中心性不构成学术判断 |
+| **T21** | 形式化推理与 Lean 4.19.0 零公理校验 | `verified` | `G09`、`verify-c01-public-domain.py` | 已按 ADR-015 冻结在命题逻辑 |
+| **T22** | 完整运行时 E2E、评测入口与 C01 真实学术验收 | `partial` | `runtime-e2e.mjs`、`eval_v0_runner.py`、`verify-c01-public-domain.py` | 真实《提纲》研究、具名人工评审、36 题盲评及本轮提交待完成 |
 
 ---
 
-## 本机等价 CI 执行记录（2026-12-24）
+## 本轮收口验证快照（2026-12-25，详见[验收记录](../acceptance/4.0-engineering-closure-20261225.md)）
 
-```text
-# Rust 离线核心
-cargo fmt --all --check                                         # PASS (exit 0)
-cargo clippy --workspace --all-targets --locked -- -D warnings  # PASS (exit 0)
-cargo test --workspace --locked                                 # PASS (21/21, incl. 6 protocol)
-
-# Python 插件、Host 与工程门禁
-ruff check scriptorium tests scripts apps/host                  # PASS (0 errors)
-python -m scriptorium doctor                                    # PASS (3.6.0, mcp_available=true)
-python -m pytest -q                                             # PASS (38/38, incl. 16 transport/SSE/Qwen)
-python scripts/verify-plugin.py                                 # PASS (qwen_requested=false)
-python scripts/verify-studio-gate.py                            # PASS (G01–G10, synthetic + loopback SSE mock + Lean 4.19.0)
-
-# Studio 前端（apps/studio）
-npm.cmd run typecheck                                           # PASS (0 errors)
-npm.cmd run lint                                                # PASS (0 warnings)
-npm.cmd test                                                    # PASS (26/26)
-npm.cmd run build                                               # PASS
-npm.cmd run test:e2e                                            # PASS (2/2)
-node runtime-smoke.mjs                                          # PASS
-
-# 出版实编译（独立临时目录）
-MiKTeX xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error main.tex  # zh/en PASS (1 page each)
-```
-
----
-
-## 历史轮次摘要
-
-- **本地 Studio 联调**：打通 React、Python Host 与 Rust 快照，完成项目创建、馆藏与上传导入、Unicode 摘录、主张回应、规则对读、文稿编辑、导出与历史恢复。
-- **Studio 首轮前端交付**：基于合成数据 `studio-demo.json` 与 `FixtureStudioPort` 建立三栏精读界面、失效提示与契约建议（见 [CONTRACT-NOTES.md](../../apps/studio/CONTRACT-NOTES.md)）。
-- **P1 第二轮 · 本地稿本核对**：Rust CLI 经本地网关策略与临时 Python 进程核对样本稿本并校验双哈希。
-- **P1 第一轮 · 离线验证**：落地 `crates/model-gateway`、`crates/storage` SQLite WAL 事件日志与 `crates/cli` 演示命令。
+- Rust：`cargo fmt --all --check`、`cargo clippy --workspace --all-targets --locked -- -D warnings`、`cargo test --workspace --locked`（`32/32`）均 exit `0`。
+- Python：`ruff`、`doctor`、`pytest -q`（`120/120`）、`verify-plugin.py`、`verify-release-audit.py`（`215` 文件、`0` 泄露）、`verify-openai-acceptance.py`（离线 Mock）、`verify-m07-local.py`、`eval_v0_runner.py --self-test`、`verify-c01-public-domain.py`、`verify-studio-gate.py`（`G01–G10`）均 exit `0`。
+- Studio：`typecheck`、`lint`、`vitest`（`10/10` 文件、`44/44` 用例）、`build`、`runtime-smoke.mjs`、`runtime-e2e.mjs` 及 4 态视觉 QA 均 exit `0`。

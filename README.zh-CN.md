@@ -6,9 +6,7 @@
   <a href="https://github.com/si126048/scriptorium-agent/actions/workflows/ci.yml"><img src="https://github.com/si126048/scriptorium-agent/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
   <img src="https://img.shields.io/badge/Plugin-v3.6.0-111318?style=flat-square" alt="Plugin v3.6.0">
   <img src="https://img.shields.io/badge/Studio_%26_Desktop-4.0_Local-2558d4?style=flat-square" alt="4.0 Studio 与桌面端">
-  <img src="https://img.shields.io/badge/Rust-32_Tests-0f766e?style=flat-square" alt="Rust 32 测试">
-  <img src="https://img.shields.io/badge/Python_3.12%2B-85_Tests-374151?style=flat-square" alt="Python 85 测试">
-  <img src="https://img.shields.io/badge/Vitest-26_Tests-4b5563?style=flat-square" alt="Vitest 26 测试">
+  <img src="https://img.shields.io/badge/Offline_Gate-G01–G10-0f766e?style=flat-square" alt="离线门禁 G01–G10">
   <img src="https://img.shields.io/badge/Lean-4.19.0_可选-146c43?style=flat-square" alt="Lean 4.19.0 可选">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" alt="MIT License"></a>
 </p>
@@ -40,7 +38,7 @@
 | 产品线 | 目录 | 状态 | 适用场景 |
 | :--- | :--- | :---: | :--- |
 | **`3.6.0` MCP / ACP 纯插件** | `scriptorium/` · `integrations/` | 稳定可用 | 直接接入 Codex、Cursor、Claude Code、VS Code、Zed、Qoder 与 DeepSeek Harness，提供 12 个证据锁定的 MCP 工具与只读 4.0 Bridge，无需额外模型密钥 |
-| **`4.0` 本地 Studio 与 Rust 运行时** | `crates/` · `apps/host/` · `apps/studio/` | 本地运行 | 完整 12 模块 React 工作台，经 CSRF 保护的 Python Host 直连单写入 Rust SQLite WAL 工作区（`127.0.0.1:43127`） |
+| **`4.0` 本地 Studio 与 Rust 运行时** | `crates/` · `apps/host/` · `apps/studio/` | 本地运行 | 完整 React 工作台（`ChapterDesk`、`ReadingCardDesk`、`SupportDesk` 核心路径 + 默认收起实验模块），经 CSRF 保护的 Python Host 直连单写入 Rust SQLite WAL 工作区（`127.0.0.1:43127`） |
 | **`4.0` Tauri 2 Windows 桌面端** | `apps/desktop/` | 本机实编 `.exe` | 通过 `cargo tauri build --no-bundle` 构建独立原生可执行文件（`scriptorium-desktop.exe`，`8.4 MB`）；签名安装包待补 |
 
 ---
@@ -68,9 +66,8 @@
 | 领域 | 已验证能力 |
 | :--- | :--- |
 | **原典身份与版本校读** | 五层确定性身份卡（`Work → Expression → Witness → Artifact`，`SourceIdentity/1`）、安全 TEI-XML `<pb>` 解析（拦截 `<!DOCTYPE`/`<!ENTITY`）、内容寻址 SHA-256 PDF 逐页预览（区分 `printedPage` 与 `filePage`）、FTS5 三元组检索及逐字 LCS 异文对读 |
-| **结构化论证与方法护栏** | 证据感知 `C0–C6` 上下文编译器与内容寻址 `cache_key`（保留 `C3` 反证与 `C4` 原文）、强制 `B01–B10` 护栏 + 实验性 `M01–M07` 方法卡、11 动作结构化辩论协议（`propose` → `synthesize`），支持分支上限与保留未决分歧 |
-| **形式化证明与沙盒计算** | 接入本机 **Lean 4.19.0** 的受限命题逻辑验证（`axioms: []`、反例与矛盾前提检出、改主张自动 `stale`）；NetworkX 研究拓扑与修订差异；**AST 白名单 + 代码哈希人工审批**的隔离 `python -I` Research Notebook 计算单元 |
-| **可复现图形与双语出版** | **Figure IR v2**（`argument_graph` 与 `version_timeline`），内置 fail-closed SVG 净化器、白名单 TikZ 源码与 SHA-256 审查门禁；Matplotlib 图表与 `render.py` 逐字节重建；**GB/T 7714 / Chicago / APA** 格式化、BibTeX/RIS 导出、**Typst PDF**、**DOCX**、**XeLaTeX** ZIP 工程、四审门禁及私有档案恢复 |
+| **结构化论证、支持判定与方法护栏** | 证据→主张 **`SupportAssessment/1`**（`supports`/`weakens`/`qualifies`/`contextualizes`/`irrelevant`，独立人工确认、反证处理、统一 `check_release` 指纹门禁）；**`ReadingCardDesk`（M07）** 竞争解释研读卡（`validated` 恒为 `false`）；`C0–C6` 上下文编译器；强制 `B01–B10` 护栏；11 动作辩论协议 |
+| **双语章节出版与可复现图形** | **`ChapterDesk`**（中英独立章节、段落级主张/引文回查、后端精确 `reusable`/`fingerprintMatch` 队列门禁、禁自审、退修说明闭环、显式覆盖确认合稿）；**Figure IR v2**（实验模块，默认收起）；**GB/T 7714 / Chicago / APA**、BibTeX/RIS、**Typst PDF**、**DOCX**、**XeLaTeX** ZIP 工程、四审门禁、草稿/正式导出分离与私有档案恢复 |
 | **学术生态连接器** | 实网验证 **Crossref**（`bibFetch`/`bibApply`/`bibBind` + SDK 检索/元数据）与 **OpenAlex** 单条 DOI 查询；带 SSRF 防护与权利清单（`training`/`publicDistribution` 默认 `false`）的 6 方法 Connector SDK；Zotero 本地/在线协议；Obsidian 三方合并；只读 4.0 MCP Bridge |
 | **模型网关、预算与安全** | 四协议（`chat`/`responses`/`messages`/`gemini`）SSE/JSON 归一化、Rust `RetryPolicy` / `CircuitBreaker` / `http_loopback` 执行器、逐次预览授权、`cost=null` 强制对账阻断、CSRF/Origin/Host 403 防护及 CI 集成的 SBOM 与密钥扫描 |
 
@@ -175,7 +172,7 @@ python -m scriptorium config --host codex --workspace "D:/Research/my-paper"
 python -m scriptorium studio-bridge --db "/ABSOLUTE/PATH/TO/studio.db"
 ```
 
-进阶指南：[论文写作流程](docs/writing.md) · [宿主接入指南](docs/plugin-integration.md) · [从旧版迁移](docs/migration.md)
+进阶指南：[2027H1 修订计划](docs/roadmap/development-plan-2027H1.md) · [《提纲》1845/1888 研究指南](docs/guides/theses-1845-1888-study-guide.md) · [评测集 v0 指南](docs/guides/eval-v0-harness.md) · [论文写作流程](docs/writing.md) · [宿主接入指南](docs/plugin-integration.md) · [从旧版迁移](docs/migration.md)
 
 ---
 
@@ -216,29 +213,29 @@ python scripts/verify-studio-gate.py
 # 3. Studio 前端
 cd apps/studio
 npm.cmd run typecheck && npm.cmd run lint && npm.cmd test && npm.cmd run build
-npm.cmd run test:e2e && node runtime-smoke.mjs
+npm.cmd run test:e2e && node runtime-smoke.mjs && node runtime-e2e.mjs
 ```
 
-### 显式 Opt-in 实网与外部原典验收脚本
+### 显式 Opt-in 实网、评测与外部原典脚本
 
 | 脚本 | 开关参数 | 用途与边界 |
 | :--- | :--- | :--- |
+| `scripts/verify-openai-acceptance.py` | `--confirm-paid --model <id> --reserve-micros <n>` | OpenAI Responses（`store: false`）合成短文烟测；**默认离线 Mock** |
 | `scripts/verify-bailian-acceptance.py` | `--confirm-paid --model <id>` | 使用合成短文对阿里云百炼 DashScope 进行流式实测（需临时环境变量 `DASHSCOPE_API_KEY`） |
 | `scripts/verify-connectors-live.py` | `--confirm-network` | 只读实网验证 Crossref 与 OpenAlex DOI，并检测本机 Zotero 7 (`23119`)；零正文外发 |
 | `scripts/fetch-c01-public-domain.py` | `--confirm-network --out <dir>` | 将 6 份合法 C01 马克思见证强制下载至 **Git 仓库外**，生成双 SHA-256 `manifest.json` 与 `RIGHTS-MANIFEST.md` |
 | `scripts/verify-c01-public-domain.py` | `--corpus <dir>` | 对仓库外合法语料跑通离线 C01 工程验收（FTS5、1845 vs 1888 对读、Lean 4.19、Notebook、导出） |
+| `scripts/verify-m07-local.py` | `--corpus <dir>` | 离线验证 M07 研读卡工程链路（`validated: false`、`modelCalls: 0`） |
+| `scripts/eval_v0_runner.py` | `--self-test` / `l1` / `l2` | 阶段 3 离线 L1 Unicode 锚点校验（Wilson 95% 置信区间、伪引文计数）与 L2 双人盲评 Cohen's κ |
 
 ### 最新实测证据
 
-> 完整 **P0–P6 工作包状态**与 **T01–T22 矩阵**：[docs/roadmap/status.md](docs/roadmap/status.md)。架构决策：[docs/adr/ADRs.md](docs/adr/ADRs.md)。
+> 完整 **P0–P6 工作包状态**与 **T01–T22 矩阵**：[docs/roadmap/status.md](docs/roadmap/status.md)。工程收口报告：[docs/acceptance/4.0-engineering-closure-20261225.md](docs/acceptance/4.0-engineering-closure-20261225.md)。架构决策：[docs/adr/ADRs.md](docs/adr/ADRs.md)（ADR-001–015）。
 
-- **远端 GitHub Actions CI（`34eff65`）：** Run [`51619342319`](https://github.com/si126048/scriptorium-agent/actions/runs/51619342319) — **3/3 全绿**（`plugin` 27s · `offline-runtime` 22s · `studio` 1m39s）。
-- **Rust 工作区：** `fmt` / `clippy -D warnings` 通过 · **32/32 测试**通过（含 `http_loopback` 3、`protocol` 6、`reliability` 3、`leases` 3、`ipc` 2）；独立 Tauri 2 crate：`cargo test --lib` **2/2**，已实编 Windows Release `scriptorium-desktop.exe`（`8.4 MB`）。
-- **Python 与安全审计：** `ruff` 全绿 · `doctor` 通过 · **85/85 pytest** 通过 · `verify-plugin.py` 通过 · `verify-release-audit.py` 通过（扫描 **211** 个追踪文件，**0** 泄露，自动生成 SBOM）· `verify-studio-gate.py` **G01–G10** 全过（Lean 4.19.0 `verified`）。
-- **Studio 前端：** `typecheck` / `lint` / **26/26 Vitest** / `build` / **2/2 Playwright E2E** / `runtime-smoke.mjs` 全过 · **20/20** 双主题（`LAB`/`INK`）截图零溢出、零报错。
-- **真实云端烟测（1 家供应商）：** 百炼 `deepseek-v4.1-flash-1214` — **5/5** 流式调用（`1990` in / `2906` out tokens）、4 角色 `2/2` 保留引文标记、`leanCheck=verified`、中英 8 项导出及 `render.py` 逐字节重建。
-- **实网书目连接器：** Crossref（`bibFetch`/`bibApply`/`bibBind`、`csl`/`bibtex`/`ris`、SDK 检索/元数据）与 OpenAlex 单条 DOI 查询已**实网验证**；OpenAlex 未认证关键词检索诚实受限于 `daily_budget`（需 `OPENALEX_API_KEY`）；本机 Zotero 7 未开启 `23119` 故跳过。
-- **C01 合法语料工程验收：** 仓库外 6 份见证（5 份 Public Domain + 1 份 Carl Manchester 2007 CC BY-SA 4.0 / GFDL 英译，共 `143,591` 字符）全链路通过，含 1845 vs 1888 德文《提纲》真实异文对读、Lean 4.19.0 `verified`、沙盒 Notebook（`6/6`）、四审门禁、中英 PDF/DOCX/LaTeX/ZIP 导出与非破坏性恢复。
+为避免 README 徽章数字漂移，精确测试计数统一记录于验收报告与 CI 运行日志中，不再在此硬编码。本机通过的离线与合成验证套件涵盖：`cargo fmt`、`cargo clippy -D warnings`、`cargo test --workspace --locked`、`ruff`、`doctor`、`pytest`、`verify-plugin.py`、`verify-release-audit.py`、`verify-openai-acceptance.py`（离线 Mock）、`verify-m07-local.py`、`verify-c01-public-domain.py`、`verify-studio-gate.py`（`G01–G10`）、`eval_v0_runner.py --self-test`、Studio `typecheck`/`lint`/`vitest`/`build`、`runtime-smoke.mjs` 与 `runtime-e2e.mjs`。
+- **真实云端烟测（1 家供应商）：** 百炼 `deepseek-v4.1-flash-1214` 合成短文流式烟测已通过；OpenAI Responses 实网运行待用户自行配置 `OPENAI_API_KEY`。
+- **实网书目连接器：** Crossref 与 OpenAlex 单条 DOI 查询已验证；OpenAlex 未认证关键词检索受限于 `daily_budget`；本机 Zotero 7 未开启 `23119` 故跳过。
+- **C01 合法语料工程验收：** 仓库外 6 份见证（5 份 Public Domain + 1 份 Carl Manchester 2007 CC BY-SA 4.0 / GFDL 英译，共 `143,591` 字符）通过离线工程验收（不等同人工同行评审）。
 
 ---
 
@@ -274,9 +271,9 @@ scriptorium-agent/
 │   ├── studio/           # 4.0 React + TS 工作台、单测、E2E 与实机截图
 │   ├── desktop/          # 独立 Tauri 2 桌面壳（scriptorium-desktop.exe）
 │   └── obsidian/         # 可选 Obsidian Bridge 桌面插件
-├── docs/                 # 指南、ADR（001–013）、路线图与 SVG 品牌视觉
-├── scripts/              # 打包、离线 G01–G10 门禁、审计与实网验收脚本
-└── tests/                # 85 个 Python 单元测试与边界校验
+├── docs/                 # 指南、ADR（001–015）、路线图与 SVG 品牌视觉
+├── scripts/              # 打包、离线 G01–G10 门禁、评测 v0 入口与审计脚本
+└── tests/                # Python 单元测试与边界校验
 ```
 
 ## 许可与致谢
