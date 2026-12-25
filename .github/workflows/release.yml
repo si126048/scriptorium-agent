@@ -29,3 +29,27 @@ jobs:
         with:
           name: scriptorium-release-artifacts-${{ github.ref_name }}
           path: output/scriptorium-3.6.0/
+
+  build-desktop-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/studio/package-lock.json
+      - run: pip install -e ".[dev]" -r apps/host/requirements.txt pyinstaller
+      - run: npm --prefix apps/studio ci --no-audit --no-fund
+      - run: python scripts/build-desktop-bundle.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: scriptorium-desktop-windows-${{ github.ref_name }}
+          path: |
+            output/Scriptorium-Studio-*-Setup.exe
+            output/scriptorium-desktop-*-portable.zip
+            output/scriptorium-desktop-*-SHA256SUMS.txt
