@@ -69,9 +69,7 @@ def source(title, edition, text, raw_id, **extra):
     return record
 
 
-def from_library(root, key, entries=None):
-    entry = pick(catalog(root) if entries is None else entries, key)
-
+def library_body(root, entry, *, verify_original=True):
     def checked(name, limit):
         path = (root / entry[name]).resolve()
         require(
@@ -80,12 +78,20 @@ def from_library(root, key, entries=None):
         )
         return path.read_bytes()
 
-    require(
-        digest(checked("source_path", 64 << 20)) == entry["sha256"], "原始文件已改变，请重新核对"
-    )
+    if verify_original:
+        require(
+            digest(checked("source_path", 64 << 20)) == entry["sha256"], "原始文件已改变，请重新核对"
+        )
     md = checked("reading_path", 5 << 20).decode("utf-8-sig").replace("\r\n", "\n")
     text = md[_body_start(md) :].strip()
     require(digest(text) == entry["body_sha256"], "阅读稿哈希不符，已停止导入")
+
+    return text
+
+
+def from_library(root, key, entries=None):
+    entry = pick(catalog(root) if entries is None else entries, key)
+    text = library_body(root, entry)
 
     def part(title, edition, start, end):
         return source(
@@ -254,6 +260,60 @@ def current(p, e):
     )
 
 
+def open_challenges(p, *, claim_id=None):
+    answered = set()
+    pending = {}
+    for event in p.get("debateEvents", []):
+        if event["action"] == "challenge":
+            pending[event["id"]] = event
+        elif event["action"] in ("concede", "distinguish", "clarify", "revise"):
+            original = pending.get(event.get("challengeId"))
+            if original and original["claimId"] == event.get("claimId"):
+                answered.add(original["id"])
+    return [e for key, e in pending.items() if key not in answered
+            and (claim_id is None or e["claimId"] == claim_id)]
+
+
+def check_release(p):
+    from . import assessments, chapters, publishing, topology
+
+    if p.get("approved"):
+        require(p["approved"].get("fingerprint") == assessments.release_key(p),
+                "批准版本与当前内容不一致，请重新审查")
+
+    chapters.check_release(p)
+    require(not open_challenges(p), "请在结构化研讨中逐条回应未解决的质疑")
+    require(
+        len(p["reviews"]) == 4
+        and p["claims"]
+        and all(c["state"] == "resolved" for c in p["claims"]),
+        "请完成四项审查及所有主张的异议回应",
+    )
+    require(all(p["drafts"].values()), "请完成两种语言的稿件")
+    for lang in ("zh", "en"):
+        body = p["drafts"][lang]
+        prose = re.sub(r"\[\[[a-f0-9]{16}\]\]|\{\{fig:[^}]*\}\}", "", body)
+        require(any(ch.isalpha() for ch in prose), "两稿均需正文，不能只包含引文或图形标记")
+        require(
+            set(re.findall(r"\[\[([a-f0-9]{16})\]\]", body))
+            == {ref for c in p["claims"] for ref in c["refs"]},
+            "两稿需引用所有主张所据证据，请核对引用",
+        )
+
+    removed = {item["id"] for item in p.get("bibliography", []) if item.get("removed")}
+    require(not any(s.get("warning") or s.get("bibliography") in p.get("bibConflicts", {})
+                    or s.get("bibliography") in removed for s in p["sources"]),
+            "请先核验原件并处理书目冲突")
+    require(all(digest(s["text"]) == s["hash"] for s in p["sources"]), "文献快照不完整")
+    require(not any((edge["detail"] or {}).get("stale") for edge in topology.graph(p)["edges"]),
+            "请先复核失效的主张关系")
+    issues = assessments.report(p)["issues"]
+    if issues:
+        raise ValueError("证据支持判定未通过：" + issues[0]["message"])
+    for lang in ("zh","en"):
+        publishing.manuscript(p, lang, formal=True)
+
+
 def invalidate(p):
     p["reviews"] = {}
     p["approved"] = None
@@ -366,6 +426,25 @@ def mutate(p, kind, d, root):
         for c in p["claims"]:
             if c["state"] == "stale":
                 c["state"] = "pending"
+    elif kind == "libraryQuote":
+        candidates = from_library(root, d["doc"])
+        item = next((x for x in candidates if x["hash"] == d["hash"]
+                     and x["edition"] == d["edition"] and x["original"] == d["original"]
+                     and x["bodyHash"] == d["bodyHash"]), None)
+        require(item is not None, "馆藏版本已改变，请重新检索")
+        start = d["start"]
+        quote = field(d, "quote", 3000)
+        require(isinstance(start, int) and start >= 0 and item["text"][start:start + len(quote)] == quote,
+                "候选引文已变化，请重新检索")
+        source_item = next((x for x in p["sources"] if all(x.get(k) == item[k]
+                           for k in ("catalog", "hash", "original", "edition", "bodyHash"))), None)
+        if not source_item:
+            attach(p, [item])
+            source_item = item
+        require(not any(e["source"] == source_item["id"] and e["start"] == start
+                        and e["quote"] == quote and current(p, e) for e in p["evidence"]),
+                "此段已摘录")
+        evidence(p, source_item, start, start + len(quote))
     elif kind == "library":
         attach(p, from_library(root, d["doc"]))
     elif kind == "upload":
@@ -394,11 +473,13 @@ def mutate(p, kind, d, root):
         if kind == "claim":
             p["claims"].append(dict(id=uid(), objection="", reply="", **c))
         else:
-            pick(p["claims"], d["id"]).update(c, reply="")
+            pick(p["claims"], d["id"]).update(c, reply="", assessmentRevision=uid())
     elif kind == "respond":
         c = pick(p["claims"], d["id"])
         c.update(objection=field(d, "objection"), reply=d.get("reply", "").strip()[:8000])
-        c["state"] = "resolved" if c["reply"] else "disputed"
+        c["state"] = (
+            "resolved" if c["reply"] and not open_challenges(p, claim_id=c["id"]) else "disputed"
+        )
     elif kind == "draft":
         require(d["lang"] in ("zh", "en") and len(d["text"]) <= 300000, "文稿过长")
         p["drafts"][d["lang"]] = d["text"]
@@ -424,20 +505,11 @@ def mutate(p, kind, d, root):
         p["approved"] = None
         return
     elif kind == "approve":
-        require(
-            len(p["reviews"]) == 4
-            and p["claims"]
-            and all(c["state"] == "resolved" for c in p["claims"]),
-            "请完成四项审查及所有主张的异议回应",
-        )
-        require(all(p["drafts"].values()), "请完成两种语言的稿件")
-        for body in p["drafts"].values():
-            require(
-                set(re.findall(r"\[\[([a-f0-9]{16})\]\]", body))
-                == {ref for c in p["claims"] for ref in c["refs"]},
-                "两稿需引用所有主张所据证据，请核对引用",
-            )
-        p["approved"] = {"name": field(d, "name", 100), "time": int(time())}
+        check_release(p)
+        from . import assessments
+
+        p["approved"] = {"name": field(d, "name", 100), "time": int(time()),
+                         "revision": p["rev"] + 1, "fingerprint": assessments.release_key(p)}
         return
     else:
         raise ValueError("未知操作")

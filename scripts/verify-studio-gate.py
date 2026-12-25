@@ -50,7 +50,14 @@ class MockLLMHandler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         payload = json.loads(self.rfile.read(length))
         content = payload["messages"][0]["content"]
-        if content == "Reply with the single word OK.":
+        if "PLAN_TEST" in content:
+            answer = json.dumps({
+                "summary": "Compare editions",
+                "queries": ["witness"],
+                "experts": [{"role": "主研", "name": "文本史", "brief": "Check dating"}],
+            }, ensure_ascii=False)
+            finish = "stop"
+        elif content == "Reply with the single word OK.":
             answer = "OK"
             finish = "stop"
         else:
@@ -607,6 +614,40 @@ def run_gate() -> dict:
             assert snap_a["work"]["queue"] is None
             assert snap_a["work"]["completedQueues"][-1]["status"] == "completed"
 
+            # A structured planning reply cannot start a new request by itself.
+            snap_a = client.call(
+                "plan", project_id=pid_a, expected=snap_a["run"]["revision"],
+                data={"refs": [ev_a["id"]], "steps": [
+                    {"role": "主研", "brief": "PLAN_TEST", "planning": True},
+                    {"role": "主研", "brief": "obsolete"},
+                ]},
+            )
+            preview = client.call(
+                "stepPreview", project_id=pid_a, expected=snap_a["run"]["revision"]
+            )["preview"]
+            assert "experts" in preview
+            snap_a = client.call(
+                "step", project_id=pid_a, expected=snap_a["run"]["revision"],
+                data={"preview": preview, "consent": True, "limit": 0},
+            )
+            plan = snap_a["work"]["queue"]["steps"][0]["suggestion"]
+            assert plan["queries"] == ["witness"]
+            assert plan["experts"][0]["brief"] == "【文本史】Check dating"
+            count = len(snap_a["work"]["calls"])
+            snap_a = client.call(
+                "decide", project_id=pid_a, expected=snap_a["run"]["revision"],
+                data={"decision": "replan"},
+            )
+            previous = snap_a["work"]["completedQueues"][-1]
+            assert previous["status"] == "replanned" and previous["steps"][1]["status"] == "stopped"
+            snap_a = client.call(
+                "plan", project_id=pid_a, expected=snap_a["run"]["revision"],
+                data={"refs": previous["refs"], "parent": previous["id"], "steps": plan["experts"]},
+            )
+            assert snap_a["work"]["queue"]["parent"] == previous["id"]
+            assert len(snap_a["work"]["calls"]) == count
+            snap_a = client.call("stop", project_id=pid_a, expected=snap_a["run"]["revision"])
+
             # Truncated SSE stream -> partial/unknown cost, blocks next invoke until settled
             trunc_preview = client.call(
                 "preview",
@@ -991,6 +1032,9 @@ def run_gate() -> dict:
             ).decode("utf-8")
             assert "DRAFT" in unapproved_en
 
+            from synthetic_assessments import exercise_support_gate
+
+            snap_a = exercise_support_gate(client, snap_a)
             # 3/4 reviews still block approval
             for area in ("文献", "方法", "论证"):
                 snap_a = client.call(

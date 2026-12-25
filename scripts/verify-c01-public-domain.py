@@ -601,6 +601,10 @@ def main() -> int:
             )
             rev = snap["run"]["revision"]
 
+            from synthetic_assessments import exercise_support_gate
+
+            snap = exercise_support_gate(c, snap)
+            rev = snap["run"]["revision"]
             # 3/4 reviews must block approve
             for area in ("文献", "方法", "论证"):
                 snap = c.call(

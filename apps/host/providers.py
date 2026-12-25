@@ -98,7 +98,7 @@ def configure(p, d):
     p["roles"][d["role"]] = name
 
 
-def prompt(p, role, refs, handoff=None, brief=""):
+def prompt(p, role, refs, handoff=None, brief="", *, memory=None, chapter=None):
     require(role in ROLES, "未知角色")
     pack = context_compiler.compile_context_pack(
         p,
@@ -107,16 +107,18 @@ def prompt(p, role, refs, handoff=None, brief=""):
         refs,
         handoff=handoff,
         brief=brief,
+        memory=memory,
+        chapter=chapter,
     )
     return pack.prompt_text
 
 
-def reserve(p, d, *, probe=False):
+def reserve(p, d, *, probe=False, memory=None, chapter=None):
     require(p["phase"] == "Running" and d.get("consent") is True, "需要明确本次调用授权")
     role = d["role"]
     name = p["roles"].get(role)
     require(name in CATALOG and name == d["provider"], "请先配置角色和模型")
-    text = PROBE if probe else prompt(p, role, d["refs"], d.get("handoff"), d.get("brief", ""))
+    text = PROBE if probe else prompt(p, role, d["refs"], d.get("handoff"), d.get("brief", ""), memory=memory, chapter=chapter)
     require(text == d["preview"], "预览已经变化")
     key = CATALOG[name][2]
     require(not key or os.getenv(key), "未设置供应商环境变量")

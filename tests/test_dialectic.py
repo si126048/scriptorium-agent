@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import base64
+import json
 
 import pytest
 
-from apps.host import dialectic, domain
+from apps.host import assessments, dialectic, domain, providers, schedule
 
 
 def _setup_project():
@@ -267,3 +268,155 @@ def test_debate_stall_detection_and_branch_cap_and_revoked_evidence():
             p,
             {"action": "propose", "actor": "Lead", "via": "m1", "text": "Bad", "refs": [ea]},
         )
+
+
+def _review(p):
+    for area in ("文献", "方法", "论证", "语言"):
+        domain.mutate(p, "review", {"area": area, "name": "test", "note": "checked"}, None)
+
+
+def _approved_project():
+    p, a, b = _setup_project()
+    domain.mutate(p, "claim", {"refs": [a], "text": "甲稿用异化。"}, None)
+    cid = p["claims"][0]["id"]
+    domain.mutate(p, "respond", {"id": cid, "objection": "版本？", "reply": "限甲稿"}, None)
+    for lang, body in (("zh", "甲稿用异化。"), ("en", "A uses alienation.")):
+        domain.mutate(p, "draft", {"lang": lang, "text": body + f"[[{a}]]"}, None)
+    assessments.mutate(p, "supportPropose", {"claim": cid, "evidence": a, "assessor": "test",
+        "claimType": "paraphrase", "relation": "supports", "rationale": "fixture"})
+    assessments.mutate(p, "supportReview", {"id": p["assessments"][0]["id"], "reviewer": "fixture reviewer",
+        "note": "test", "decision": "confirmed"})
+    _review(p)
+    domain.mutate(p, "approve", {"name": "test"}, None)
+    return p, a, b, cid
+
+
+def test_new_challenge_clears_approval_and_generic_reply_cannot_close_it():
+    p, a, b, cid = _approved_project()
+    event = {"claimId": cid, "actor": "R", "via": "human", "action": "challenge", "refs": [b]}
+    first = dialectic.record_action(p, dict(event, text="check edition B"))
+    assert not p["approved"] and not p["reviews"]
+    assert p["claims"][0]["reply"] == ""
+    second = dialectic.record_action(p, dict(event, text="check wording"))
+    assert "check edition B" not in providers.prompt(p, "审稿", [a])
+    assert "check edition B" in providers.prompt(p, "审稿", [a, b])
+    response = {"id": cid, "objection": "版本？", "reply": "限甲稿"}
+    domain.mutate(p, "respond", response, None)
+    _review(p)
+    with pytest.raises(ValueError, match="质疑"):
+        domain.mutate(p, "approve", {"name": "test"}, None)
+    reply = dict(event, action="clarify", challengeId=first["id"], text="limited to A")
+    dialectic.record_action(p, reply)
+    assert domain.open_challenges(p) == [second]
+    with pytest.raises(ValueError):
+        dialectic.record_action(p, dict(reply, action="revise"))
+    dialectic.record_action(p, dict(reply, challengeId=second["id"]))
+    domain.mutate(p, "respond", response, None)
+    _review(p)
+    domain.mutate(p, "approve", {"name": "test"}, None)
+    assert p["approved"]
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+def test_citations_alone_are_not_prose(lang):
+    p, a, _, _ = _approved_project()
+    domain.mutate(p, "draft", {"lang": lang, "text": f"## [[{a}]]。"}, None)
+    _review(p)
+    with pytest.raises(ValueError, match="正文"):
+        domain.mutate(p, "approve", {"name": "test"}, None)
+
+
+def test_local_plan_reacts_to_evidence_and_keeps_writers_independent():
+    p, a, b, cid = _approved_project()
+    data = {"refs": [a, b]}
+    assert schedule.suggest(p, {"refs": [a]})["steps"][0]["role"] == "主研"
+    result = schedule.suggest(p, data)
+    assert result["steps"][0]["role"] == "校勘"
+    assert not p["calls"] and "queue" not in p
+    for role in providers.ROLES:
+        providers.configure(p, {"provider": "Ollama", "role": role, "model": "test", "budget": 0, "currency": "CNY"})
+    schedule.create(p, dict(data, steps=result["steps"]))
+    for i, task in enumerate(p["queue"]["steps"]):
+        args = schedule.prepare(p)
+        if task["role"] == "审稿":
+            assert args["handoff"] == []
+        if task["role"] in ("中文写作", "英文写作"):
+            assert args["handoff"] == [0, 1, 2, 3]
+        task.update(status="review", result=i)
+        p["discussion"].append({"via": "mock", "role": task["role"], "text": str(i)})
+        schedule.decide(p, {"decision": "accept"})
+    dialectic.record_action(p, {"actor": "R", "via": "test", "action": "challenge",
+                                "claimId": cid, "text": "verify", "refs": [b]})
+    assert [t["role"] for t in schedule.suggest(p, data)["steps"]] == ["校勘", "审稿", "主研"]
+    domain.mutate(p, "revoke", {"id": b}, None)
+    with pytest.raises(ValueError, match="失效"):
+        schedule.suggest(p, data)
+
+
+def test_planning_rejects_model_control_fields_and_keeps_unstructured_reply():
+    p, a, _, _ = _approved_project()
+    providers.configure(p, {"role": "主研", "provider": "Ollama", "model": "test", "budget": 0, "currency": "CNY"})
+    task = {"role": "主研", "brief": "规划", "planning": True}
+    schedule.create(p, {"refs": [a], "steps": [task]})
+    before = p["question"]
+    p["question"] = "changed"
+    with pytest.raises(ValueError, match="研究问题"):
+        schedule.prepare(p)
+    p["question"] = before
+    expert = {"name": "术语史", "role": "校勘", "brief": "核对原词"}
+    proposal = {"summary": "查证", "queries": ["异化", "异化"], "experts": [expert]}
+    fence = chr(96) * 3
+    parsed = schedule.parse_plan(fence + "json\n" + json.dumps(proposal) + "\n" + fence, "主研")
+    assert parsed["queries"] == ["异化"]
+    for invalid in (
+        dict(proposal, experts=[dict(expert, provider="other")]),
+        dict(proposal, experts=[dict(expert, role="英文写作")]),
+        dict(proposal, queries=["x"] * 6),
+        dict(proposal, experts=[expert] * 5),
+        dict(proposal, consent=True),
+    ):
+        with pytest.raises(ValueError):
+            schedule.parse_plan(json.dumps(invalid), "主研")
+    request = schedule.prepare(p)
+    call, _ = schedule.reserve(p, {**request, "consent": True, "limit": 0})
+    schedule.finish(p, call, {"role": "主研", "text": "非结构化意见", "refs": [a]})
+    assert p["discussion"][-1]["text"] == "非结构化意见"
+    assert p["queue"]["steps"][0]["planError"]
+    with pytest.raises(ValueError, match="分工建议"):
+        schedule.decide(p, {"decision": "replan"})
+    assert p["queue"]["steps"][0]["status"] == "review"
+
+
+def test_memory_scoping_readiness_and_preview():
+    p, a, b, _ = _approved_project()
+    assert schedule.progress(p)["ready"]
+    schedule.remember(p, {"kind": "待补证", "text": "查核译法差异", "refs": [a]})
+    card = p["memory"][0]
+    assert not schedule.progress(p)["ready"]
+    tasks = schedule.suggest(p, {"refs": [a]})["steps"]
+    assert tasks[0]["planning"] and not any("写作" in t["role"] for t in tasks)
+    for role in ("主研", "审稿"):
+        providers.configure(p, {"role": role, "provider": "Ollama", "model": "test", "budget": 0, "currency": "CNY"})
+    data = {"steps": [{"role": "主研", "brief": "查证"}], "refs": [a], "memory": [card["id"]]}
+    with pytest.raises(ValueError, match="记忆"):
+        schedule.create(p, dict(data, refs=[b]))
+    schedule.create(p, dict(data, steps=[{"role": "审稿", "brief": "独立"}]))
+    assert card["text"] not in schedule.prepare(p)["preview"]
+    schedule.close(p, "stopped")
+    schedule.create(p, data)
+    preview = schedule.prepare(p)["preview"]
+    assert card["text"] in preview
+    _, text = schedule.reserve(p, {"preview": preview, "limit": 0, "consent": True})
+    assert text == preview
+    schedule.close(p, "stopped")
+    p["question"] = "另一个问题"
+    assert schedule.memory_cards(p)[0]["state"] == "other"
+    p["question"] = card["question"]
+    schedule.resolve_memory(p, {"id": card["id"], "resolution": "已核查"})
+    assert schedule.progress(p)["ready"]
+    with pytest.raises(ValueError, match="记忆"):
+        schedule.create(p, data)
+    schedule.remember(p, {"kind": "结论", "text": "限定本文", "refs": [b]})
+    domain.mutate(p, "revoke", {"id": b}, None)
+    assert schedule.memory_cards(p)[-1]["state"] == "stale"
+    assert not schedule.progress(p)["ready"]

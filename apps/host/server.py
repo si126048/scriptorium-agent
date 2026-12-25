@@ -16,7 +16,9 @@ from urllib.parse import urlsplit
 
 from . import (
     artifacts,
+    assessments,
     bibliography,
+    chapters,
     connectors,
     dialectic,
     figure_ir,
@@ -25,6 +27,7 @@ from . import (
     obsidian,
     proofs,
     providers,
+    readings,
     schedule,
     search,
     topology,
@@ -35,6 +38,19 @@ from . import publishing as pub
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "apps/studio/dist"
 NAMES = {
+    "researchLog": "补记研究日志",
+    "supportPropose": "提出证据支持判定",
+    "supportReview": "独立复核证据关系",
+    "supportRespond": "记录反证回应",
+    "readingSave": "保存竞争解释研读卡",
+    "readingSearch": "按反证缺口检索本地馆藏",
+    "readingExtract": "复核并摘录补证候选",
+    "paperOutline": "同步章节目录",
+    "paperTerms": "更新论文术语",
+    "chapterSave": "保存章节修订",
+    "chapterPlan": "安排章节任务",
+    "chapterReview": "登记独立审稿",
+    "paperAssemble": "合成全文草稿",
     "formalize": "记录形式化推理",
     "proofRetry": "重新运行 Lean",
     "noteImport": "导入笔记提案",
@@ -51,12 +67,15 @@ NAMES = {
     "search": "全文检索",
     "locate": "回查检索结果",
     "extract": "摘录检索结果",
+    "remember": "保存研究记忆",
+    "resolveMemory": "记录记忆处理结果",
     "plan": "安排研究任务",
     "decide": "审阅任务结果",
     "stop": "结束任务队列",
     "proposal": "从讨论采纳主张",
     "new": "新建项目",
     "pilot": "导入双稿示例",
+    "libraryQuote": "核验并摘录馆藏段落",
     "library": "加入馆藏",
     "freeze": "保留已核对的历史快照",
     "upload": "导入个人文献",
@@ -118,9 +137,17 @@ class Workspace:
         dom.require(p is not None, "找不到项目或版本")
         p.setdefault("titles", {"zh": "", "en": ""})
         dom.check_library(p, self.library)
+        # Older workspaces may carry an approval predating the debate checks.
+        if p.get("approved"):
+            try:
+                dom.check_release(p)
+            except ValueError:
+                dom.invalidate(p)
         return p
 
     def save(self, p, kind, key):
+        if p.get("approved") and p["approved"].get("fingerprint") != assessments.release_key(p):
+            dom.invalidate(p)
         result = self.sql("write", id=p["id"], command=key, kind=kind, state=p, expected=p["rev"])
         if "conflict" in result:
             raise Conflict("项目版本已变化，请刷新后重试")
@@ -222,6 +249,7 @@ class Workspace:
                 "proofs": [
                     {**item, "status": proofs.status(p, item)} for item in p.get("proofs", [])
                 ],
+                "openChallengeIds": [e["id"] for e in dom.open_challenges(p)],
                 "debateEvents": p.get("debateEvents", []),
                 "branches": p.get("branches", []),
                 "divergences": p.get("divergences", []),
@@ -242,10 +270,16 @@ class Workspace:
                 "figures": [
                     {**fig, "status": figures.status(p, fig)} for fig in p.get("figures", [])
                 ],
+                "readingCards": readings.snapshot(p),
+                "readingSearches": p.get("readingSearches", []),
+                "researchLog": p.get("researchLog", []),
+                "support": assessments.report(p),
+                "paper": chapters.snapshot(p),
+                "progress": schedule.progress(p),
                 "queue": p.get("queue"),
                 "searches": p.get("searches", [])[-30:],
                 "accesses": p.get("accesses", [])[-100:],
-                "completedQueues": p.get("completedQueues", []),
+                "completedQueues": chapters.annotate_completed_queues(p),
                 "alerts": [
                     {
                         "id": s["id"],
@@ -321,6 +355,8 @@ class Workspace:
                 "methodCheck",
                 "debateStatus",
                 "export",
+                "libraryPassages",
+                "suggestPlan",
                 "stepPreview",
                 "topology",
             ):
@@ -333,6 +369,10 @@ class Workspace:
                 p["_request"] = fingerprint
             if p["rev"] != q["expected"]:
                 raise Conflict("项目已改变，请刷新以查看最新版本")
+            if op in ("preview", "invoke", "plan", "step", "stepPreview") and (
+                d.get("cardId") or d.get("methodId") == "M07"
+            ):
+                raise ValueError("M07 研读卡仅供本地 methodCheck 与 contextPreview，不能用于模型调用")
             if op == "preview":
                 return {
                     "text": providers.prompt(
@@ -354,13 +394,14 @@ class Workspace:
                     max_tokens=int(d.get("maxTokens", 7500)),
                     permission_profile=str(d.get("permissionProfile", "local-only")),
                     method_id=d.get("methodId"),
+                    card_id=d.get("cardId"),
                 )
                 return {**pack.metadata(), "text": pack.prompt_text}
             if op == "methodCheck":
                 from . import methods
 
                 return methods.evaluate_eligibility(
-                    p, d.get("refs", []), method_id=d.get("methodId")
+                    p, d.get("refs", []), method_id=d.get("methodId"), card_id=d.get("cardId")
                 )
             if op == "debateStatus":
                 return dialectic.status(p)
@@ -369,6 +410,10 @@ class Workspace:
             if op == "topology":
                 before = self.read(p["id"], int(d["baseline"])) if d.get("baseline") else None
                 return topology.analyze(p, d, before)
+            if op == "libraryPassages":
+                return search.library_passages(self.library, d)
+            if op == "suggestPlan":
+                return schedule.suggest(p, d)
             if op == "stepPreview":
                 return schedule.prepare(p)
             dom.require(p["id"] not in self.busy, "当前调用尚未结束")
@@ -381,7 +426,20 @@ class Workspace:
                 self.save(p, "probe" if op == "probe" else "reserve", key)
                 self.busy.add(p["id"])
             else:
-                if op == "formalize":
+                candidates = None
+                if op == "researchLog":
+                    assessments.log_entry(p, d)
+                elif op in ("supportPropose", "supportReview", "supportRespond"):
+                    assessments.mutate(p, op, d)
+                elif op == "readingSave":
+                    readings.save(p, d)
+                elif op == "readingSearch":
+                    candidates = readings.ranked_search(p, d, self.library)
+                elif op == "readingExtract":
+                    readings.extract(p, d, self.library)
+                elif op == "paperOutline" or op in chapters.ACTIONS:
+                    chapters.apply(p, op, d)
+                elif op == "formalize":
                     proofs.create(p, d)
                 elif op == "debateAction":
                     dialectic.record_action(p, d)
@@ -426,6 +484,10 @@ class Workspace:
                     search.find(p, d, self.sql)
                 elif op in ("locate", "extract"):
                     search.access(p, d, op)
+                elif op == "remember":
+                    schedule.remember(p, d)
+                elif op == "resolveMemory":
+                    schedule.resolve_memory(p, d)
                 elif op == "plan":
                     schedule.create(p, d)
                 elif op == "decide":
@@ -447,6 +509,14 @@ class Workspace:
                     if p.get("queue"):
                         schedule.close(p, "stopped")
                     old = self.read(p["id"], int(d["revision"]))
+                    if "paper" in old:
+                        p["paper"] = old["paper"]
+                    else:
+                        p.pop("paper", None)
+                    p["assessments"] = old.get("assessments", [])
+                    p["readingCards"] = old.get("readingCards", [])
+                    p["readingSearches"] = old.get("readingSearches", [])
+                    p["memory"] = old.get("memory", [])
                     p["figures"] = old.get("figures", [])
                     p["figureIrs"] = old.get("figureIrs", [])
                     p["notebookCells"] = old.get("notebookCells", [])
@@ -479,36 +549,21 @@ class Workspace:
                         import base64
 
                         artifacts.put_pdf(self.home, base64.b64decode(d["base64"], validate=True))
-                    if op == "approve":
-                        removed = {
-                            item["id"] for item in p.get("bibliography", []) if item.get("removed")
-                        }
-                        dom.require(
-                            not any(
-                                s.get("bibliography") in p.get("bibConflicts", {})
-                                or s.get("bibliography") in removed
-                                for s in p["sources"]
-                            ),
-                            "请先处理已绑定书目的冲突或远端删除",
-                        )
-                        dom.require(
-                            not any(
-                                (edge["detail"] or {}).get("stale")
-                                for edge in topology.graph(p)["edges"]
-                            ),
-                            "请先复核失效的主张关系",
-                        )
-                        for lang in ("zh", "en"):
-                            pub.manuscript(p, lang)
                 self.save(p, op, key)
                 self.pending_books.pop(p["id"], None)
-                return self.snapshot(p)
+                result = self.snapshot(p)
+                if candidates is not None:
+                    result["readingCandidates"] = candidates
+                return result
         try:
             result = None
+            started = monotonic()
             try:
                 result = providers.invoke(call, text)
             except Exception:  # noqa: BLE001 - persist a failed reservation without exposing provider data
                 call["state"] = "failed"
+                call.setdefault("errorKind","provider_failure")
+            call.update(elapsedMs=round((monotonic()-started)*1000),retryCount=0)
             with self.lock:
                 if op == "step":
                     schedule.finish(p, call, result)
@@ -524,6 +579,10 @@ class Workspace:
         return self.snapshot(p)
 
     def export(self, p, d):
+        if p.get("approved"):
+            dom.check_release(p)
+        elif d.get("formal"):
+            raise ValueError("当前版本未获批准，只能导出草稿")
         fmt = d["format"]
         if fmt == "proof":
             return proofs.archive(p, d["id"])

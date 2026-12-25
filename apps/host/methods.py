@@ -181,6 +181,7 @@ def evaluate_eligibility(
     refs: list[str],
     *,
     method_id: str | None = None,
+    card_id: str | None = None,
 ) -> dict[str, Any]:
     """Evaluate baseline B01-B10 + matched experimental MethodSpec preconditions."""
     specs = resolve_method_specs(p.get("method", ""), method_id=method_id)
@@ -188,6 +189,12 @@ def evaluate_eligibility(
     source_ids: set[str] = set()
     evidence_ids = {e["id"] for e in p.get("evidence", [])}
 
+    if method_id is not None and method_id not in METHOD_SPECS:
+        refuse_reasons.append("未知方法编号，不允许回退为基础方法")
+    if card_id is not None and method_id != "M07":
+        refuse_reasons.append("研读卡仅能用于显式 M07 检查")
+    if len(set(refs)) != len(refs):
+        refuse_reasons.append("引用编号重复，不得重复计数")
     if not refs:
         refuse_reasons.append("未提供任何有效证据引用（B03）")
 
@@ -218,14 +225,28 @@ def evaluate_eligibility(
                 f"{spec.id} 需要至少 {spec.min_evidence} 条有效引文（当前 {len(refs)}）"
             )
 
+    if method_id == "M07":
+        from . import readings
+
+        card = next((c for c in p.get("readingCards", []) if c["id"] == card_id), None)
+        if not card:
+            refuse_reasons.append("M07 需要当前项目的竞争解释研读卡")
+        elif set(refs) != set(card["refs"]):
+            refuse_reasons.append("M07 必须精确选择研读卡的全部正证和反证，不得遗漏或扩大范围")
+        else:
+            refuse_reasons.extend(readings.assess(p, card)["refuseReasons"])
     experimental = [s for s in specs if s.status == "experimental"]
     primary = experimental[0] if experimental else specs[0]
     return {
         "allowed": not refuse_reasons,
-        "methodId": primary.id,
+        "methodId": method_id if method_id is not None else primary.id,
+        "versions": {s.id: s.version for s in specs},
+        "enforcedMethodIds": [s.id for s in enforced],
+        "cardId": card_id,
+        "academicReview": "blocked" if experimental else "notApplicable",
         "activeMethodIds": [s.id for s in specs],
         "status": "experimental" if experimental else "mandatory",
-        "validated": all(s.validated for s in specs),
+        "validated": all(s.validated for s in specs) and not refuse_reasons,
         "mandatoryRules": [r["id"] for r in BASELINE_RULES],
         "refuseReasons": refuse_reasons,
         "limits": [lim for s in specs for lim in s.limits],

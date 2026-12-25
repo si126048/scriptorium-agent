@@ -64,7 +64,24 @@ def svg(g):
     return "".join(bits).encode()
 
 
-def manuscript(p, lang, style="default"):
+def chapter_index(p, lang):
+    if not p.get("paper"):
+        return {}
+    from .chapters import composed, fingerprint
+
+    draft = p["drafts"][lang]
+    if draft != composed(p, lang) or p["paper"]["assembled"].get(lang) != fingerprint(
+        [p["titles"][lang], draft]
+    ):
+        return {}
+    return {"chapters": [
+        {"id": ch["id"], "kind": ch["kind"], "title": ch[lang]["title"],
+         "revision": ch[lang]["revision"], "paragraphs": ch[lang]["paragraphs"]}
+        for ch in p["paper"]["chapters"]
+    ]}
+
+
+def manuscript(p, lang, style="default", *, formal=False):
     body = p["drafts"][lang].strip()
     require(body, "请先保存文稿")
     require(
@@ -79,7 +96,7 @@ def manuscript(p, lang, style="default"):
 
         figure = pick(p.get("figures", []), match[1])
         require(figures.status(p, figure) != "stale", "文稿中的图形已失效")
-        require(not p["approved"] or figure["review"], "定稿前请审查所引用的图形")
+        require(not (formal or p["approved"]) or figure["review"], "定稿前请审查所引用的图形")
         if match[1] not in plots:
             label = ("图 " if lang == "zh" else "Figure ") + str(len(plots) + 1)
             plots[match[1]] = {
@@ -130,6 +147,7 @@ def manuscript(p, lang, style="default"):
     )
     return {
         "schema": "ManuscriptIR/1",
+        **chapter_index(p, lang),
         "language": lang,
         "status": status,
         "title": p.get("titles", {}).get(lang) or p["title"],
@@ -288,7 +306,15 @@ def bundle(p, history, redacted=False):
                     "figures/" + figure["id"] + ".zip",
                     figures.export(p, {"format": "plotZip", "figure": figure["id"]}),
                 )
+            from . import assessments
+
             put("project.json", encoded(p))
+            put("support-assessments.json", encoded(assessments.report(p)))
+            put("research-log.json", encoded(assessments.audit_log(p)))
+            if p.get("paper"):
+                from . import chapters
+
+                put("chapters.json", encoded(chapters.snapshot(p)))
             from .topology import graph as research_graph
 
             put("network.json", encoded(research_graph(p)))

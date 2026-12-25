@@ -86,3 +86,53 @@ def access(p, data, action):
         event["evidence"] = evidence["id"]
         dom.invalidate(p)
     p.setdefault("accesses", []).append(event)
+
+
+def library_passages(root, data):
+    """Search reading copies locally. Only verified editions can yield excerpts."""
+    phrase = dom.field(data, "phrase", 80)
+    dom.require("\x00" not in phrase, "查询含无效字符")
+    entries = dom.catalog(root)
+    first = int(data.get("offset", 0))
+    dom.require(0 <= first <= len(entries), "无效的目录位置")
+    hits = []
+    skipped = 0
+    pos = first
+    while pos < len(entries) and len(hits) < 10:
+        entry = entries[pos]
+        pos += 1
+        try:
+            if phrase not in dom.library_body(root, entry, verify_original=False):
+                continue
+            sources = dom.from_library(root, entry["id"], entries)
+        except (OSError, ValueError, KeyError, TypeError):
+            skipped += 1
+            continue
+        for source in sources:
+            text = source["text"]
+            index = text.find(phrase)
+            if index < 0:
+                continue
+            hits.append(passage(entry, source, index, phrase))
+    return {"hits": hits, "skipped": skipped, "scanned": pos - first,
+            "next": pos if pos < len(entries) else None}
+
+
+def passage_window(text, index, phrase):
+    left = max(0, index - 120)
+    right = min(len(text), index + len(phrase) + 120)
+    start = max(left, text.rfind("\n", left, index) + 1)
+    end = text.find("\n", index + len(phrase), right)
+    fragment = text[start:right if end < 0 else end]
+    start += len(fragment) - len(fragment.lstrip())
+    return start, fragment.strip()
+
+
+def passage(entry, source, index, phrase):
+    text = source["text"]
+    start, fragment = passage_window(text, index, phrase)
+    return {
+        "doc": entry["id"], "title": source["title"], "edition": source["edition"],
+        "hash": source["hash"], "original": source["original"], "bodyHash": source["bodyHash"],
+        "start": start, "quote": fragment.strip(), "line": text.count("\n", 0, start) + 1,
+    }

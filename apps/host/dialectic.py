@@ -45,25 +45,6 @@ def _active_branches(p: dict[str, Any]) -> list[dict[str, Any]]:
     return [b for b in p.get("branches", []) if b.get("status") == "active"]
 
 
-def _open_challenges(p: dict[str, Any], *, claim_id: str | None = None) -> list[dict[str, Any]]:
-    events = p.get("debateEvents", [])
-    responded = {
-        e.get("challengeId")
-        for e in events
-        if e.get("action") in ("concede", "distinguish", "clarify", "revise")
-        and e.get("challengeId")
-    }
-    out = []
-    for e in events:
-        if (
-            e.get("action") == "challenge"
-            and e.get("id") not in responded
-            and (claim_id is None or e.get("claimId") == claim_id)
-        ):
-            out.append(e)
-    return out
-
-
 def record_action(p: dict[str, Any], d: dict[str, Any]) -> dict[str, Any]:
     """Validate and apply one structured debate action to project state `p`."""
     action = d.get("action")
@@ -78,6 +59,10 @@ def record_action(p: dict[str, Any], d: dict[str, Any]) -> dict[str, Any]:
 
     claim_id = d.get("claimId")
     challenge_id = d.get("challengeId")
+    if challenge_id:
+        dom.require(action in ("clarify", "concede", "distinguish", "revise") and claim_id,
+                    "请选择有效的质疑回应动作和主张")
+        dom.pick(dom.open_challenges(p, claim_id=claim_id), challenge_id)
     diff: dict[str, Any] | None = None
     independent_warning = False
     new_evidence = False
@@ -139,7 +124,7 @@ def record_action(p: dict[str, Any], d: dict[str, Any]) -> dict[str, Any]:
             c["id"] for c in p["claims"] if c.get("branchId") in set(source_ids)
         }
         unresolved = [
-            c for c in _open_challenges(p) if c.get("claimId") in branch_claims
+            c for c in dom.open_challenges(p) if c.get("claimId") in branch_claims
         ]
         preserve = bool(d.get("preserveDivergence"))
         dom.require(
@@ -167,6 +152,7 @@ def record_action(p: dict[str, Any], d: dict[str, Any]) -> dict[str, Any]:
             if target_claim["state"] != "stale":
                 target_claim["state"] = "disputed"
                 target_claim["objection"] = text[:1200]
+                target_claim["reply"] = ""
         elif action == "support":
             claim_author = str(target_claim.get("author", ""))
             added_new_ref = bool(set(refs) - set(target_claim.get("refs", [])))
@@ -189,6 +175,7 @@ def record_action(p: dict[str, Any], d: dict[str, Any]) -> dict[str, Any]:
             )
         elif action == "revise":
             reason = str(d.get("reason") or text)[:600]
+            target_claim["assessmentRevision"] = dom.uid()
             old_text = target_claim["text"]
             diff = {
                 "before": old_text,
@@ -205,11 +192,9 @@ def record_action(p: dict[str, Any], d: dict[str, Any]) -> dict[str, Any]:
                 target_claim["state"] = "pending"
             dom.invalidate(p)
         elif action in ("concede", "distinguish", "clarify"):
-            if challenge_id:
-                dom.pick(_open_challenges(p, claim_id=claim_id), challenge_id)
             target_claim["reply"] = text[:1200]
             remaining_open = [
-                c for c in _open_challenges(p, claim_id=claim_id) if c["id"] != challenge_id
+                c for c in dom.open_challenges(p, claim_id=claim_id) if c["id"] != challenge_id
             ]
             if not remaining_open and target_claim["state"] == "disputed":
                 target_claim["state"] = "pending"
@@ -234,6 +219,8 @@ def record_action(p: dict[str, Any], d: dict[str, Any]) -> dict[str, Any]:
         "time": int(time()),
     }
     p.setdefault("debateEvents", []).append(event)
+    if action in ("propose", "challenge", "defer", "revise", "concede", "distinguish", "clarify"):
+        dom.invalidate(p)
     return event
 
 
@@ -241,7 +228,7 @@ def status(p: dict[str, Any]) -> dict[str, Any]:
     """Summarize structured debate progress, open challenges, and stop criteria."""
     events = p.get("debateEvents", [])
     rounds = len(events)
-    open_ch = _open_challenges(p)
+    open_ch = dom.open_challenges(p)
     divergences = p.get("divergences", [])
     active_br = _active_branches(p)
 

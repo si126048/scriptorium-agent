@@ -541,6 +541,9 @@ def run_acceptance(provider: str, model: str, budget_cny: float, currency: str) 
                 expected=snap["run"]["revision"],
                 data={"lang": "en", "title": "Bailian Live Smoke Draft (Synthetic)", "text": en_body},
             )
+            from synthetic_assessments import exercise_support_gate
+
+            snap = exercise_support_gate(client, snap)
             # Unreviewed draft blocks approve
             client.call(
                 "approve",

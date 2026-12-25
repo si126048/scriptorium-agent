@@ -264,6 +264,7 @@ def create(
         "review": None,
     }
     p.setdefault("figureIrs", []).append(fig)
+    dom.invalidate(p)
     return fig
 
 
@@ -429,6 +430,7 @@ def review(p: dict[str, Any], d: dict[str, Any]) -> dict[str, Any]:
         "svgHash": svg_hash,
         "dataHash": fig["data_hash"],
     }
+    dom.invalidate(p)
     return fig
 
 

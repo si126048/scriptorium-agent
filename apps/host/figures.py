@@ -62,6 +62,7 @@ def create(p, d):
     )
     rows = json.loads(run({"spec": spec, "sources": sources}, count_only=True))
     p.setdefault("figures", []).append({**spec, "rows": rows, "review": None})
+    dom.invalidate(p)
 
 
 def payload(p, figure):
@@ -113,3 +114,4 @@ def review(p, d):
         "revision": p["rev"],
         "files": files,
     }
+    dom.invalidate(p)
