@@ -27,26 +27,70 @@ export interface Home {
   >;
 }
 type Language = "zh" | "en";
+export type ResearchSuggestion = {
+  summary: string;
+  queries: string[];
+  experts: { role: string; brief: string }[];
+};
 export type Task = {
+  planning?: boolean;
+  suggestion?: ResearchSuggestion;
+  planError?: string;
   url?: string;
   role: string;
   brief: string;
   passPrevious: boolean;
+  passResearch?: boolean;
   provider: string;
   model: string;
   status: string;
   result?: number;
   reason?: string;
 };
+export type ChapterQueueMeta = {
+  id: string;
+  lang: Language;
+  mode: "research" | "write" | "review";
+  fingerprint: string;
+  researchQueue?: string;
+  fingerprintMatch?: boolean;
+  reusable?: boolean;
+  staleReason?: string | null;
+};
+export type ChapterQueue = Queue & { chapter?: ChapterQueueMeta };
 export type Queue = {
+  question?: string;
+  parent?: string;
   id: string;
   revision: number;
   refs: string[];
   steps: Task[];
   cursor: number;
   status?: string;
+  chapter?: ChapterQueueMeta;
 };
 export interface Work {
+  researchLog?: { id: string; revision: number; kind: string; call?: string; author: string; reason: string }[];
+  support?: import("../SupportDesk").SupportReport;
+  paper?: import("./chapters").PaperState | null;
+  readingCards?: import("./readings").ReadingCard[];
+  readingSearches?: import("./readings").ReadingSearchRecord[];
+  progress?: {
+    ready: boolean;
+    reasons: string[];
+    cards: {
+      id: string;
+      revision: number;
+      kind: string;
+      text: string;
+      refs: string[];
+      state: "active" | "closed" | "stale" | "other";
+      question: string;
+      resolution?: string;
+      queue?: string;
+      step?: number;
+    }[];
+  };
   proofs: {
     id: string;
     claim: string;
@@ -65,6 +109,7 @@ export interface Work {
       counterexample: Record<string, boolean> | null;
     };
   }[];
+  openChallengeIds?: string[];
   debateEvents?: {
     id: string;
     action: string;
@@ -169,8 +214,8 @@ export interface Work {
     action: string;
     evidence?: string;
   }[];
-  queue: Queue | null;
-  completedQueues: Queue[];
+  queue: ChapterQueue | null;
+  completedQueues: ChapterQueue[];
   alerts: {
     id: string;
     title: string;
@@ -194,6 +239,11 @@ export interface Work {
   roleProfiles: Record<string, { model: string; url: string }>;
   profiles: Record<string, { model: string }>;
   calls: {
+    elapsedMs?: number;
+    retryCount?: number;
+    errorKind?: string;
+    completion?: string;
+    refs?: string[];
     probe?: boolean;
     probeResult?: string;
     previous?: string;

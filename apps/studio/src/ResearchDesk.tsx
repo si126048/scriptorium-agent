@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, BookText, NotebookPen, Sigma } from "lucide-react";
 import { act } from "./adapters/runtime";
+import { ChapterDesk } from "./ChapterDesk";
 import { Choose, type Desk } from "./ResearchBar";
 
 export function Manuscript({
   s,
+  home,
   save,
   report,
   navigate,
@@ -17,6 +19,19 @@ export function Manuscript({
   >("default");
   const [drafts, set] = useState(w.drafts);
   const [titles, setTitles] = useState(w.titles);
+  const prevServerRef = useRef({ drafts: w.drafts, titles: w.titles });
+  useEffect(() => {
+    const prev = prevServerRef.current;
+    set((cur) => ({
+      zh: cur.zh === prev.drafts.zh ? w.drafts.zh : cur.zh,
+      en: cur.en === prev.drafts.en ? w.drafts.en : cur.en,
+    }));
+    setTitles((cur) => ({
+      zh: cur.zh === prev.titles.zh ? w.titles.zh : cur.zh,
+      en: cur.en === prev.titles.en ? w.titles.en : cur.en,
+    }));
+    prevServerRef.current = { drafts: w.drafts, titles: w.titles };
+  }, [w.drafts, w.titles]);
   const [loading, wait] = useState(false);
   const editor = useRef<HTMLTextAreaElement>(null);
   const dirty =
@@ -184,7 +199,7 @@ export function Manuscript({
         >
           <Sigma size={15} aria-hidden="true" />
           <div className="rt-link-copy">
-            <strong>形式化推理</strong>
+            <strong>形式化推理（实验）</strong>
             <small className="mono">
               {w.proofs.length} 条 · 已证明 {verifiedProofs}
             </small>
@@ -192,6 +207,15 @@ export function Manuscript({
           <ArrowRight size={14} aria-hidden="true" />
         </button>
       </div>
+
+      <ChapterDesk
+        s={s}
+        home={home}
+        save={save}
+        report={report}
+        navigate={navigate}
+        confirmAction={confirmAction}
+      />
 
       <section className="rt-card rt-stack">
         <div className="rt-row">
@@ -301,21 +325,31 @@ export function Manuscript({
       <section className="rt-card rt-stack">
         <div className="rt-card-head">
           <h4>导出与交换</h4>
-          <select
-            aria-label="引文格式"
-            value={citeStyle}
-            onChange={(e) =>
-              setCiteStyle(
-                e.target.value as "default" | "gbt7714" | "chicago-note" | "apa",
-              )
-            }
-          >
-            <option value="default">默认核验格式</option>
-            <option value="gbt7714">GB/T 7714-2015</option>
-            <option value="chicago-note">Chicago Note</option>
-            <option value="apa">APA</option>
-          </select>
+          <div className="rt-row">
+            <span
+              className={`badge ${w.approved ? "badge-matched" : "badge-warning"}`}
+            >
+              {w.approved ? "已批准定稿导出" : "未审草稿导出"}
+            </span>
+            <select
+              aria-label="引文格式"
+              value={citeStyle}
+              onChange={(e) =>
+                setCiteStyle(
+                  e.target.value as "default" | "gbt7714" | "chicago-note" | "apa",
+                )
+              }
+            >
+              <option value="default">默认核验格式</option>
+              <option value="gbt7714">GB/T 7714-2015</option>
+              <option value="chicago-note">Chicago Note</option>
+              <option value="apa">APA</option>
+            </select>
+          </div>
         </div>
+        <small>
+          批准前仍可正常导出草稿（标记为「未审草稿」/「DRAFT」）。正式定稿导出需完成证据支持判定、反证处理、四项人工审查与版本批准。
+        </small>
         <div className="rt-row">
           {["md", "docx", "pdf", "tex", "typ"].map((f) => (
             <button
@@ -414,6 +448,12 @@ export function Manuscript({
             required
             placeholder="核对依据、范围与结论"
           />
+          {!!w.support?.issues.length && <p className="rt-alert-card">
+            证据支持判定尚有 {w.support.issues.length} 项待处理。请先到「证据与论证」复核。
+          </p>}
+          {!!w.openChallengeIds?.length && (
+            <p role="status">有 {w.openChallengeIds.length} 条未回应的质疑。请先在结构化研讨中逐条回应，再复核主张并重审。</p>
+          )}
           <button className="btn" disabled={dirty || !reviewer.trim()}>
             记录通过
           </button>
@@ -424,6 +464,8 @@ export function Manuscript({
             disabled={
               dirty ||
               !!w.approved ||
+              !!w.openChallengeIds?.length ||
+              !!w.support?.issues.length ||
               Object.keys(w.reviews).length !== 4 ||
               !reviewer.trim()
             }

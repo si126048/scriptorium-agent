@@ -46,24 +46,26 @@ type TabDef = {
   Icon: typeof Library;
   group: string;
   topBar?: boolean;
+  experimental?: boolean;
 };
 
 const TABS: readonly TabDef[] = [
   { id: "collection", label: "项目与馆藏", Icon: Library, group: "研究基础", topBar: true },
   { id: "fulltext", label: "全文检索", Icon: Search, group: "研究基础", topBar: true },
-  { id: "graph", label: "研究图谱", Icon: Network, group: "研究基础", topBar: true },
   { id: "arguments", label: "证据与论证", Icon: Blocks, group: "论证与检验", topBar: true },
-  { id: "formal", label: "形式化推理", Icon: Sigma, group: "论证与检验", topBar: true },
-  { id: "figures", label: "科研图形", Icon: ChartNoAxesCombined, group: "论证与检验", topBar: true },
   { id: "discussion", label: "研究讨论", Icon: MessagesSquare, group: "论证与检验", topBar: true },
   { id: "manuscript", label: "文稿与出版", Icon: FilePenLine, group: "出版与协作", topBar: true },
   { id: "bibliography", label: "书目管理", Icon: BookText, group: "出版与协作" },
   { id: "notes", label: "Obsidian 笔记", Icon: NotebookPen, group: "出版与协作" },
   { id: "models", label: "模型与费用", Icon: Settings2, group: "治理与审计", topBar: true },
   { id: "history", label: "修订历史", Icon: History, group: "治理与审计", topBar: true },
+  { id: "graph", label: "研究图谱", Icon: Network, group: "实验模块", experimental: true },
+  { id: "formal", label: "形式化推理", Icon: Sigma, group: "实验模块", experimental: true },
+  { id: "figures", label: "科研图形", Icon: ChartNoAxesCombined, group: "实验模块", experimental: true },
 ];
 
 const RAIL_GROUPS = ["研究基础", "论证与检验", "出版与协作", "治理与审计"] as const;
+const EXPERIMENTAL_TABS = TABS.filter((t) => t.experimental);
 
 type Props = {
   snapshot: Snapshot;
@@ -83,6 +85,7 @@ export function ResearchBar({
   onBusy,
 }: Props & { locked: boolean; onBusy: (v: boolean) => void }) {
   const [activeTab, setActiveTab] = useState<ResearchTabId | null>(null);
+  const [expOpen, setExpOpen] = useState(false);
   const [busy, wait] = useState(false);
   const [error, report] = useState("");
   const [message, notify] = useState("");
@@ -142,13 +145,19 @@ export function ResearchBar({
       }
       report("");
       notify("");
+      if (next && EXPERIMENTAL_TABS.some((t) => t.id === next)) {
+        setExpOpen(true);
+      }
       setActiveTab(next);
     },
     [activeTab, confirmAction],
   );
 
-  async function save(op: string, data: Dict = {}) {
-    if (running.current) return false;
+  async function saveWithResult<T = Snapshot>(
+    op: string,
+    data: Dict = {},
+  ): Promise<T | null> {
+    if (running.current) return null;
     running.current = true;
     onBusy(true);
     wait(true);
@@ -164,10 +173,10 @@ export function ResearchBar({
       notify("已保存 · r" + next.run.revision);
       if (op === "invoke" && next.work?.calls.at(-1)?.state === "failed")
         report("请求失败。请先核对账单，系统不会自动重试。");
-      return true;
+      return next as T;
     } catch (e) {
       report(e instanceof Error ? e.message : "操作未完成");
-      return false;
+      return null;
     } finally {
       running.current = false;
       onBusy(false);
@@ -175,8 +184,20 @@ export function ResearchBar({
     }
   }
 
+  async function save(op: string, data: Dict = {}) {
+    return (await saveWithResult(op, data)) !== null;
+  }
+
   const navigate = useCallback((tab: ResearchTabId) => void open(tab), [open]);
-  const desk: Desk = { s, home, save, report, navigate, confirmAction };
+  const desk: Desk = {
+    s,
+    home,
+    save,
+    saveWithResult,
+    report,
+    navigate,
+    confirmAction,
+  };
   const loc = (e: Evidence) => {
     void open(null).then(() => onLocate(e));
   };
@@ -316,7 +337,7 @@ export function ResearchBar({
             {RAIL_GROUPS.map((group) => (
               <div className="rt-rail-group" key={group}>
                 <div className="rt-rail-group-label">{group}</div>
-                {TABS.filter((t) => t.group === group).map(
+                {TABS.filter((t) => !t.experimental && t.group === group).map(
                   ({ id, label, Icon }) => {
                     const badge = counts[id];
                     const isActive = activeTab === id;
@@ -350,6 +371,38 @@ export function ResearchBar({
                 )}
               </div>
             ))}
+            <details
+              className="rt-rail-experimental"
+              open={expOpen}
+              onToggle={(e) => setExpOpen(e.currentTarget.open)}
+            >
+              <summary className="rt-rail-exp-summary">
+                <span>实验模块 · 默认收起</span>
+                <span className="rt-rail-pill">{EXPERIMENTAL_TABS.length}</span>
+              </summary>
+              <div className="rt-rail-group">
+                {EXPERIMENTAL_TABS.map(({ id, label, Icon }) => {
+                  const badge = counts[id];
+                  const isActive = activeTab === id;
+                  return (
+                    <button
+                      type="button"
+                      key={id}
+                      className={`rt-rail-btn ${isActive ? "is-active" : ""}`}
+                      aria-current={isActive ? "page" : undefined}
+                      disabled={busy}
+                      onClick={() => void open(id)}
+                    >
+                      <Icon size={14} aria-hidden="true" />
+                      <span className="rt-rail-label">{label}</span>
+                      <span className="rt-rail-pill">
+                        {badge ? badge.text : "实验"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </details>
           </aside>
 
           <div className="rt-main">
@@ -390,6 +443,29 @@ export function ResearchBar({
                     </div>
                     <span className="badge mono">{s.events.length} 条记录</span>
                   </div>
+                  <details className="rt-disclosure">
+                    <summary>研究日志 · {s.work?.researchLog?.length ?? 0} 条手记 · {s.work?.calls.length ?? 0} 次调用</summary>
+                    <form className="rt-stack" onSubmit={async (e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget;
+                      if (await save("researchLog", Object.fromEntries(new FormData(form)))) form.reset();
+                    }}>
+                      <select aria-label="记录类别" name="kind">
+                        {["人工修改","定位错误","版本混用","转述失真","论证跳步","漏掉反证","编造内容","工具故障"].map((kind) => <option key={kind}>{kind}</option>)}
+                      </select>
+                      <select aria-label="关联模型调用" name="call">
+                        <option value="">项目级记录</option>
+                        {s.work?.calls.map((c) => <option key={c.id} value={c.id}>{c.role} · {c.model} · {c.id}</option>)}
+                      </select>
+                      <input name="author" required maxLength={100} placeholder="记录人" />
+                      <textarea name="reason" required maxLength={2000} placeholder="说明改动原因，或记录异常与处理结果" />
+                      <button className="btn">追加研究日志</button>
+                    </form>
+                    {[...(s.work?.researchLog ?? [])].reverse().map((n) => <p key={n.id}>r{n.revision} · {n.author} · {n.kind} · {n.call} {n.reason}</p>)}
+                    {[...(s.work?.calls ?? [])].reverse().map((c) => <p key={c.id}>
+                      {c.role} · {c.model} · {c.id} · {c.errorKind ?? c.state} · {c.elapsedMs ?? "未知"} ms · 重试 {c.retryCount ?? "未知"} · 输入 {c.input ?? "未知"} / 输出 {c.output ?? "未知"} · {c.cost == null ? "费用未知" : c.cost / 1e6 + " " + s.run.currency}
+                    </p>)}
+                  </details>
                   {!s.events.length ? (
                     <div className="rt-empty">
                       <strong>暂无历史修订</strong>

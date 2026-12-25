@@ -1,6 +1,7 @@
 // Integration smoke for a temporary project, using only a synthetic text.
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,6 +9,16 @@ import { once } from "node:events";
 import { chromium, expect } from "@playwright/test";
 
 const home = mkdtempSync(join(tmpdir(), "studio-smoke-"));
+const library = join(home, "library");
+const catalog = join(library, "00 文献总目录");
+mkdirSync(catalog, { recursive: true });
+const body = "桥西另有两道水痕。";
+const digest = createHash("sha256").update(body).digest("hex");
+writeFileSync(join(library, "reading.md"), body);
+writeFileSync(join(catalog, "manifest.json"), JSON.stringify([{
+  id: "local-fixture", title: "桥西札记", edition: "乙稿", author: "测试", topic: "刻痕",
+  source_path: "reading.md", reading_path: "reading.md", sha256: digest, body_sha256: digest,
+}]));
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const server = spawn(
   process.env.PYTHON || "python",
@@ -93,10 +104,46 @@ try {
   await page.locator("[name=reply]").fill("仅就甲稿所载而言。");
   await click("记录异议与回应");
   await expect(page.locator(".rt-item").last()).toContainText("已回应");
+  await page.locator("summary").filter({ hasText: "未判定" }).first().click();
+  await page.getByLabel("证据关系", {exact: true}).selectOption("supports");
+  await page.getByLabel("主张类型", {exact: true}).selectOption("paraphrase");
+  await page.getByPlaceholder("提出或记录人姓名").fill("Synthetic proposer");
+  await page.getByPlaceholder("说明该段原文与主张之间的关系").fill("测试样例，字面数词一致");
+  await click("提出判定");
+  await page.locator("summary").filter({ hasText: "支持 · 待复核" }).click();
+  await page.getByPlaceholder("独立复核人姓名").fill("Synthetic reviewer");
+  await page.getByPlaceholder("复核依据及限制").fill("仅用于模拟工程检查");
+  await page.getByLabel("复核结论", {exact: true}).selectOption("confirmed");
+  await click("提交独立复核");
+  await expect(page.getByText("已获支持 1/1")).toBeVisible();
   await close();
   await click("回查甲稿");
   await expect(page.locator("mark")).toContainText("三道刻痕");
   await click("研究讨论");
+  const queue = page.locator("details.rt-disclosure").filter({ hasText: "根据下方所选证据生成计划" });
+  await queue.locator("summary").first().click();
+  await queue.locator(".rt-choices input").check();
+  await click("根据下方所选证据生成计划 · 本地运行");
+  await expect(queue).toContainText("主研 → 审稿 → 主研 → 中文写作 → 英文写作");
+  await click("用建议替换下方任务并继续编辑");
+  await expect(queue.getByLabel("研究角色")).toHaveCount(5);
+  await expect(queue.getByLabel("意见转交").last()).toHaveValue("research");
+  await click("改用主研规划任务 · 执行前需授权");
+  await expect(queue.getByLabel("研究角色")).toHaveCount(1);
+  await expect(queue.getByLabel("请求专家分工与补证建议")).toBeChecked();
+  await queue.locator("summary").filter({ hasText: "研究记忆" }).click();
+  await page.getByPlaceholder("说明结论的适用范围、争议或需要补查的原文").fill("复核水痕");
+  await click("关联所选证据并保存");
+  await expect(queue).toContainText("建议继续研究");
+  await queue.locator("summary").filter({ hasText: "馆藏正文补证" }).click();
+  await queue.getByLabel("馆藏原文片段").fill("两道");
+  await click("检索馆藏正文");
+  await expect(queue.locator("blockquote")).toHaveText(body);
+  await click("加入该版本并摘录此段");
+  await expect(queue.locator(".rt-choices input")).toHaveCount(2);
+  await page.getByPlaceholder("填写处理结果或归档理由").fill("乙稿已摘录，限甲稿判断");
+  await click("记录并归档");
+  await expect(queue).toContainText("主张已回应，可准备写作");
   await click("运行本地对读");
   await expect(page.locator(".rt-dialog")).toContainText("本轮问题");
   await close();
@@ -108,6 +155,16 @@ try {
     await click("保存文稿");
     await expect(page.getByRole("button", { name: "保存文稿" })).toBeDisabled();
   }
+  await page.getByPlaceholder("审查人姓名").fill("Synthetic approval");
+  for (const area of ["文献", "方法", "论证", "语言"]) {
+    await page.locator("select[name=area]").selectOption({ label: area });
+    await page.getByPlaceholder("核对依据、范围与结论").fill("离线模拟，仅工程验证");
+    await click("记录通过");
+    await expect(page.getByText(area + " · Synthetic approval", {exact: true})).toBeVisible();
+  }
+  await click("批准本地定稿");
+  await click("批准定稿");
+  await expect(page.getByRole("button", { name: "批准本地定稿" })).toBeDisabled();
   for (const kind of ["DOCX", "MD", "私有档案 ZIP", "证据图 SVG"]) {
     const [file] = await Promise.all([
       page.waitForEvent("download"),
@@ -119,6 +176,8 @@ try {
   await page.reload();
   await page.locator(".project-line").first().click();
   await expect(page.getByTestId("claim-objection")).toContainText("缺失");
+  await click("研究讨论");
+  await expect(page.locator(".rt-dialog")).toContainText("乙稿已摘录，限甲稿判断");
   console.log(
     "Studio local workspace: create, pause, resume, import, quote, claim, discussion, drafts, exports and reopen OK",
   );

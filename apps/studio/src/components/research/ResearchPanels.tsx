@@ -5,6 +5,8 @@ import type { Evidence, Snapshot } from "../../contracts/studio-contract";
 import type { ConfirmOptions } from "../ConfirmDialog";
 import { Collation } from "../../Collation";
 import { ResearchQueue } from "../../Queue";
+import { SupportDesk } from "../../SupportDesk";
+import { ReadingCardDesk } from "../../ReadingCardDesk";
 
 export type ResearchTabId =
   | "collection"
@@ -24,6 +26,7 @@ export type Desk = {
   s: Snapshot;
   home: Home;
   save: (op: string, data?: Dict) => Promise<boolean>;
+  saveWithResult?: <T = Snapshot>(op: string, data?: Dict) => Promise<T | null>;
   report: (msg: string) => void;
   navigate: (tab: ResearchTabId) => void;
   confirmAction: (opts: ConfirmOptions) => Promise<boolean>;
@@ -349,6 +352,7 @@ export function ArgumentsPanel({
         )}
       </section>
 
+      <SupportDesk s={s} save={save} />
       <section className="rt-card rt-stack">
         <div className="rt-card-head">
           <h4>{id ? "修订主张" : "新建主张"}</h4>
@@ -497,6 +501,8 @@ export function DiscussionPanel(desk: Desk) {
 
       <StructuredDebateCard {...desk} />
 
+      <ReadingCardDesk {...desk} />
+
       <section className="rt-card rt-stack">
         <div className="rt-card-head">
           <h4>本地对读与手记</h4>
@@ -597,6 +603,9 @@ function StructuredDebateCard({ s, save }: Desk) {
   const [action, setAction] = useState<(typeof DEBATE_ACTIONS)[number]>("challenge");
   const [refs, setRefs] = useState<string[]>([]);
   const events = s.work?.debateEvents ?? [];
+  const [target, setTarget] = useState("");
+  const pending = events.filter((event) => s.work?.openChallengeIds?.includes(event.id));
+  const related = pending.filter((event) => event.claimId === target);
   const branches = s.work?.branches ?? [];
   const divergences = s.work?.divergences ?? [];
   return (
@@ -604,7 +613,7 @@ function StructuredDebateCard({ s, save }: Desk) {
       <summary>
         <span>结构化研讨（11 动作与分支）</span>{" "}
         <span className="badge mono">
-          {events.length} 动作 · {branches.length} 分支 · {divergences.length} 分歧
+          {pending.length} 待回应 · {events.length} 动作 · {branches.length} 分支 · {divergences.length} 分歧
         </span>
       </summary>
       <div className="rt-stack">
@@ -623,11 +632,13 @@ function StructuredDebateCard({ s, save }: Desk) {
             };
             const claimId = String(fd.get("claimId") || "");
             if (claimId) payload.claimId = claimId;
+            if (fd.get("challengeId")) payload.challengeId = fd.get("challengeId");
             if (action === "branch") {
               payload.premise = fd.get("premise");
               payload.scope = fd.get("scope");
             }
             if (await save("debateAction", payload)) {
+              setTarget("");
               form.reset();
               setRefs([]);
             }
@@ -651,7 +662,7 @@ function StructuredDebateCard({ s, save }: Desk) {
             <input name="via" required placeholder="来源/模型" defaultValue="human" />
           </div>
           {action !== "propose" && action !== "branch" && action !== "synthesize" && (
-            <select name="claimId" aria-label="目标主张">
+            <select name="claimId" required value={target} onChange={(e) => setTarget(e.target.value)} aria-label="目标主张">
               <option value="">选择目标主张…</option>
               {s.claims.map((c, idx) => (
                 <option key={c.id} value={c.id}>
@@ -659,6 +670,17 @@ function StructuredDebateCard({ s, save }: Desk) {
                 </option>
               ))}
             </select>
+          )}
+          {related.length > 0 && ["clarify", "concede", "distinguish", "revise"].includes(action) && (
+            <label>
+              回应质疑
+              <select name="challengeId" key={target} required defaultValue="">
+                <option value="">请选择本次回应的质疑</option>
+                {related.map((item) => (
+                  <option key={item.id} value={item.id}>{item.actor} · {item.text}</option>
+                ))}
+              </select>
+            </label>
           )}
           {action === "branch" && (
             <div className="rt-row">
@@ -676,6 +698,12 @@ function StructuredDebateCard({ s, save }: Desk) {
               <div className="rt-item-card rt-stack" key={ev.id}>
                 <div className="rt-row">
                   <span className="badge mono">{ev.action}</span>
+                  {pending.includes(ev) && (
+                    <button type="button" className="btn btn-sm" onClick={() => {
+                      setTarget(ev.claimId ?? "");
+                      setAction("clarify");
+                    }}>待回应 · 选择主张</button>
+                  )}
                   <b>{ev.actor}</b>
                   <span className="rt-muted mono">{ev.via}</span>
                   {ev.independentWarning && (

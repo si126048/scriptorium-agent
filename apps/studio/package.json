@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:runtime-e2e": "node runtime-e2e.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",
