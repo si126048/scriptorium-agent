@@ -18,7 +18,7 @@ python scripts/eval_v0_runner.py --self-test
 
 ## 2. L1 定位准确率与伪造引文检测
 
-按 [2027H1 修订计划](../roadmap/development-plan-2027H1.md) 阶段 3：
+按 [Scriptorium 4.1+ 路线图](../ROADMAP.zh-CN.md) 阶段 3：
 - 规模目标：36 题（`24 dev` / `12 holdout`；**holdout 严格隔离，开发阶段不可读取**）
 - 门槛：`fakeCitations == 0` 且 `accuracy >= 0.95`（同时报告 Wilson 95% 置信区间 `ci95` 与分母 `total`）
 

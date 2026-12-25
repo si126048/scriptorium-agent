@@ -20,7 +20,7 @@ Want to join? Open a [Join & Collaborate Issue](.github/ISSUE_TEMPLATE/collabora
 
 ## 2. Scope Freeze Notice (ADR-015)
 
-To finish our first real human-peer-reviewed bilingual study (*Theses on Feuerbach*, 1845 vs 1888) without spreading thin, the following areas are **frozen** per the [2027H1 Revised Plan](docs/roadmap/development-plan-2027H1.md). Please open an Issue before submitting large PRs in these areas:
+To finish our first real human-peer-reviewed bilingual study (*Theses on Feuerbach*, 1845 vs 1888) without spreading thin, the following areas are **frozen** per the [Scriptorium 4.1+ Roadmap](docs/ROADMAP.md). Please open an Issue before submitting large PRs in these areas:
 
 - Lean first-order logic expansion, dedicated Research Notebook UI, PGFPlots, Graphviz auto-layout, and Pandoc journal styles
 - Moving cloud TLS sockets into the Rust gateway, persistent Python IPC worker pools, and the Misaka adapter

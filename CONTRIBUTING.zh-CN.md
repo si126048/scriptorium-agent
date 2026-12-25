@@ -20,7 +20,7 @@
 
 ## 2. 范围冻结说明（ADR-015）
 
-为了先把**首例真实双语研究**（《关于费尔巴哈的提纲》1845/1888 异文）完整走通，我们按 [2027H1 修订计划](docs/roadmap/development-plan-2027H1.md) 冻结了以下方向的 PR；如确需推进，请先开 Issue 讨论：
+为了先把**首例真实双语研究**（《关于费尔巴哈的提纲》1845/1888 异文）完整走通，我们按 [Scriptorium 4.1+ 路线图](docs/ROADMAP.zh-CN.md) 冻结了以下方向的 PR；如确需推进，请先开 Issue 讨论：
 
 - Lean 一阶逻辑扩展、Research Notebook 专用 UI、PGFPlots、Graphviz 自动布局、Pandoc 期刊样式
 - 将云端 TLS 迁入 Rust 网关、常驻 Python IPC Worker 池、Misaka Adapter

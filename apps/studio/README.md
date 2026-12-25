@@ -111,8 +111,8 @@ LaTeX 工程包含 main.tex、章节、书目、引用图片和构建说明。�
 ```text
 apps/studio/
 ├── src/
-│   ├── contracts/studio-contract.ts   # 原样复制自 docs/handoff/studio-contract.ts
-│   ├── fixtures/studio-demo.json      # 原样复制自 docs/handoff/studio-demo.json
+│   ├── contracts/studio-contract.ts   # Studio 契约类型定义
+│   ├── fixtures/studio-demo.json      # 演示样例数据
 │   ├── domain/
 │   │   ├── evidence.ts                # Unicode 码点切片与引文失效判定（禁止全文搜索猜测）
 │   │   ├── currency.ts                # 百万分之一货币格式化（null ≠ 0，缺币种不猜符号）
@@ -125,8 +125,7 @@ apps/studio/
 │   ├── styles/                        # tokens.css, studio.css
 │   └── __tests__/                     # Vitest 单元测试（23 用例）
 ├── e2e/studio.spec.ts                 # Playwright 浏览器端到端验收与截图脚本
-├── screenshots/                       # 1440×900 与 1024×768 验收截图
-├── CONTRACT-NOTES.md                  # 面向 Codex 联调的契约补充建议
+├── screenshots/                       # 验收截图
 ├── package-lock.json
 └── README.md
 ```
@@ -156,7 +155,7 @@ npm.cmd run test:e2e   # Playwright 浏览器验收并生成 screenshots/*.png
 ## 第一轮边界与待联调事项
 
 - **未纳入本轮（按交接文档边界保留）**：真实 Rust/SQLite 运行时、Tauri 2 `invoke` 适配器、PDF.js、论文编辑器（Tiptap/ProseMirror）、图谱（Cytoscape.js）、模型配置及 Markdown/DOCX 导出。未放置任何空按钮冒充完成。
-- **契约联调建议**：详见 [CONTRACT-NOTES.md](./CONTRACT-NOTES.md)（错误码诊断字段、订阅推送、长原典分段偏移、`AbortSignal` 取消语义与人工审核命令）。
+- **历史边界说明**：早期单轮 Mock 阶段的契约与交接草稿已清理归档，当前架构与路线图见仓库根目录 `README.zh-CN.md` 与 `docs/ROADMAP.zh-CN.md`。
 
 
 ## 从证据生成研究计划

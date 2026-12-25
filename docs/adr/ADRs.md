@@ -1,6 +1,6 @@
 # 4.0 架构决策草案
 
-状态为提议。依据为 [3.6 源码审计](../audit/overview.md)、[Misaka 适配审计](../audit/misaka-integration.md)、[资料库试读](../audit/overview.md#资料库试读) 和 [模型接口清单](../audit/providers.md)。以下技术细节需要验证，产品验收标准沿用已批准的规划。
+状态为已实施或拟议。以下技术决策记录了从 3.6 插件演进至 4.1 并发蜂群工作台的关键架构取舍；过时的早期审计报告与临时交接备忘已于 2026-12-25 清理归档至 Git 历史。
 
 | 编号 | 背景和拟议取舍 | 代价与通过条件 |
 |---|---|---|
@@ -18,4 +18,5 @@
 | 012 发布 | 锁定依赖、许可与构建环境，私有数据和公开产物分离。已落地独立 Tauri 2 桌面壳（并本机实编 `scriptorium-desktop.exe` 8.4 MB）、沙盒化 Research Notebook 计算单元（AST 白名单 + 代码哈希人工审批 + `python -I` Worker）及 CI 接入的 `scripts/verify-release-audit.py`（NOTICE/锁文件/密钥扫描/离线 SBOM） | 跨平台签发安装包（NSIS/WiX/DMG/AppImage）与多用户服务端仍待目标环境验收 |
 | 013 公版原典边界 | C01 合法公版/CC BY-SA 见证由 `scripts/fetch-c01-public-domain.py` 强制落盘至仓库外目录（如 `D:\ai\scriptorium-c01-public-domain`），严禁写入 Git 仓库；生成双 SHA-256 `00 文献总目录/manifest.json` 与 `RIGHTS-MANIFEST.md`（5 份 Public Domain + 1 份 Carl Manchester 2007 CC BY-SA 4.0/GFDL 英译），由 `scripts/verify-c01-public-domain.py` 离线复跑端到端工程验收 | 不包含现代版权中文核定本或 MEGA² 校勘装置；工程验收不替代人工学术同行评审 |
 | 014 支持判定与统一定稿门禁 | **（2026-12-25 新增）** 采用 `SupportAssessment/1`（`supports/weakens/qualifies/contextualizes/irrelevant` × `author_explicit/paraphrase/reconstruction/inference/hypothesis`）显式建模证据→主张支持关系；模型仅可提交 `proposed`，`confirmed` 须由非主张/章节作者、非人工提出者独立复核。`domain.check_release(p)` 成为批准、正式导出与历史恢复复审的唯一入口；批准绑定 `assessments.release_key(p)` 指纹，任一实质变更（文稿/主张/证据/图/关系/书目/判定/审查/原件哈希）自动失效并保留草稿导出能力。已完成章节队列由后端只读注入精确 `reusable`/`fingerprintMatch`/`staleReason` | 覆盖失效路径、反证回应与独立署名；不替代研究者对论证充分性的学术判断 |
-| 015 范围冻结与实验模块默认收起 | **（2026-12-25 新增）** 按 [2027H1 修订计划](../roadmap/development-plan-2027H1.md) 第 2 节冻结非首例研究必需的横向扩张（Lean FOL、Notebook UI、PGFPlots、Graphviz、Pandoc 期刊样式、Rust 云端 TLS、常驻 IPC 池、Misaka Adapter、新供应商模板、签名安装包、PostgreSQL、P5 训练/LoRA）。Studio 中「研究图谱」「形式化推理」「科研图形」移入左侧栏默认收起的「实验模块」分组 | 保留既有代码与测试可访问；解冻需在阶段 5 决策记录中写明试用与评测数据依据 |
+| 015 范围冻结与实验模块默认收起 | **（2026-12-25 新增）** 按 [Scriptorium 4.1 路线图](../ROADMAP.zh-CN.md) 冻结非首例研究必需的横向扩张（Lean FOL、Notebook UI、PGFPlots、Graphviz、Pandoc 期刊样式、Rust 云端 TLS、常驻 IPC 池、Misaka Adapter、新供应商模板、签名安装包、PostgreSQL、P5 训练/LoRA）。Studio 中「研究图谱」「形式化推理」「科研图形」移入左侧栏默认收起的「实验模块」分组 | 保留既有代码与测试可访问；解冻需在后续路线图评审中写明试用与评测数据依据 |
+| 016 并发蜂群、双模式治理与桌面打包 | **（2026-12-25 新增）** 针对前置强审核阻断写作心流与部署门槛过高的问题，新增 3 阶段并发研究蜂群（`apps/host/swarm.py`、`agent_runner.py`、`swarm_tools.py`、`textology_10k` 预设）、鉴权 SSE 流（`POST /api/swarm/stream`）、阶段交互推进与实时插话纠偏；引入 `governanceMode = "autopilot" | "strict"` 与 `budgetPolicy = "soft" | "hard"` 双模式（默认自由蜂群 + 软预算，保留严格门禁兼容）；新增本机 `.env.local` 密钥金库（`saveApiKey`，不写入 SQLite/导出）；并用 Tauri 2 + PyInstaller（排除无关科学计算重依赖）+ NSIS 封装出约 53 MB 安装器与 71 MB 便携包 | 蜂群产物统一标注为 `AI 蜂群初稿 · 待人工审改`，`SupportAssessment/1` 保持 `proposed`，M07 研读卡保持 `validated: false`；`verify_citations` 硬剔除任何未知引文 ID |

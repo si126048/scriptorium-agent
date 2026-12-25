@@ -217,7 +217,7 @@ cd apps/studio && npm run typecheck && npm run lint && npm test && npm run build
 
 ## 文档导航与社区
 
-- **规划与记录**：[2027H1 修订计划](docs/roadmap/development-plan-2027H1.md) · [验收矩阵](docs/roadmap/status.md) · [ADRs（001–015）](docs/adr/ADRs.md) · [工程收口记录](docs/acceptance/4.0-engineering-closure-20261225.md) · [更新日志](CHANGELOG.zh-CN.md)
+- **规划与记录**：[路线图（4.1+）](docs/ROADMAP.zh-CN.md) · [ADRs（001–016）](docs/adr/ADRs.md) · [更新日志](CHANGELOG.zh-CN.md)
 - **指南与范例**：[1845/1888 实跑范例](examples/theses-1845-1888-showcase/README.zh-CN.md) · [《提纲》1845/1888 研究指南](docs/guides/theses-1845-1888-study-guide.md) · [外部联调参考](docs/guides/integrations-reference.md) · [评测集 v0 指南](docs/guides/eval-v0-harness.md) · [Tauri 桌面壳](apps/desktop/README.md)
 - **协作与安全**：[CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md) · [SECURITY.zh-CN.md](SECURITY.zh-CN.md)
 

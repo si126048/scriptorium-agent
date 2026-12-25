@@ -217,7 +217,7 @@ We are actively welcoming fellow builders and humanities researchers! Open a [Jo
 
 ## Documentation & Community
 
-- **Plans & Records:** [2027H1 Plan](docs/roadmap/development-plan-2027H1.md) · [Status Matrix](docs/roadmap/status.md) · [ADRs (001–015)](docs/adr/ADRs.md) · [Closure Report](docs/acceptance/4.0-engineering-closure-20261225.md) · [CHANGELOG](CHANGELOG.md)
+- **Plans & Records:** [Roadmap (4.1+)](docs/ROADMAP.md) · [ADRs (001–016)](docs/adr/ADRs.md) · [CHANGELOG](CHANGELOG.md)
 - **Guides & Showcases:** [1845/1888 Showcases](examples/theses-1845-1888-showcase/README.md) · [Study Guide](docs/guides/theses-1845-1888-study-guide.md) · [Integrations Reference](docs/guides/integrations-reference.md) · [Eval v0 Harness](docs/guides/eval-v0-harness.md) · [Tauri Desktop](apps/desktop/README.md)
 - **Community & Security:** [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md)
 
