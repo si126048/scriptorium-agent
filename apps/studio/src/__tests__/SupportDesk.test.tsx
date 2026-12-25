@@ -318,4 +318,66 @@ describe("SupportDesk", () => {
     expect(details.textContent).toContain("研究图谱");
     expect(details.textContent).toContain("科研图形");
   });
+
+  it("filters assessments by status and toggles expand-all / collapse-all", async () => {
+    const user = userEvent.setup();
+    render(
+      <SupportDesk
+        s={makeSnapshot({
+          covered: 1,
+          total: 1,
+          items: [
+            {
+              id: "sa-conf",
+              claim: "c1",
+              evidence: EV_A,
+              relation: "supports",
+              claimType: "paraphrase",
+              state: "confirmed",
+              rationale: "支持项",
+              reviewedBy: "CheckerB",
+              reviewNote: "ok",
+              revision: 2,
+            },
+            {
+              id: "sa-wk-open",
+              claim: "c1",
+              evidence: EV_B,
+              relation: "weakens",
+              claimType: "inference",
+              state: "proposed",
+              rationale: "待回应反证项",
+              assessor: { kind: "human", id: "ProposerA" },
+              revision: 3,
+            },
+          ],
+          history: [],
+          issues: [],
+        })}
+        save={vi.fn().mockResolvedValue(true)}
+      />,
+    );
+
+    const toolbar = screen.getByRole("toolbar", { name: "判定筛选" });
+    expect(toolbar.textContent).toContain("全部2");
+    expect(toolbar.textContent).toContain("待复核1");
+    expect(toolbar.textContent).toContain("反证待处理1");
+    expect(toolbar.textContent).toContain("已确认1");
+
+    await user.click(screen.getByRole("button", { name: /反证待处理/ }));
+    expect(screen.queryByText("支持 · 已确认")).not.toBeInTheDocument();
+    expect(screen.getByText("削弱 · 待复核")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /已确认/ }));
+    expect(screen.getByText("支持 · 已确认")).toBeInTheDocument();
+    expect(screen.queryByText("削弱 · 待复核")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^全部/ }));
+    await user.click(screen.getByRole("button", { name: "展开全部" }));
+    const openDetails = document.querySelectorAll("details.sd-decision[open]");
+    expect(openDetails.length).toBe(2);
+
+    await user.click(screen.getByRole("button", { name: "收起全部" }));
+    expect(document.querySelectorAll("details.sd-decision[open]").length).toBe(0);
+  });
 });

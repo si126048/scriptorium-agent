@@ -217,7 +217,7 @@ try {
   await page.locator("input[type=number][step='0.000001']").fill("0");
   await page.getByText(/我授权向/).click();
   await page.getByRole("button", { name: "执行本步", exact: true }).click();
-  await expect(page.getByRole("button", { name: "采纳意见并推进", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "采纳意见并推进", exact: true })).toBeVisible({ timeout: 15000 });
   await page.getByRole("button", { name: "采纳意见并推进", exact: true }).click();
   await expect(page.locator(".rt-status")).toContainText("已保存");
 

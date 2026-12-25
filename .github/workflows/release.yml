@@ -1,0 +1,31 @@
+name: Release artifacts
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-plugin-artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -e ".[dev,build]"
+      - run: python scripts/verify-release-audit.py
+      - run: python scripts/verify-plugin.py
+      - run: python scripts/build-plugin.py
+      - name: Generate SHA256SUMS
+        run: |
+          cd output/scriptorium-3.6.0
+          sha256sum scriptorium-3.6.0-py3-none-any.whl scriptorium-3.6.0-plugin.zip manifest.json > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: scriptorium-release-artifacts-${{ github.ref_name }}
+          path: output/scriptorium-3.6.0/

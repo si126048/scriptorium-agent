@@ -8,15 +8,15 @@ jobs:
   offline-runtime:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
   plugin:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
@@ -26,8 +26,9 @@ jobs:
       - run: pytest -q --tb=short
       - run: python scripts/verify-plugin.py
       - run: python scripts/verify-release-audit.py
+      - run: python scripts/eval_v0_runner.py --self-test
       - run: python scripts/build-plugin.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: plugin-protocol-evidence
           path: |
@@ -39,13 +40,13 @@ jobs:
     env:
       PYTHONUTF8: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: apps/studio/package-lock.json
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
@@ -62,5 +63,6 @@ jobs:
         run: npx playwright install --with-deps chromium
       - run: npm --prefix apps/studio run test:e2e
       - run: node apps/studio/runtime-smoke.mjs
+      - run: node apps/studio/runtime-e2e.mjs
       - run: pytest -q tests/test_transport_protocol.py
       - run: python scripts/verify-studio-gate.py

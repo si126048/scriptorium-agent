@@ -154,8 +154,26 @@ function RecordDetails({ row }: { row: Row }) {
   );
 }
 
+type FilterMode = "all" | "pendingReview" | "counterPending" | "confirmed";
+
+function matchesFilter(row: Row, filter: FilterMode): boolean {
+  if (filter === "all") return true;
+  if (filter === "pendingReview") {
+    return row.state === "unassessed" || row.state === "proposed" || row.state === "disputed" || row.state === "stale";
+  }
+  if (filter === "counterPending") {
+    return row.relation === "weakens" && !row.response;
+  }
+  return row.state === "confirmed";
+}
+
 type Props = Pick<Desk, "s" | "save">;
-function Decision({ s, save, row }: Props & { row: Row }) {
+function Decision({
+  s,
+  save,
+  row,
+  forceOpen,
+}: Props & { row: Row; forceOpen?: boolean }) {
   const evidence = s.evidence.find((e) => e.id === row.evidence);
   const claim = s.claims.find((c) => c.id === row.claim);
   const [replace, setReplace] = useState(false);
@@ -216,7 +234,7 @@ function Decision({ s, save, row }: Props & { row: Row }) {
   }
 
   return (
-    <details className="rt-disclosure sd-decision">
+    <details className="rt-disclosure sd-decision" open={forceOpen}>
       <summary>
         <span className={"badge " + rowTone(row)}>{label(row)}</span>
         <span className="sd-summary-text">
@@ -449,8 +467,29 @@ function Decision({ s, save, row }: Props & { row: Row }) {
 
 export function SupportDesk({ s, save }: Props) {
   const [extra, select] = useState<Record<string, string>>({});
+  const [filter, setFilter] = useState<FilterMode>("all");
+  const [expandAll, setExpandAll] = useState(false);
+  const [expandKey, setExpandKey] = useState(0);
   const report = s.work?.support;
   if (!report) return null;
+
+  const counts = {
+    all: report.items.length,
+    pendingReview: report.items.filter((r) => matchesFilter(r, "pendingReview")).length,
+    counterPending: report.items.filter((r) => matchesFilter(r, "counterPending")).length,
+    confirmed: report.items.filter((r) => matchesFilter(r, "confirmed")).length,
+  };
+  const filterOptions: readonly { id: FilterMode; label: string; count: number }[] = [
+    { id: "all", label: "全部", count: counts.all },
+    { id: "pendingReview", label: "待复核", count: counts.pendingReview },
+    { id: "counterPending", label: "反证待处理", count: counts.counterPending },
+    { id: "confirmed", label: "已确认", count: counts.confirmed },
+  ];
+
+  const toggleExpandAll = () => {
+    setExpandAll((prev) => !prev);
+    setExpandKey((k) => k + 1);
+  };
 
   return (
     <section className="rt-card rt-stack sd-desk" aria-label="证据支持判定">
@@ -479,18 +518,45 @@ export function SupportDesk({ s, save }: Props) {
         每项主张至少需要一条人工确认的支持证据。全部关联需独立复核，反证需记录回应或保留分歧。变更后须重新四审。
       </small>
 
+      {report.total > 0 && (
+        <div className="sd-filter-bar" role="toolbar" aria-label="判定筛选">
+          {filterOptions.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              className={`sd-filter-btn ${filter === opt.id ? "is-active" : ""}`}
+              aria-pressed={filter === opt.id}
+              onClick={() => setFilter(opt.id)}
+            >
+              <span>{opt.label}</span>
+              <span className="mono">{opt.count}</span>
+            </button>
+          ))}
+          <span className="sd-filter-spacer" />
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={toggleExpandAll}
+          >
+            {expandAll ? "收起全部" : "展开全部"}
+          </button>
+        </div>
+      )}
+
       {report.total === 0 ? (
         <div className="sd-empty">
           暂无待判定主张。请先在下方登记至少一条有证据的主张，再逐条建立证据支持判定。
         </div>
       ) : (
         s.claims.map((claim, i) => {
-          const rows = report.items.filter((row) => row.claim === claim.id);
+          const allRows = report.items.filter((row) => row.claim === claim.id);
+          const rows = allRows.filter((row) => matchesFilter(row, filter));
           const others = s.evidence.filter(
             (e) =>
-              e.status === "matched" && !rows.some((r) => r.evidence === e.id),
+              e.status === "matched" && !allRows.some((r) => r.evidence === e.id),
           );
           const id = extra[claim.id];
+          if (filter !== "all" && rows.length === 0 && !id) return null;
           const messages = Array.from(
             new Set(
               report.issues
@@ -506,10 +572,11 @@ export function SupportDesk({ s, save }: Props) {
               </div>
               {rows.map((row) => (
                 <Decision
-                  key={row.id ?? row.evidence}
+                  key={`${row.id ?? row.evidence}-${expandKey}`}
                   row={row}
                   s={s}
                   save={save}
+                  forceOpen={expandAll ? true : undefined}
                 />
               ))}
               {!!others.length && (
