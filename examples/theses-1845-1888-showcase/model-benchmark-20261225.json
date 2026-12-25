@@ -1,0 +1,250 @@
+{
+  "date": "2026-12-25",
+  "status": "AI_DRAFT_PENDING_HUMAN_REVIEW",
+  "approved": false,
+  "humanPeerReview": false,
+  "maxTokensCap": 8192,
+  "sources": [
+    {
+      "id": "379230c6ffbcfaa0",
+      "edition": "1845 Notebook DE (Public Domain)"
+    },
+    {
+      "id": "af47c0ae6cb91bfc",
+      "edition": "1888 Engels DE (Public Domain)"
+    },
+    {
+      "id": "d8077713dcbe8f77",
+      "edition": "2007 Carl Manchester EN (CC BY-SA 4.0 / GFDL)"
+    }
+  ],
+  "benchmark4Models": [
+    {
+      "model": "deepseek-v4.1-flash-1214",
+      "passed": true,
+      "state": "returned",
+      "completion": "complete",
+      "inputTokens": 406,
+      "outputTokens": 624,
+      "elapsedMs": 9594,
+      "citeTokensPresent": 2,
+      "expectedRefs": 2,
+      "maxTokens": 2048
+    },
+    {
+      "model": "qwen3.8-flash",
+      "passed": true,
+      "state": "returned",
+      "completion": "complete",
+      "inputTokens": 451,
+      "outputTokens": 2136,
+      "elapsedMs": 25860,
+      "citeTokensPresent": 2,
+      "expectedRefs": 2,
+      "maxTokens": 2048
+    },
+    {
+      "model": "glm-5.4",
+      "passed": true,
+      "state": "returned",
+      "completion": "complete",
+      "inputTokens": 385,
+      "outputTokens": 1712,
+      "elapsedMs": 29359,
+      "citeTokensPresent": 2,
+      "expectedRefs": 2,
+      "maxTokens": 2048
+    },
+    {
+      "model": "kimi-k3.1-pro",
+      "passed": true,
+      "state": "returned",
+      "completion": "complete",
+      "inputTokens": 476,
+      "outputTokens": 2208,
+      "elapsedMs": 47781,
+      "citeTokensPresent": 2,
+      "expectedRefs": 2,
+      "maxTokens": 8192,
+      "note": "Initially truncated at 2048 max_tokens (tok=474/2048, cites=0/2, 44953ms); passed after raising providers.py cap to 8192."
+    }
+  ],
+  "showcaseRoles": {
+    "writer": "deepseek-v4.1-flash-1214",
+    "reviewer": "glm-5.4"
+  },
+  "showcaseCalls": [
+    {
+      "role": "主研",
+      "provider": "Qwen",
+      "model": "deepseek-v4.1-flash-1214",
+      "state": "reconciled",
+      "completion": "complete",
+      "inputTokens": 1704,
+      "outputTokens": 8192,
+      "usageKnown": true,
+      "elapsedMs": 72500,
+      "errorKind": null,
+      "requestId": "ff344153-51b9-93cb-941b-2f89a2537f87"
+    },
+    {
+      "role": "审稿",
+      "provider": "Qwen",
+      "model": "glm-5.4",
+      "state": "reconciled",
+      "completion": "complete",
+      "inputTokens": 1660,
+      "outputTokens": 6219,
+      "usageKnown": true,
+      "elapsedMs": 100625,
+      "errorKind": null,
+      "requestId": "da11f043-7a20-9397-bdf6-66c6b27cc49e"
+    },
+    {
+      "role": "中文写作",
+      "provider": "Qwen",
+      "model": "deepseek-v4.1-flash-1214",
+      "state": "reconciled",
+      "completion": "complete",
+      "inputTokens": 1875,
+      "outputTokens": 1867,
+      "usageKnown": true,
+      "elapsedMs": 16860,
+      "errorKind": null,
+      "requestId": "180239b6-5200-9ec8-8bb2-25c774932166"
+    },
+    {
+      "role": "中文写作",
+      "provider": "Qwen",
+      "model": "deepseek-v4.1-flash-1214",
+      "state": "reconciled",
+      "completion": "complete",
+      "inputTokens": 1156,
+      "outputTokens": 2899,
+      "usageKnown": true,
+      "elapsedMs": 26469,
+      "errorKind": null,
+      "requestId": "eeb1b8bf-2816-9460-ae6e-fed6f7261b38"
+    },
+    {
+      "role": "中文写作",
+      "provider": "Qwen",
+      "model": "deepseek-v4.1-flash-1214",
+      "state": "reconciled",
+      "completion": "complete",
+      "inputTokens": 780,
+      "outputTokens": 1021,
+      "usageKnown": true,
+      "elapsedMs": 13219,
+      "errorKind": null,
+      "requestId": "c0fb0bbc-b4a5-9862-a4fb-0ef87fde2b7e"
+    },
+    {
+      "role": "中文写作",
+      "provider": "Qwen",
+      "model": "deepseek-v4.1-flash-1214",
+      "state": "reconciled",
+      "completion": "complete",
+      "inputTokens": 737,
+      "outputTokens": 2386,
+      "usageKnown": true,
+      "elapsedMs": 43266,
+      "errorKind": null,
+      "requestId": "d9978de8-64a0-9419-96fc-60ea4f4e7b8f"
+    },
+    {
+      "role": "中文写作",
+      "provider": "Qwen",
+      "model": "deepseek-v4.1-flash-1214",
+      "state": "reconciled",
+      "completion": "complete",
+      "inputTokens": 1872,
+      "outputTokens": 2358,
+      "usageKnown": true,
+      "elapsedMs": 23750,
+      "errorKind": null,
+      "requestId": "946d1788-137b-9e53-accb-a3476f96432d"
+    },
+    {
+      "role": "英文写作",
+      "provider": "Qwen",
+      "model": "deepseek-v4.1-flash-1214",
+      "state": "reconciled",
+      "completion": "complete",
+      "inputTokens": 1880,
+      "outputTokens": 1980,
+      "usageKnown": true,
+      "elapsedMs": 17797,
+      "errorKind": null,
+      "requestId": "24b97e08-fabf-92a9-835d-40b26f30c2ad"
+    },
+    {
+      "role": "英文写作",
+      "provider": "Qwen",
+      "model": "deepseek-v4.1-flash-1214",
+      "state": "reconciled",
+      "completion": "complete",
+      "inputTokens": 1155,
+      "outputTokens": 1670,
+      "usageKnown": true,
+      "elapsedMs": 17297,
+      "errorKind": null,
+      "requestId": "3183fc4d-9eef-9e4a-9def-5522fbcaae5a"
+    },
+    {
+      "role": "英文写作",
+      "provider": "Qwen",
+      "model": "deepseek-v4.1-flash-1214",
+      "state": "reconciled",
+      "completion": "complete",
+      "inputTokens": 782,
+      "outputTokens": 1450,
+      "usageKnown": true,
+      "elapsedMs": 14656,
+      "errorKind": null,
+      "requestId": "3501dc8a-d0d6-9a47-a25d-a077bc8345de"
+    },
+    {
+      "role": "英文写作",
+      "provider": "Qwen",
+      "model": "deepseek-v4.1-flash-1214",
+      "state": "reconciled",
+      "completion": "complete",
+      "inputTokens": 737,
+      "outputTokens": 1215,
+      "usageKnown": true,
+      "elapsedMs": 15172,
+      "errorKind": null,
+      "requestId": "16e2db4a-23d8-9b7d-b3ee-bae7505d39a3"
+    },
+    {
+      "role": "英文写作",
+      "provider": "Qwen",
+      "model": "deepseek-v4.1-flash-1214",
+      "state": "reconciled",
+      "completion": "complete",
+      "inputTokens": 1878,
+      "outputTokens": 2837,
+      "usageKnown": true,
+      "elapsedMs": 25062,
+      "errorKind": null,
+      "requestId": "9d2b08bc-e93d-976a-9ce3-aab6696bbf9c"
+    },
+    {
+      "role": "审稿",
+      "provider": "Qwen",
+      "model": "glm-5.4",
+      "state": "failed",
+      "completion": "complete",
+      "inputTokens": 1224,
+      "outputTokens": 8192,
+      "usageKnown": true,
+      "elapsedMs": 123844,
+      "errorKind": "provider_failure",
+      "requestId": "57793729-62d0-9c49-8dc0-43e94e73e725"
+    }
+  ],
+  "evidenceCount": 6,
+  "claimCount": 3,
+  "supportProposedCount": 6
+}

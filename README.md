@@ -20,27 +20,27 @@
 <p align="center">
   <a href="#why-scriptorium">Why</a> ·
   <a href="#choose-your-path">Start Here</a> ·
+  <a href="#live-academic-showcase--multi-model-test">Live Showcase</a> ·
+  <a href="#studio-40-real-material-preview">Preview</a> ·
   <a href="#5-minute-walkthrough">Walkthrough</a> ·
-  <a href="#studio-40-preview">Preview</a> ·
   <a href="#join-us--contribute">Join Us</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#verification">Verification</a>
+  <a href="#architecture">Architecture</a>
 </p>
 
 ---
 
 ## Why Scriptorium?
 
-General-purpose AI chats are great at drafting fluent prose — and terrible at scholarly rigor. When reading primary sources across editions and languages, they routinely **invent quotes**, **mix up editions**, **skip counter-evidence**, and **smooth over real disagreements**.
+General-purpose AI chats excel at fluent prose — and fail badly at scholarly rigor. When reading primary sources across editions and languages, they routinely **invent quotes**, **mix up editions**, **skip counter-evidence**, and **smooth over real disagreements**.
 
-**Scriptorium** flips the workflow with **4 deterministic hard guardrails** that run locally on your machine:
+**Scriptorium** enforces **4 deterministic hard guardrails** locally on your machine:
 
 1. **Exact Quote Locks** — Every imported witness gets dual SHA-256 hashes (raw bytes + normalized body), and every excerpt is anchored by half-open **Unicode code-point offsets** `[start, end)`. Modified sources trigger immediate tamper warnings.
 2. **Explicit Support Assessments (`SupportAssessment/1`)** — Links between evidence and claims are no longer bare IDs. Models may only *propose*; an independent human reviewer (never the author or human proposer) must *confirm* or *dispute*, and every weakening counter-evidence must be answered or explicitly preserved.
-3. **Bilingual Independent Chapters (`ChapterDesk`)** — Write standalone Chinese and English chapters sharing the same verified evidence, with paragraph-level claim traceability, self-review blocking, revision-response loops, and exact backend `reusable`/`fingerprintMatch` queue gating.
-4. **Unified Release Gate & Revision Safety** — Draft exports stay available at all times (`未审草稿` / `DRAFT`), while formal release requires passing `check_release` (confirmed support, addressed counter-evidence, 4 human reviews, and unchanged snapshot fingerprint). Any later edit or history restore invalidates approval automatically.
+3. **Bilingual Independent Chapters (`ChapterDesk`)** — Write standalone English and Chinese chapters sharing the same verified evidence, with paragraph-level claim traceability, self-review blocking, revision-response loops, and exact backend `reusable`/`fingerprintMatch` queue gating.
+4. **Unified Release Gate & Revision Safety** — Draft exports stay available at all times (`DRAFT`), while formal release requires passing `check_release` (confirmed support, addressed counter-evidence, 4 human reviews, and unchanged snapshot fingerprint). Any later edit or history restore invalidates approval automatically.
 
-> **Honest Status (`v4.0.0-alpha.1` Preview):** The core engineering loop is verified end-to-end offline (`G01–G10`, `runtime-smoke.mjs`, `runtime-e2e.mjs`, and green CI). Our first full human-peer-reviewed real study (*Theses on Feuerbach* 1845 vs 1888) and live OpenAI API verification are still in progress.
+> **Honest Status (`v4.0.0-alpha.1` Preview):** The core engineering loop is verified end-to-end (`G01–G10`, `runtime-smoke.mjs`, `runtime-e2e.mjs`, and green CI), and live 4-model Alibaba Cloud Bailian testing plus a draft 1845/1888 showcase are now included. Formal human peer review and live OpenAI API verification remain in progress.
 
 ---
 
@@ -48,9 +48,62 @@ General-purpose AI chats are great at drafting fluent prose — and terrible at 
 
 | You Are… | Recommended Entry | Time to First Result |
 | :--- | :--- | :--- |
-| **Humanities / Philosophy Researcher** | Follow the [1845/1888 Study Guide](docs/guides/theses-1845-1888-study-guide.md) & try `4.0` Local Studio (`.\studio.ps1` / `./studio.sh`) | ~5 min (local) |
+| **Humanities / Philosophy Researcher** | Read the [Live 1845/1888 Showcase](examples/theses-1845-1888-showcase/README.md) & launch `4.0` Local Studio (`.\studio.ps1` / `./studio.sh`) | ~5 min (local) |
 | **MCP / IDE Power User** | Install the standalone **`3.6.0` MCP/ACP Plugin** into Codex, Cursor, Claude Code, VS Code, or Zed — zero extra API keys | ~3 min |
 | **Frontend / Desktop / AI Engineer** | Jump to [Architecture](#architecture), [CONTRIBUTING.md](CONTRIBUTING.md), and the [Join Us](#join-us--contribute) tracks | ~10 min |
+
+---
+
+## Live Academic Showcase & Multi-Model Test
+
+On **2026-12-25**, we ran all four popular Chinese-ecosystem models on Alibaba Cloud Bailian against real Public Domain German excerpts from Marx's *Thesen über Feuerbach* (1845 notebook vs 1888 Engels edition, Thesis III), then drafted a full bilingual working paper using **`deepseek-v4.1-flash-1214`** with **`glm-5.4`** as independent cross-model reviewer.
+
+| Model ID | Protocol | Result | Citation Retention | Input / Output Tokens | Latency | Notes |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| `deepseek-v4.1-flash-1214` | Chat SSE | Pass | `2 / 2` | `406 / 624` | `9.6 s` | Primary writer in showcase |
+| `qwen3.8-flash` | Chat SSE | Pass | `2 / 2` | `451 / 2136` | `25.9 s` | Passed at `max_tokens=2048` |
+| `glm-5.4` | Chat SSE | Pass | `2 / 2` | `385 / 1712` | `29.4 s` | Independent cross-model reviewer |
+| `kimi-k3.1-pro` | Chat SSE | Pass | `2 / 2` | `476 / 2208` | `47.8 s` | Exposed & fixed `2048` token cap (now `8192`) |
+
+**Explore the real draft outputs** (clearly marked **`DRAFT`**, awaiting human peer review; all 6 model-proposed `SupportAssessment/1` links remain `proposed`):
+
+- [Showcase Overview](examples/theses-1845-1888-showcase/README.md) · [English Draft (`.md`)](examples/theses-1845-1888-showcase/paper-en-draft.md) · [English Draft (`.docx`)](examples/theses-1845-1888-showcase/paper-en-draft.docx) · [Chinese Draft (`.md`)](examples/theses-1845-1888-showcase/paper-zh-draft.md) · [Sanitized Metrics JSON](examples/theses-1845-1888-showcase/model-benchmark-20261225.json)
+
+---
+
+## Studio 4.0 Real-Material Preview
+
+All four primary screenshots below were captured locally from the live **Rust + Python + React** stack running on **real Public Domain Marx witnesses (1845 DE & 1888 DE)** and **live `deepseek-v4.1-flash-1214` outputs** (zero mock LLM responses, zero credentials, zero private libraries).
+
+<p align="center">
+  <img src="apps/studio/screenshots/runtime-reader-compare.png" alt="Scriptorium 4.0 live side-by-side collation reader showing 1845 and 1888 German witnesses" width="96%">
+  <br>
+  <sub><b>Dual-Edition Collation Reader (1440×900, real witnesses):</b> 1845 Notebook DE vs 1888 Engels DE side-by-side with Thesis III exact Unicode code-point anchors and explicit <code>literal match ≠ scholarly approval</code> separation.</sub>
+</p>
+
+| Live Model-Proposed `SupportDesk` | Live DeepSeek `ChapterDesk` (Thesis III) |
+| :---: | :---: |
+| <img src="apps/studio/screenshots/runtime-support-desk.png" alt="SupportDesk showing real deepseek-v4.1-flash-1214 model-proposed assessments awaiting human confirmation" width="100%"> | <img src="apps/studio/screenshots/runtime-chapter-desk.png" alt="ChapterDesk showing real deepseek-v4.1-flash-1214 generated chapter with German evidence traceability" width="100%"> |
+| <sub>Real <code>deepseek-v4.1-flash-1214</code> proposals stay strictly <b>pending independent human review</b>. Includes status filters, bounded quote scroll, self-review blocking, and collapsed experimental rail.</sub> | <sub>Standalone chapter drafted live by <code>deepseek-v4.1-flash-1214</code> with paragraph-level German evidence traceability, coverage counters, and unreviewed draft gating.</sub> |
+
+<p align="center">
+  <img src="apps/studio/screenshots/runtime-obsidian-dark.png" alt="Scriptorium 4.0 Obsidian Ink dark mode highlighting real 1845 German Thesis III excerpt" width="92%">
+  <br>
+  <sub><b>High-Contrast Dark Mode (<code>LAB</code> ⇄ <code>INK</code>):</b> Exact Unicode highlight on the real 1845 Thesis III passage containing <code>oder Selbstveränderung</code> and <code>revolutionäre Praxis</code>.</sub>
+</p>
+
+<details>
+<summary><b>Expand secondary &amp; experimental module screenshots (collapsed by default per ADR-015)</b></summary>
+
+| Formal Arguments · Lean 4.19.0 | Research Topology Graph |
+| :---: | :---: |
+| <img src="apps/studio/screenshots/runtime-formal-lean.png" alt="Formal Arguments panel with Lean 4.19.0" width="100%"> | <img src="apps/studio/screenshots/runtime-research-graph.png" alt="Research topology graph" width="100%"> |
+
+| Term-Frequency Figures (Matplotlib) | Obsidian 3-Way Note Merge |
+| :---: | :---: |
+| <img src="apps/studio/screenshots/runtime-figures-png.png" alt="Matplotlib term-frequency chart" width="100%"> | <img src="apps/studio/screenshots/runtime-obsidian-threeway.png" alt="Obsidian three-way merge conflict review card" width="100%"> |
+
+</details>
 
 ---
 
@@ -76,54 +129,18 @@ The workbench opens at **`http://127.0.0.1:43127/`** (loopback-only, per-session
 
 ### What to Try First (4 Steps)
 
-1. **Import & Read** — Create a project (or open the demo), import two TXT/MD/DOCX/TEI-XML/PDF witnesses, and open side-by-side comparison.
-2. **Quote & Assess** — Highlight text to lock exact Unicode excerpts, register a claim, then open **`证据与论证 → SupportDesk`** to propose a relation, test self-review blocking, and filter by pending/counter-evidence.
-3. **Draft & Trace** — Open **`文稿与出版 → ChapterDesk`**, write standalone `zh` / `en` paragraphs citing `[[evidence_id]]`, inspect paragraph-level claim traceability, and run an independent review/revise loop.
+1. **Import & Read** — Create a project, import two TXT/MD/DOCX/TEI-XML/PDF witnesses, and open side-by-side comparison.
+2. **Quote & Assess** — Highlight text to lock exact Unicode excerpts, register a claim, then open **Evidence & Arguments → `SupportDesk`** to propose a relation, test self-review blocking, and filter by pending/counter-evidence.
+3. **Draft & Trace** — Open **Manuscript & Press → `ChapterDesk`**, write standalone English / Chinese paragraphs citing `[[evidence_id]]`, inspect paragraph-level claim traceability, and run an independent review/revise loop.
 4. **Export Draft vs Formal** — Export `DRAFT` Markdown/DOCX/LaTeX anytime; complete 4 reviews + confirmed support assessments to unlock formal approval, then test non-destructive history restore.
 
-> Prefer using your existing AI host? Grab `scriptorium-3.6.0-py3-none-any.whl` from the [GitHub Releases](https://github.com/si126048/scriptorium-agent/releases) page, run `python -m pip install scriptorium-3.6.0-py3-none-any.whl`, check `python -m scriptorium doctor`, and generate your host config with `python -m scriptorium config --host codex --workspace "/ABS/PATH"`.
-
----
-
-## Studio 4.0 Preview
-
-All screenshots below were captured locally from the live **Rust + Python + React** stack using **100% synthetic data** (zero private libraries, zero credentials, zero external CDN requests).
-
-<p align="center">
-  <img src="apps/studio/screenshots/runtime-reader-compare.png" alt="Scriptorium 4.0 dual-edition collation reader" width="96%">
-  <br>
-  <sub><b>Dual-Edition Collation Reader (1440×900):</b> Independent witness scroll positions · exact Unicode code-point highlight · explicit <code>literal match ≠ scholarly approval</code> separation.</sub>
-</p>
-
-| SupportAssessment Desk (`SupportDesk`) | Bilingual Chapter Workbench (`ChapterDesk`) |
-| :---: | :---: |
-| <img src="apps/studio/screenshots/runtime-support-desk.png" alt="SupportAssessment panel with status filters, confirmed support, counter-evidence, and collapsed experimental rail" width="100%"> | <img src="apps/studio/screenshots/runtime-chapter-desk.png" alt="ChapterDesk with ordered TOC, paragraph-level evidence traceability, and independent review workflow" width="100%"> |
-| <sub>Filter bar (<code>All / Pending / Counter / Confirmed</code>), one-click expand/collapse, bounded quote scroll, self-review blocking, and collapsed experimental rail on the left.</sub> | <sub>Independent <code>zh</code>/<code>en</code> chapters, paragraph-level claim &amp; evidence links, exact backend <code>reusable</code>/<code>fingerprintMatch</code> queue gating, and explicit overwrite confirmation.</sub> |
-
-<p align="center">
-  <img src="apps/studio/screenshots/runtime-obsidian-dark.png" alt="Scriptorium 4.0 Obsidian Ink dark mode" width="92%">
-  <br>
-  <sub><b>High-Contrast Dark Mode (<code>LAB</code> ⇄ <code>INK</code>):</b> Architectural 1px hairline grid, 2px prismatic focal crown, and reduced-motion-safe contrast toggle.</sub>
-</p>
-
-<details>
-<summary><b>Expand experimental &amp; secondary module screenshots (collapsed by default in Studio per ADR-015)</b></summary>
-
-| Formal Arguments · Lean 4.19.0 | Research Topology Graph |
-| :---: | :---: |
-| <img src="apps/studio/screenshots/runtime-formal-lean.png" alt="Formal Arguments panel with Lean 4.19.0" width="100%"> | <img src="apps/studio/screenshots/runtime-research-graph.png" alt="Research topology graph" width="100%"> |
-
-| Term-Frequency Figures (Matplotlib) | Obsidian 3-Way Note Merge |
-| :---: | :---: |
-| <img src="apps/studio/screenshots/runtime-figures-png.png" alt="Matplotlib term-frequency chart" width="100%"> | <img src="apps/studio/screenshots/runtime-obsidian-threeway.png" alt="Obsidian three-way merge conflict review card" width="100%"> |
-
-</details>
+> Prefer using your existing AI host? Grab `scriptorium-3.6.0-py3-none-any.whl` from [GitHub Releases](https://github.com/si126048/scriptorium-agent/releases), run `python -m pip install scriptorium-3.6.0-py3-none-any.whl`, verify with `python -m scriptorium doctor`, and generate config with `python -m scriptorium config --host codex --workspace "/ABS/PATH"`.
 
 ---
 
 ## Join Us & Contribute
 
-We are actively looking for fellow builders and scholars who care about **verifiable humanities AI** rather than hype. Start with a [Join & Collaborate Issue](https://github.com/si126048/scriptorium-agent/issues/new?template=collaborator_join.yml) or read [CONTRIBUTING.md](CONTRIBUTING.md).
+We are actively looking for fellow builders and scholars who care about **verifiable humanities AI** rather than hype. Open a [Join & Collaborate Issue](https://github.com/si126048/scriptorium-agent/issues/new?template=collaborator_join.yml) or read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Track | What You Can Own Right Away | Ideal Background |
 | :--- | :--- | :--- |
@@ -131,7 +148,7 @@ We are actively looking for fellow builders and scholars who care about **verifi
 | **Frontend & Desktop Engineers** | Native PDF.js text-selection overlay, accessibility/keyboard refinements, macOS/Linux testing & Tauri 2 packaging feedback | React + TypeScript, Vite, Playwright, Tauri 2 |
 | **Backend & Ecosystem Engineers** | Zotero 7 / Obsidian live workflows, `eval_v0_runner.py` extensions, CI stability & documentation polish | Python 3.12+, Rust, SQLite |
 
-> **Scope Discipline ([ADR-015](docs/adr/ADRs.md)):** Until our first real bilingual study completes, we intentionally **freeze** Lean FOL expansion, dedicated Notebook UI, PGFPlots/Graphviz/Pandoc journal styles, moving cloud TLS into Rust, persistent IPC pools, PostgreSQL multi-user servers, and P5 LoRA training. Check [development-plan-2027H1.md](docs/roadmap/development-plan-2027H1.md) before opening large PRs.
+> **Scope Discipline ([ADR-015](docs/adr/ADRs.md)):** Until our first real bilingual study completes, we intentionally **freeze** Lean FOL expansion, dedicated Notebook UI, PGFPlots/Graphviz/Pandoc journal styles, moving cloud TLS into Rust, persistent IPC pools, PostgreSQL multi-user servers, and P5 LoRA training.
 
 ---
 
@@ -153,7 +170,7 @@ We are actively looking for fellow builders and scholars who care about **verifi
 | **Desktop & Ecosystem** | `apps/desktop/` · `apps/obsidian/` · `scriptorium/` | Isolated Tauri 2 Windows shell (`--no-bundle`), optional Obsidian Bridge plugin, and standalone `3.6.0` MCP/ACP plugin + read-only `?mode=ro` 4.0 Bridge |
 
 <details>
-<summary><b>Expand all 12 MCP tools in the <code>3.6.0</code> Plugin</b></summary>
+<summary><b>Expand all 12 MCP tools &amp; offline verification commands</b></summary>
 
 | Stage | Tool | Purpose |
 | :--- | :--- | :--- |
@@ -163,46 +180,19 @@ We are actively looking for fellow builders and scholars who care about **verifi
 | **Manuscripts** | `manuscript_create` / `manuscript_write_section` / `manuscript_read` / `manuscript_restore_section` | Revision-tracked drafts with inline citation validation |
 | **Export** | `manuscript_export` | Export pinned revision Markdown with footnotes & citation audit |
 
-</details>
-
----
-
-## Verification
-
-Exact test counts live in CI logs and [docs/acceptance/4.0-engineering-closure-20261225.md](docs/acceptance/4.0-engineering-closure-20261225.md) rather than hardcoded README badges. Full P0–P6 / T01–T22 matrix: [docs/roadmap/status.md](docs/roadmap/status.md).
-
-<details>
-<summary><b>Expand default offline &amp; opt-in verification commands</b></summary>
-
 ```sh
-# Rust core workspace
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
-
-# Python plugin, host, security/SBOM audit, eval self-test & G01–G10 gate
-ruff check scriptorium tests scripts apps/host
-python -m scriptorium doctor
-python -m pytest -q
-python scripts/verify-plugin.py
-python scripts/verify-release-audit.py
-python scripts/eval_v0_runner.py --self-test
-python scripts/verify-studio-gate.py
-
-# Studio frontend
-cd apps/studio
-npm run typecheck && npm run lint && npm test && npm run build
-node runtime-smoke.mjs && node runtime-e2e.mjs
+cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked
+ruff check scriptorium tests scripts apps/host && python -m scriptorium doctor && python -m pytest -q
+python scripts/verify-plugin.py && python scripts/verify-release-audit.py && python scripts/eval_v0_runner.py --self-test && python scripts/verify-studio-gate.py
+cd apps/studio && npm run typecheck && npm run lint && npm test && npm run build && node runtime-smoke.mjs && node runtime-e2e.mjs
 ```
-
-Opt-in runners: `scripts/verify-openai-acceptance.py` (offline mock by default), `scripts/verify-bailian-acceptance.py`, `scripts/verify-connectors-live.py`, `scripts/fetch-c01-public-domain.py`, `scripts/verify-c01-public-domain.py`, `scripts/verify-m07-local.py`. See [Integrations Reference](docs/guides/integrations-reference.md) and [Eval v0 Harness](docs/guides/eval-v0-harness.md).
 
 </details>
 
 ## Documentation Map
 
 - **Roadmap & Governance:** [2027H1 Revised Plan](docs/roadmap/development-plan-2027H1.md) · [Status Matrix](docs/roadmap/status.md) · [ADRs (001–015)](docs/adr/ADRs.md) · [Closure Report](docs/acceptance/4.0-engineering-closure-20261225.md) · [CHANGELOG](CHANGELOG.md)
-- **Guides:** [1845/1888 Study Guide](docs/guides/theses-1845-1888-study-guide.md) · [Integrations Reference](docs/guides/integrations-reference.md) · [Eval v0 Harness](docs/guides/eval-v0-harness.md) · [Writing Workflow](docs/writing.md) · [Plugin Integration](docs/plugin-integration.md) · [Tauri Desktop](apps/desktop/README.md)
+- **Guides & Showcase:** [Live 1845/1888 Showcase](examples/theses-1845-1888-showcase/README.md) · [1845/1888 Study Guide](docs/guides/theses-1845-1888-study-guide.md) · [Integrations Reference](docs/guides/integrations-reference.md) · [Eval v0 Harness](docs/guides/eval-v0-harness.md) · [Tauri Desktop](apps/desktop/README.md)
 - **Community & Security:** [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md)
 
 ## License & Privacy
