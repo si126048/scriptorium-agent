@@ -30,26 +30,71 @@ jobs:
           name: scriptorium-release-artifacts-${{ github.ref_name }}
           path: output/scriptorium-3.6.0/
 
-  build-desktop-windows:
-    runs-on: windows-latest
+  build-desktop:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-latest, target: windows-x64, python_arch: x64 }
+          - { runner: windows-11-arm, target: windows-arm64, python_arch: arm64 }
+          - { runner: macos-15-intel, target: macos-x64, python_arch: x64 }
+          - { runner: macos-15, target: macos-arm64, python_arch: arm64 }
+          - { runner: ubuntu-24.04, target: linux-x64, python_arch: x64 }
+          - { runner: ubuntu-24.04-arm, target: linux-arm64, python_arch: arm64 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+          architecture: ${{ matrix.python_arch }}
           cache: pip
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: apps/studio/package-lock.json
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
       - run: pip install -e ".[dev]" -r apps/host/requirements.txt pyinstaller
       - run: npm --prefix apps/studio ci --no-audit --no-fund
-      - run: python scripts/build-desktop-bundle.py
+      - name: Set up Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (!(Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis --yes --no-progress
+            Add-Content $env:GITHUB_PATH "${env:ProgramFiles(x86)}\NSIS"
+          }
+      - run: python scripts/build-desktop-bundle.py --target ${{ matrix.target }}
       - uses: actions/upload-artifact@v7
         with:
-          name: scriptorium-desktop-windows-${{ github.ref_name }}
+          name: scriptorium-desktop-${{ matrix.target }}-${{ github.ref_name }}
+          if-no-files-found: error
           path: |
             output/Scriptorium-Studio-*-Setup.exe
+            output/scriptorium-desktop-*.app.zip
+            output/scriptorium-desktop-*.deb
             output/scriptorium-desktop-*-portable.zip
             output/scriptorium-desktop-*-SHA256SUMS.txt
+
+
+  collect-desktop:
+    needs: build-desktop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: scriptorium-desktop-*
+          path: output/desktop
+          merge-multiple: true
+      - run: python scripts/collect-desktop-release.py output/desktop --revision ${{ github.sha }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-manifest-${{ github.sha }}
+          path: output/desktop/desktop-manifest.json
+          if-no-files-found: error

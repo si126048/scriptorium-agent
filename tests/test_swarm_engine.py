@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -13,6 +14,7 @@ import pytest
 
 from apps.host import (
     agent_runner,
+    chapters,
     providers,
     server,
     swarm_tools,
@@ -450,6 +452,7 @@ def test_full_textology_10k_swarm_sse_steer_rewrite_and_export(tmp_path: Path):
                 with httpx.stream(
                     "POST",
                     f"http://{httpd.address}/api/swarm/stream",
+                    trust_env=False,
                     headers={"Origin": f"http://{httpd.address}", "X-Studio": httpd.token},
                     json={"runId": run_id, "afterSeq": 0},
                     timeout=30.0,
@@ -517,6 +520,8 @@ def test_full_textology_10k_swarm_sse_steer_rewrite_and_export(tmp_path: Path):
             )
             assert rw["chars"] > 10
             assert "研究者指令重写后" in rw["snapshot"]["work"]["drafts"]["zh"]
+            assert rw["snapshot"]["work"]["paper"]["chapters"][0]["zh"]["history"]
+            assert not rw["snapshot"]["work"]["paper"]["chapters"][0]["zh"]["stale"]
         finally:
             httpd.shutdown()
             httpd.server_close()
@@ -574,3 +579,59 @@ def test_local_api_key_vault_never_leaks_to_snapshot_or_response(tmp_path: Path,
     assert cleared["configured"] is False
     assert fake_secret not in env_file.read_text(encoding="utf-8")
     assert cleared["providers"]["DeepSeek"]["configured"] is False
+
+
+def test_swarm_hard_policy_prevents_cloud_start_and_rewrite(tmp_path):
+    ws = _make_workspace(tmp_path)
+    p = dom.new_project({"title": "预算", "question": "版本比较"})
+    p["sources"] = [dom.source("S", "1845", SRC_1845, "h")]
+    p.update(budgetPolicy="hard", governanceMode="strict", budget=500)
+    ws.save(p, "new", "test")
+    for config in (
+        {"provider": "Qwen", "model": "cloud"},
+        {"provider": "Ollama", "model": "local", "criticProvider": "GPT", "criticModel": "cloud"},
+    ):
+        with pytest.raises(ValueError, match="硬预算"):
+            ws.swarm.start(p["id"], config)
+        assert ws.read(p["id"]) == p
+    providers.configure_quick(p, {"provider": "Ollama", "model": "local"})
+    assert p["budgetPolicy"] == "hard" and p["governanceMode"] == "strict"
+    p["paper"] = {"chapters": [{"id": "sec"}]}
+    ws.save(p, "test", "set")
+    with pytest.raises(ValueError, match="硬预算"):
+        ws.swarm.rewrite_section(p["id"], {
+            "sectionId": "sec", "lang": "zh", "instruction": "核查", "provider": "Qwen", "model": "cloud",
+        })
+    p["calls"] = [{"cost": None}]
+    ws.save(p, "test", "unknown")
+    with pytest.raises(ValueError, match="对账"):
+        ws.swarm.start(p["id"], {"provider": "Ollama", "model": "local"})
+
+
+def test_single_language_rerun_keeps_bilingual_review_and_forks(tmp_path):
+    ws = _make_workspace(tmp_path)
+    p = dom.new_project({"title": "双语", "question": "版本比较"})
+    src = dom.source("S", "1845", SRC_1845, "h")
+    p["sources"] = [src]
+    ref = dom.evidence(p, src, 0, 50)["id"]
+    section = {"id": dom.uid(), "title": "第一节", "kind": "intro", "refs": [ref]}
+    run = {"primary": {"model": "local", "provider": "Ollama"}, "languages": ["zh", "en"]}
+    text = {lang: {section["id"]: f"{lang} [[{ref}]]"} for lang in run["languages"]}
+    ws.swarm._assemble_into_project(p, run, [section], text, "原稿")
+    chapters.review(p, {"id": section["id"], "lang": "en", "reviewer": "Reviewer",
+                        "note": "Check the wording", "decision": "revise"})
+    old = deepcopy(p)
+    rerun = {**run, "id": dom.uid(), "languages": ["zh"], "question": p["question"], "status": "completed"}
+    changed = {**section, "id": dom.uid(), "title": "新目录"}
+    ws.swarm._assemble_into_project(p, rerun, [changed], {"zh": {changed["id"]: f"新稿 [[{ref}]]"}}, "新稿")
+    assert p == old
+    assert "新稿" in rerun["candidate"]["drafts"]["zh"]
+    p["swarms"] = [rerun]
+    ws.save(p, "test", "rerun")
+    fork = ws.dispatch({"op": "swarmFork", "id": p["id"], "expected": p["rev"], "command": "fork",
+                        "data": {"runId": rerun["id"]}})
+    created = ws.read(fork["id"])
+    assert created["drafts"]["zh"] == rerun["candidate"]["drafts"]["zh"]
+    assert created["drafts"]["en"] == ""
+    assert ws.read(p["id"])["paper"] == old["paper"]
+    assert not created["reviews"] and not created["approved"]

@@ -16,6 +16,7 @@ export interface Home {
   roles: string[];
   swarmPresets?: import("./swarm").SwarmPreset[];
   misakaAvailable?: boolean;
+  demoAvailable?: boolean;
   providers: Record<
     string,
     {
@@ -72,6 +73,13 @@ export type Queue = {
   chapter?: ChapterQueueMeta;
 };
 export interface Work {
+  demo?: {
+    guide: string[];
+    longTitle: string;
+    longText: string;
+    feedback?: string;
+    sources: { title: string; author: string; url: string; license: string; hash: string }[];
+  } | null;
   swarms?: import("./swarm").SwarmRun[];
   lexicon?: import("./swarm").LexiconEntry[];
   governanceMode?: "autopilot" | "strict";

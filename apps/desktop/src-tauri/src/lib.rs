@@ -102,6 +102,12 @@ pub fn resolve_runtime_mode() -> Option<RuntimeMode> {
             if let Some(bundled) = detect_bundled_layout(dir) {
                 return Some(bundled);
             }
+            #[cfg(target_os = "macos")]
+            if let Some(contents) = dir.parent() {
+                if let Some(bundled) = detect_bundled_layout(&contents.join("Resources")) {
+                    return Some(bundled);
+                }
+            }
         }
     }
     find_repo_root().map(|repo_root| RuntimeMode::RepoDev { repo_root })

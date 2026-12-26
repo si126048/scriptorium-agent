@@ -2,7 +2,7 @@
 
 # Live Academic Showcase: *Theses on Feuerbach* (1845 vs 1888)
 
-> **Status:** `AI_DRAFT_PENDING_HUMAN_REVIEW` — This folder contains **live, unreviewed engineering and drafting outputs** produced inside Scriptorium Studio on **2026-12-25** using legal Public Domain / CC BY-SA 4.0 primary sources and real Alibaba Cloud Bailian API calls. **None of these files constitute a human-peer-reviewed or approved publication.**
+> **Status:** `AI_DRAFT_PENDING_HUMAN_REVIEW` — This folder contains **live, unreviewed engineering and drafting outputs** produced inside Scriptorium Studio on **2026-12-25** using public-domain primary sources and real Alibaba Cloud Bailian API calls. **None of these files constitute a human-peer-reviewed or approved publication.**
 
 ---
 
@@ -10,7 +10,7 @@
 
 - **1845 Notebook Original (DE):** *Thesen über Feuerbach (1845 Notizbuch-Fassung)* — Karl Marx (Public Domain; Marxists.org HTML, `sha256: e4f2b35b673e…`)
 - **1888 Published Edition (DE):** *Thesen über Feuerbach (1888 Engels-Ausgabe)* — Karl Marx, ed. Friedrich Engels (Public Domain; German Wikisource, `sha256: 1e9ccf682ddf…`)
-- **2007 English Translation (Reference Witness):** *Theses on Feuerbach* — trans. Carl Manchester, 2007 (CC BY-SA 4.0 / GFDL; English Wikisource)
+- **2007 English Translation (Reference Witness):** *Theses on Feuerbach* — trans. Carl Manchester, 2007 (public domain release per [English Wikisource revision 14794076](https://en.wikisource.org/w/index.php?title=Theses_on_Feuerbach&oldid=14794076))
 
 ## Showcase A — Scriptorium 4.1 Live `textology_10k` Concurrent Swarm
 

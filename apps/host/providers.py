@@ -127,6 +127,8 @@ def configure_quick(p, d):
     require(primary_provider in CATALOG, "未知主模型供应商")
     primary_model = _validate_model_id(d.get("model"), primary_provider)
     primary_url = _provider_url(primary_provider, d.get("port"))
+    if not d.get("port") and p["roles"].get("主研") == primary_provider:
+        primary_url = profile(p, "主研")["url"]
 
     critic_provider = d.get("criticProvider") or primary_provider
     critic_model_raw = d.get("criticModel")
@@ -134,6 +136,8 @@ def configure_quick(p, d):
         require(critic_provider in CATALOG, "未知审稿模型供应商")
         critic_model = _validate_model_id(critic_model_raw, critic_provider)
         critic_url = _provider_url(critic_provider, d.get("criticPort"))
+        if not d.get("criticPort") and p["roles"].get("审稿") == critic_provider:
+            critic_url = profile(p, "审稿")["url"]
     else:
         critic_provider, critic_model, critic_url = primary_provider, primary_model, primary_url
 
@@ -146,9 +150,9 @@ def configure_quick(p, d):
             p["roles"][role] = primary_provider
             p["roleProfiles"][role] = {"model": primary_model, "url": primary_url}
 
-    budget_policy = d.get("budgetPolicy", "soft")
+    budget_policy = d.get("budgetPolicy", p.get("budgetPolicy", "hard"))
     require(budget_policy in ("soft", "hard"), "预算策略无效")
-    gov_mode = d.get("governanceMode", "autopilot")
+    gov_mode = d.get("governanceMode", p.get("governanceMode", "strict"))
     require(gov_mode in ("autopilot", "strict"), "治理模式无效")
     p["budgetPolicy"] = budget_policy
     p["governanceMode"] = gov_mode

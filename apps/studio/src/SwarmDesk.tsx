@@ -117,11 +117,16 @@ export function SwarmDesk({ s, home, report, navigate }: Desk) {
   const initialLatest = w.swarms?.length ? w.swarms[w.swarms.length - 1] : null;
   const [run, setRun] = useState<SwarmRun | null>(initialLatest ?? null);
   const [busy, setBusy] = useState(false);
+  const [forkTitle, setForkTitle] = useState("");
+  const hardBudget = w.budgetPolicy !== "soft";
+  const cloudRun = !activeProvMeta?.local ||
+    (showCritic && criticModel.trim() && !home.providers[criticProvider]?.local);
   const [steerInput, setSteerInput] = useState("");
   const [checkpointNote, setCheckpointNote] = useState("");
   const [subTab, setSubTab] = useState<"sections" | "lexicon" | "audit">("sections");
   const [rewriteTarget, setRewriteTarget] = useState<string>("");
   const [rewritePrompt, setRewritePrompt] = useState("");
+  const [rewriteLang, setRewriteLang] = useState<"zh" | "en">("zh");
   const [streamError, setStreamError] = useState("");
 
   const streamAbort = useRef<AbortController | null>(null);
@@ -325,6 +330,7 @@ export function SwarmDesk({ s, home, report, navigate }: Desk) {
         criticModel: showCritic && criticModel.trim() ? criticModel.trim() : undefined,
       });
       setRun(res.run);
+      setForkTitle("");
       setSubTab("sections");
     } catch (err) {
       report(String(err));
@@ -398,6 +404,20 @@ export function SwarmDesk({ s, home, report, navigate }: Desk) {
     }
   }
 
+  async function saveCandidate() {
+    if (!run?.candidate) return;
+    setBusy(true);
+    try {
+      const latest = await request<typeof s>("load", { id: s.project.id });
+      const project = await act<{ title: string }>(latest, "swarmFork", { runId: run.id });
+      setForkTitle(project.title);
+    } catch (err) {
+      report(String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleExport(format: "md" | "docx", lang: "zh" | "en") {
     try {
       const blob = await act<Blob>(s, "export", { format, lang });
@@ -424,7 +444,7 @@ export function SwarmDesk({ s, home, report, navigate }: Desk) {
         <div>
           <h3 className="rt-section-title">并发研究蜂群（Swarm）</h3>
           <p className="rt-section-desc">
-            自由模式一键跑通「显微考古 → 构境对抗 → 并发分节深写」，实时流式输出并支持随时插话纠偏；所有引文保持原典锚点核验，成稿留待人工审改。
+            一键跑通「显微考古 → 构境对抗 → 并发分节深写」，实时流式输出并支持随时插话纠偏；所有引文保持原典锚点核验，成稿留待人工审改。
           </p>
         </div>
         <span className={`badge ${run?.status === "completed" ? "badge-matched" : isRunning ? "badge-warning" : "badge-pending"}`}>
@@ -434,6 +454,14 @@ export function SwarmDesk({ s, home, report, navigate }: Desk) {
 
       {/* Launch Panel */}
       <section className="sw-launch" aria-label="蜂群启动配置">
+        <p className="rt-section-desc">
+          {hardBudget
+            ? "硬预算只允许本机模型。云端调用请在「模型与费用」中逐次预留金额。"
+            : "软预算记录实际用量，云端调用可能产生费用。"}
+          {w.paper?.chapters.length || w.drafts.zh || w.drafts.en
+            ? " 本次结果将保存为候选稿，原稿和审稿记录保留。"
+            : ""}
+        </p>
         <div className="sw-preset-row">
           {presets.map((item) => (
             <button
@@ -532,7 +560,7 @@ export function SwarmDesk({ s, home, report, navigate }: Desk) {
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={busy || !s.sources.length}
+                disabled={busy || !s.sources.length || (hardBudget && Boolean(cloudRun))}
                 onClick={() => void handleStart()}
               >
                 <Play size={14} aria-hidden="true" />
@@ -779,7 +807,28 @@ export function SwarmDesk({ s, home, report, navigate }: Desk) {
 
           {subTab === "sections" && (
             <div className="sw-section-list">
-              {run.status === "completed" && (
+              {run.candidate && (
+                <section className="rt-card rt-stack">
+                  <h4>候选稿 · {run.candidate.title}</h4>
+                  {run.languages.map((lang) => (
+                    <details key={lang} className="rt-disclosure">
+                      <summary>对照{lang === "zh" ? "中文" : "英文"}稿件</summary>
+                      <strong>原稿</strong>
+                      <pre className="sw-agent-stream">{w.drafts[lang] || "尚无原稿"}</pre>
+                      <strong>本次候选稿</strong>
+                      <pre className="sw-agent-stream">{run.candidate?.drafts[lang]}</pre>
+                    </details>
+                  ))}
+                  {forkTitle ? (
+                    <p role="status">已保存为「{forkTitle}」，可从项目列表打开。</p>
+                  ) : (
+                    <button type="button" className="btn" disabled={busy} onClick={() => void saveCandidate()}>
+                      候选稿另存为新项目
+                    </button>
+                  )}
+                </section>
+              )}
+              {run.status === "completed" && !run.candidate && (
                 <div className="rt-row" style={{ flexWrap: "wrap", gap: 8 }}>
                   {run.languages.map((l) => (
                     <span key={l} className="rt-row" style={{ gap: 6 }}>
@@ -825,6 +874,12 @@ export function SwarmDesk({ s, home, report, navigate }: Desk) {
                   <div className="sd-meta-line">{sec.goal}</div>
                   {rewriteTarget === sec.id ? (
                     <div className="rt-row" style={{ gap: 6 }}>
+                      <select aria-label="重写语种" value={rewriteLang}
+                        onChange={(event) => setRewriteLang(event.target.value as "zh" | "en")}>
+                        {run.languages.map((lang) => (
+                          <option key={lang} value={lang}>{lang === "zh" ? "中文" : "英文"}</option>
+                        ))}
+                      </select>
                       <input
                         style={{ flex: 1 }}
                         value={rewritePrompt}
@@ -836,7 +891,7 @@ export function SwarmDesk({ s, home, report, navigate }: Desk) {
                         className="btn btn-primary"
                         disabled={busy}
                         onClick={() =>
-                          void handleRewrite(sec.id, run.languages[0] || "zh")
+                          void handleRewrite(sec.id, rewriteLang)
                         }
                       >
                         确认重写
@@ -850,12 +905,13 @@ export function SwarmDesk({ s, home, report, navigate }: Desk) {
                       </button>
                     </div>
                   ) : (
-                    run.status === "completed" && (
+                    run.status === "completed" && !run.candidate && (
                       <div>
                         <button
                           type="button"
                           className="btn btn-ghost"
                           onClick={() => {
+                            setRewriteLang(run.languages[0] || "zh");
                             setRewriteTarget(sec.id);
                             setRewritePrompt("");
                           }}

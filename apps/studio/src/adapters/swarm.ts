@@ -114,6 +114,7 @@ export type SwarmRun = {
   awaitingStage?: string | null;
   figureId?: string | null;
   m07CardId?: string | null;
+  candidate?: { title: string; drafts: Partial<Record<"zh" | "en", string>> } | null;
 };
 
 export type LexiconEntry = {

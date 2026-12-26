@@ -8,7 +8,7 @@
 
 ## 1. 准备工作（语料保持在仓库外）
 
-### 1.1 获取合法公版 / CC BY-SA 见证
+### 1.1 获取合法公版见证
 
 ```powershell
 # 拉取至仓库外目录（严禁提交到 Git）
@@ -21,7 +21,7 @@ python scripts/verify-m07-local.py --corpus D:\ai\scriptorium-c01-public-domain
 
 该目录包含：
 - `1845` 德文手稿公版见证、`1888` 恩格斯刊本公版见证等 6 份见证与 `00 文献总目录/manifest.json`
-- `RIGHTS-MANIFEST.md`（5 份 Public Domain + 1 份 Carl Manchester 2007 CC BY-SA 4.0 / GFDL 英译）
+- `RIGHTS-MANIFEST.md`（5 份公版文献与 Carl Manchester 2007 年英译本，英译本在英文维基文库固定版本 14794076 中标为 PD-release）
 - **注意**：中文引文若无授权核定本，由研究者自译并在 M07 研读卡中如实标为 `translation`，不冒充核定本。
 
 ### 1.2 双模型环境配置（仅通过环境变量注入密钥）

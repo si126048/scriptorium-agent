@@ -7,6 +7,15 @@ import tempfile
 
 from .domain import require
 
+WORKERS = frozenset({"figure_worker", "notebook_worker", "paper_worker", "topology_worker"})
+
+
+def command(script, args):
+    if getattr(sys, "frozen", False):
+        require(script.stem in WORKERS, "未知计算进程")
+        return [sys.executable, "--worker", script.stem, *args]
+    return [sys.executable, "-I", str(script), *args]
+
 
 def execute(script, data, *, args=(), limit, error):
     require(len(data) <= limit, "材料过大，请缩小范围")
@@ -23,7 +32,7 @@ def execute(script, data, *, args=(), limit, error):
         )
         try:
             process = subprocess.run(
-                [sys.executable, "-I", str(script), *args],
+                command(script, args),
                 input=data,
                 cwd=folder,
                 env=env,

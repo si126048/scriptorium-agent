@@ -653,24 +653,22 @@ export function ModelDesk({ s, home, save, report }: Desk) {
                 model: quickModel.trim(),
                 criticProvider: quickProv,
                 criticModel: quickCriticModel.trim() || undefined,
-                governanceMode: "autopilot",
-                budgetPolicy: "soft",
               })
             }
           >
-            一键全配（自由模式）
+            一键配置模型
           </button>
           <button
             type="button"
             className="btn"
             onClick={() =>
               void save("setPolicy", {
-                governanceMode: govMode === "autopilot" ? "strict" : "autopilot",
+                governanceMode: budPolicy === "soft" ? "strict" : "autopilot",
                 budgetPolicy: budPolicy === "soft" ? "hard" : "soft",
               })
             }
           >
-            切换为{govMode === "autopilot" ? "严格审计" : "自由蜂群"}
+            切换为{budPolicy === "soft" ? "严格审计" : "自由蜂群"}
           </button>
         </div>
         {quickMeta && !quickMeta.local && (

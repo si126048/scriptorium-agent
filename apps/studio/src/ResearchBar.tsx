@@ -38,6 +38,7 @@ import { Bibliography } from "./Bibliography";
 import { NoteBridge } from "./NoteBridge";
 import { FormalArguments } from "./FormalArguments";
 import { SwarmDesk } from "./SwarmDesk";
+import { DemoGuide } from "./DemoGuide";
 
 export { Choose };
 export type { Desk, ResearchTabId };
@@ -72,6 +73,7 @@ const EXPERIMENTAL_TABS = TABS.filter((t) => t.experimental);
 
 type Props = {
   snapshot: Snapshot;
+  startGuide?: boolean;
   home: Home;
   onHome: () => void;
   onChange: (s: Snapshot) => void;
@@ -80,6 +82,7 @@ type Props = {
 
 export function ResearchBar({
   snapshot: s,
+  startGuide,
   home,
   onHome,
   onChange,
@@ -251,6 +254,10 @@ export function ResearchBar({
           <FolderOpen size={14} aria-hidden="true" />
           项目列表
         </button>
+        {w?.demo && (
+          <DemoGuide s={s} start={startGuide} locate={onLocate} save={save}
+            manuscript={() => void open("manuscript")} />
+        )}
         <span className="runtime-bar-divider" aria-hidden="true" />
         {TABS.filter((t) => t.topBar).map(({ id, label, Icon }) => {
           const badge = counts[id];

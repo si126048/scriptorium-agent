@@ -6,24 +6,25 @@ Design invariants:
 - Honest provenance: all swarm-created claims/assessments remain `state="proposed"`
   (`assessor.kind="model"`), M07 reading cards keep `validated=False`, and assembled
   drafts carry an explicit AI Swarm Draft notice for post-hoc human revision.
-- Soft budget telemetry: swarm calls record tokens/elapsedMs honestly (never blocking
-  subsequent work on `cost=None` when pricing is unavailable).
+- Hard budgets allow only local, zero-cost runs. A cloud swarm has no enforceable
+  per-request ceiling across tool turns, retries and fallback calls.
 """
 
 from __future__ import annotations
 
-import json
 import re
 import threading
 import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from copy import deepcopy
 from typing import Any
+from urllib.parse import urlsplit
 
 from scriptorium.plugin.security import has_credentials
 
+from . import chapters, figure_ir, providers, swarm_tools
 from . import domain as dom
-from . import figure_ir, providers, swarm_tools
 from .agent_runner import (
     AgentResult,
     AgentTask,
@@ -323,6 +324,7 @@ def _compact_run_summary(run: dict[str, Any]) -> dict[str, Any]:
         "awaitingStage": run.get("awaitingStage"),
         "figureId": run.get("figureId"),
         "m07CardId": run.get("m07CardId"),
+        "candidate": run.get("candidate"),
     }
 
 
@@ -343,7 +345,11 @@ class SwarmManager:
 
     def _resolve_model(self, p: dict[str, Any], role: str, override_provider: str | None = None, override_model: str | None = None) -> tuple[str, str, str | None]:
         if override_provider and override_model:
+            dom.require(override_provider in providers.CATALOG, "未知供应商")
+            override_model = providers._validate_model_id(override_model, override_provider)
             url = providers.CATALOG[override_provider][0]
+            if p["roles"].get(role) == override_provider:
+                url = providers.profile(p, role)["url"]
             return override_provider, override_model, url
         prov_name = p.get("roles", {}).get(role)
         if prov_name and prov_name in providers.CATALOG:
@@ -355,6 +361,19 @@ class SwarmManager:
                 prof = providers.profile(p, rname)
                 return pname, prof["model"], prof.get("url")
         raise ValueError("请先配置至少一个可用模型（点击「一键配置模型」）")
+
+    def _check_budget(self, p, *models):
+        if p.get("budgetPolicy", "hard") == "soft":
+            return
+        dom.require(all(c["cost"] is not None for c in p["calls"]), "上次费用未知，请先对账")
+        dom.require(sum(c["cost"] for c in p["calls"]) <= p["budget"], "预算不足")
+        for provider, _, url in models:
+            endpoint = urlsplit(url or providers.CATALOG[provider][0])
+            dom.require(
+                not providers.CATALOG[provider][2] and endpoint.scheme == "http"
+                and endpoint.hostname == "127.0.0.1" and not endpoint.username,
+                "硬预算下蜂群仅支持本机模型。云端调用请在模型与费用中逐次预留金额",
+            )
 
     def _steering_block(self, run: dict[str, Any]) -> str:
         items = run.get("steerings", [])
@@ -409,7 +428,7 @@ class SwarmManager:
                 swarms[idx] = snap
             # Keep last 12 swarm summaries in snapshot.
             if len(swarms) > 12:
-                del swarms[:-12]
+                swarms[:] = [x for x in swarms[:-12] if x.get("candidate")] + swarms[-12:]
             self.workspace.save(p, kind, dom.uid())
 
     def _record_call(self, p: dict[str, Any], run: dict[str, Any], role: str, res: AgentResult, refs: list[str]) -> None:
@@ -436,7 +455,7 @@ class SwarmManager:
                 "input": res.input_tokens,
                 "output": res.output_tokens,
                 "usageKnown": res.usage_known,
-                "cost": None if res.provider not in ("Ollama", "vLLM", "llama.cpp", "LM Studio") else (0 if res.usage_known else None),
+                "cost": 0 if res.provider in providers.CATALOG and not providers.CATALOG[res.provider][2] else None,
                 "completion": "complete" if res.ok else "failed",
                 "state": "returned" if res.ok else "failed",
                 "elapsedMs": res.elapsed_ms,
@@ -539,14 +558,14 @@ class SwarmManager:
         return res
 
     def start(self, project_id: str, d: dict[str, Any]) -> dict[str, Any]:
-        with self._lock:
+        with self.workspace.lock, self._lock:
             existing_id = self._active_project_runs.get(project_id)
             if existing_id:
                 existing = self._live_runs.get(existing_id)
                 if existing and existing.get("status") not in TERMINAL_STATUSES:
                     raise ValueError("当前项目已有正在运行的蜂群任务，请先等待或终止")
 
-        with self.workspace.lock:
+            dom.require(project_id not in self.workspace.busy, "当前调用尚未结束")
             p = self.workspace.read(project_id)
             dom.require(bool(p.get("sources")), "请先导入至少一份原典文献")
             preset_id = str(d.get("preset") or "textology_10k")
@@ -557,12 +576,15 @@ class SwarmManager:
             dom.require(interaction_mode in ("autopilot", "interactive"), "交互模式无效")
 
             langs_raw = d.get("languages") or ["zh"]
-            langs = [x for x in langs_raw if x in ("zh", "en")]
+            langs = list(dict.fromkeys(x for x in langs_raw if x in ("zh", "en")))
             dom.require(bool(langs), "请至少选择一种输出语言")
 
             # Optional inline question / quick model config right from SwarmDesk launch bar.
             if d.get("question"):
-                p["question"] = dom.field(d, "question", 1200)
+                question = dom.field(d, "question", 1200)
+                if question != p["question"]:
+                    dom.require(not p.get("paper") and not any(p["drafts"].values()), "请新建项目以更换研究问题")
+                    p["question"] = question
             if d.get("provider") and d.get("model"):
                 providers.configure_quick(
                     p,
@@ -571,23 +593,19 @@ class SwarmManager:
                         "model": d["model"],
                         "criticProvider": d.get("criticProvider"),
                         "criticModel": d.get("criticModel"),
-                        "budgetPolicy": "soft",
-                        "governanceMode": "autopilot",
                     },
                 )
-            else:
-                p.setdefault("budgetPolicy", "soft")
-                p.setdefault("governanceMode", "autopilot")
 
             prim_prov, prim_model, prim_url = self._resolve_model(
-                p, "主研", d.get("provider"), d.get("model")
+                p, "主研"
             )
             crit_prov, crit_model, crit_url = self._resolve_model(
-                p, "审稿", d.get("criticProvider"), d.get("criticModel")
+                p, "审稿"
             )
             if not d.get("criticModel") and not p.get("roles", {}).get("审稿"):
                 crit_prov, crit_model, crit_url = prim_prov, prim_model, prim_url
 
+            self._check_budget(p, (prim_prov, prim_model, prim_url), (crit_prov, crit_model, crit_url))
             hypothesis = str(d.get("hypothesis") or "").strip()[:1500]
             dom.require(not has_credentials(hypothesis), "假说中含疑似凭据")
             runner_kind = str(d.get("runner") or "native")
@@ -632,13 +650,13 @@ class SwarmManager:
             p.setdefault("swarms", []).append(_compact_run_summary(run))
             self.workspace.save(p, "swarmStart", dom.uid())
 
-        cancel = threading.Event()
-        gate = threading.Event()
-        with self._lock:
+            cancel = threading.Event()
+            gate = threading.Event()
             self._cancels[run_id] = cancel
             self._gates[run_id] = gate
             self._live_runs[run_id] = run
             self._active_project_runs[project_id] = run_id
+            self.workspace.busy.add(project_id)
 
         self._emit_run(run_id, "run_start", {"run": _compact_run_summary(run)})
         thread = threading.Thread(
@@ -1203,7 +1221,7 @@ class SwarmManager:
             if cancel.is_set():
                 raise _CancelledError()
 
-            # Persist chapters & assemble full AI Swarm drafts for immediate post-hoc editing/export.
+            # Only publish a complete result. A partial run must not replace a draft.
             self._assemble_into_project(p, run, sections, section_texts, paper_title)
             run["status"] = "completed"
             run["stage"] = "done"
@@ -1231,9 +1249,13 @@ class SwarmManager:
             self._emit_run(run["id"], "run_error", {"error": run["error"]})
         finally:
             self.broker.close(run["id"])
-            with self._lock:
+            with self.workspace.lock, self._lock:
                 if self._active_project_runs.get(project_id) == run["id"]:
+                    self.workspace.busy.discard(project_id)
                     self._active_project_runs.pop(project_id, None)
+                self._live_runs.pop(run["id"], None)
+                self._cancels.pop(run["id"], None)
+                self._gates.pop(run["id"], None)
 
     def _ensure_min_evidence(self, p: dict[str, Any], toolbox: swarm_tools.SwarmToolbox) -> None:
         with self.workspace.lock:
@@ -1396,9 +1418,10 @@ class SwarmManager:
             valid_refs = {e["id"] for e in p.get("evidence", []) if dom.current(p, e)}
             claims = p.get("claims", [])
             paper = p.setdefault("paper", {"chapters": [], "terms": [], "assembled": {}})
+            protected = bool(paper["chapters"] or any(p["drafts"].values()) or p["reviews"])
             chapters_list = []
             for sec in sections:
-                sec_refs = [r for r in sec.get("refs", []) if r in valid_refs] or list(valid_refs)[:4]
+                sec_refs = [r for r in sec.get("refs", []) if r in valid_refs] or sorted(valid_refs)[:4]
                 linked_claims = [c for c in claims if set(c["refs"]).intersection(sec_refs)] or claims[:1]
                 claim_ids = [c["id"] for c in linked_claims]
                 claim_refs = {c["id"]: list(c["refs"]) for c in linked_claims}
@@ -1409,13 +1432,16 @@ class SwarmManager:
                     "refs": sec_refs,
                     "claimRefs": claim_refs,
                     "goal": sec.get("goal", ""),
-                    "zh": {"title": sec["title"], "text": "", "author": "swarm", "paragraphs": [], "review": None, "history": [], "basis": "", "queue": None, "response": ""},
-                    "en": {"title": sec["title"], "text": "", "author": "swarm", "paragraphs": [], "review": None, "history": [], "basis": "", "queue": None, "response": ""},
+                    "zh": chapters.track(sec["title"]),
+                    "en": chapters.track(sec["title"]),
                 }
                 for lang in run["languages"]:
                     body = section_texts.get(lang, {}).get(sec["id"], "").strip()
+                    report = swarm_tools.verify_citations_text(p, body, set(sec_refs))
+                    dom.require(body and report["strictOk"], "章节为空或引文未通过核验，已保留原稿")
                     ch[lang].update(
                         title=sec["title"],
+                        basis=chapters.basis(p, ch),
                         text=body,
                         author=f"swarm:{run['primary']['model']}",
                         paragraphs=_build_chapter_paragraphs(sec["id"], body, valid_refs, claim_refs),
@@ -1423,18 +1449,45 @@ class SwarmManager:
                         writer=[run["primary"]["provider"], run["primary"]["model"]],
                     )
                 chapters_list.append(ch)
-            paper["chapters"] = chapters_list
+            drafts = {}
             for lang in run["languages"]:
                 notice = AI_DRAFT_NOTICE_EN if lang == "en" else AI_DRAFT_NOTICE_ZH
                 assembled = "\n\n".join(
                     f"## {ch[lang]['title']}\n\n{ch[lang]['text']}"
                     for ch in chapters_list
-                    if ch[lang]["text"]
                 )
-                full = (notice + "\n" + assembled).strip()
+                drafts[lang] = (notice + "\n" + assembled).strip()
+            if protected:
+                run["candidate"] = {"title": paper_title, "drafts": drafts, "chapters": chapters_list}
+                return
+            paper["chapters"] = chapters_list
+            for lang, full in drafts.items():
                 p["drafts"][lang] = full
                 p["titles"][lang] = paper_title
-                paper.setdefault("assembled", {})[lang] = dom.digest(json.dumps([paper_title, full], ensure_ascii=False))
+                paper["assembled"][lang] = chapters.fingerprint([paper_title, full])
+
+    def fork_candidate(self, p, run_id):
+        """Save a candidate in its own project without transferring reviews or billing."""
+        run = dom.pick(p.get("swarms", []), run_id)
+        candidate = run.get("candidate")
+        dom.require(candidate and run["status"] == "completed", "找不到已完成的候选稿")
+        new = dom.new_project({"title": (p["title"][:130] + " · 候选稿"), "question": run["question"]})
+        for key in ("sources", "evidence", "claims", "method", "debateEvents", "bibliography", "bibBindings", "lexicon"):
+            if key in p:
+                new[key] = p[key]
+        new["paper"] = {"chapters": deepcopy(candidate["chapters"]), "terms": [], "assembled": {}}
+        for ch in new["paper"]["chapters"]:
+            for lang in run["languages"]:
+                item = ch[lang]
+                dom.require(item["basis"] and item["basis"] == chapters.basis(new, ch), "候选稿依据已变化，请回查原项目")
+                item["revision"] = 1
+        for lang, body in candidate["drafts"].items():
+            new["titles"][lang] = candidate["title"]
+            new["drafts"][lang] = body
+            new["paper"]["assembled"][lang] = chapters.fingerprint([candidate["title"], body])
+        new["origin"] = {"project": p["id"], "swarm": run_id}
+        self.workspace.save(new, "swarmFork", dom.uid())
+        return {"id": new["id"], "title": new["title"]}
 
     def rewrite_section(self, project_id: str, d: dict[str, Any]) -> dict[str, Any]:
         """Targeted post-hoc rewrite of one section with user instruction and citation check."""
@@ -1452,6 +1505,9 @@ class SwarmManager:
             prim_prov, prim_model, prim_url = self._resolve_model(
                 p, "主研", d.get("provider"), d.get("model")
             )
+            self._check_budget(p, (prim_prov, prim_model, prim_url))
+            dom.require(project_id not in self.workspace.busy, "当前调用尚未结束")
+            dom.require(ch[lang]["text"], "该语种没有可重写的章节")
             refs = ch.get("refs") or [e["id"] for e in p.get("evidence", []) if dom.current(p, e)][:8]
             ev_digest = self._evidence_digest(p, refs=refs, limit=14)
             current_text = ch[lang].get("text", "")
@@ -1480,13 +1536,24 @@ class SwarmManager:
             timeout=240.0,
             use_tools=False,
         )
-        res = runner.run(task)
+        with self.workspace.lock:
+            dom.require(project_id not in self.workspace.busy, "当前调用尚未结束")
+            dom.require(self.workspace.read(project_id)["rev"] == p["rev"], "项目已改变，请重新核对章节")
+            self.workspace.busy.add(project_id)
+        try:
+            res = runner.run(task)
+        finally:
+            with self.workspace.lock:
+                self.workspace.busy.discard(project_id)
         dom.require(res.ok and res.text.strip(), f"重写失败：{res.error or 'empty'}")
         new_body = _sanitize_section_body(res.text)
         cit = swarm_tools.verify_citations_text(p, new_body, set(refs) if refs else None)
+        dom.require(cit["strictOk"], "重写稿引文未通过核验，已保留原稿")
 
         with self.workspace.lock:
-            p = self.workspace.read(project_id)
+            latest = self.workspace.read(project_id)
+            dom.require(latest["rev"] == p["rev"], "项目已改变，请重新核对章节")
+            p = latest
             ch = dom.pick(p["paper"]["chapters"], section_id)
             valid_refs = {e["id"] for e in p.get("evidence", []) if dom.current(p, e)}
             if ch[lang]["text"]:
@@ -1495,6 +1562,10 @@ class SwarmManager:
                 )
             ch[lang].update(
                 text=new_body,
+                basis=chapters.basis(p, ch),
+                review=None,
+                response="",
+                queue=None,
                 author=f"swarm-rewrite:{prim_model}",
                 paragraphs=_build_chapter_paragraphs(section_id, new_body, valid_refs, ch["claimRefs"]),
                 revision=p["rev"] + 1,
@@ -1508,9 +1579,9 @@ class SwarmManager:
             )
             full = (notice + "\n" + assembled).strip()
             p["drafts"][lang] = full
-            p["paper"].setdefault("assembled", {})[lang] = dom.digest(
-                json.dumps([p["titles"][lang], full], ensure_ascii=False)
-            )
+            p["paper"].setdefault("assembled", {})[lang] = chapters.fingerprint([p["titles"][lang], full])
+            p["approved"] = None
+            p["reviews"] = {}
             p.setdefault("calls", []).append(
                 {
                     "id": dom.uid(),
@@ -1526,7 +1597,7 @@ class SwarmManager:
                     "input": res.input_tokens,
                     "output": res.output_tokens,
                     "usageKnown": res.usage_known,
-                    "cost": None,
+                    "cost": 0 if not providers.CATALOG[prim_prov][2] else None,
                     "completion": "complete",
                     "state": "returned",
                     "elapsedMs": res.elapsed_ms,

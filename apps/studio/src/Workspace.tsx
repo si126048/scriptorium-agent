@@ -16,6 +16,7 @@ import { ContrastToggle } from "./components/ContrastToggle";
 export function Workspace() {
   const [data, setData] = useState<Home>();
   const [id, select] = useState("");
+  const [guide, setGuide] = useState(false);
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
   const [newForm, show] = useState(false);
@@ -30,13 +31,14 @@ export function Workspace() {
   useEffect(() => {
     load();
   }, []);
-  async function create(op: string, form?: FormData) {
+  async function create(op: string, form?: FormData, showGuide = false) {
     wait(true);
     fail("");
     try {
       const s = await request<Snapshot>(op, {
         data: form ? Object.fromEntries(form) : {},
       });
+      setGuide(showGuide);
       select(s.project.id);
       show(false);
     } catch (e) {
@@ -50,8 +52,10 @@ export function Workspace() {
       <App
         key={id}
         projectId={id}
+        startGuide={guide}
         home={data}
         onHome={() => {
+          setGuide(false);
           select("");
           load();
         }}
@@ -63,14 +67,14 @@ export function Workspace() {
         <header>
           <BrandMark size={28} />
           <span className="shelf-brand">Scriptorium</span>
-          <small>4.0 / STUDIO</small>
+          <small>4.2 / STUDIO</small>
           <span className="shelf-end">
             <LibraryBig size={15} /> {data?.catalog.length ?? "—"} 篇本地馆藏
           </span>
           <ContrastToggle />
         </header>
         <div className="ag-telemetry-strip" aria-hidden="true">
-          <span>+ SCRIPTORIUM 4.0 // OPTICAL COLLATION</span>
+          <span>+ SCRIPTORIUM 4.2 // OPTICAL COLLATION</span>
           <span>MODE: LOCAL LOOPBACK</span>
           <span>TRACE: UNICODE CODE-POINT</span>
         </div>
@@ -127,6 +131,21 @@ export function Workspace() {
             </div>
           </form>
         )}
+        {data?.demoAvailable && (
+          <section className="pilot ag-viewfinder">
+            <small>离线研究案例 · 无需模型密钥</small>
+            <h2>《关于费尔巴哈的提纲》</h2>
+            <p>对照两份德文文本与 2007 年英译本。每次打开都会创建可编辑的独立项目。</p>
+            <div className="rt-row">
+              <button className="btn btn-primary" disabled={busy} onClick={() => void create("thesesDemo", undefined, true)}>
+                快速导览
+              </button>
+              <button className="btn" disabled={busy} onClick={() => void create("thesesDemo")}>
+                打开完整案例
+              </button>
+            </div>
+          </section>
+        )}
         {data?.projects.map((p) => (
           <button
             className="project-line"
@@ -142,7 +161,7 @@ export function Workspace() {
           </button>
         ))}
         {busy && <p>正在读取本地工作区…</p>}
-        {data && !data.projects.length && !busy && (
+        {data && !data.demoAvailable && !data.projects.length && !busy && (
           <p>从一份文献开始，或打开下方双稿对读案例。</p>
         )}
         {data?.catalog.some((e) => e.id === "94143b9fa738473c") && (

@@ -23,7 +23,7 @@ const DEFAULT_PROJECT_ID = "demo-project";
 
 type MobileTab = "reader" | "library" | "claims";
 
-export function App({projectId=DEFAULT_PROJECT_ID,home,onHome}:{projectId?:string;home?:Home;onHome?:()=>void}={}) {
+export function App({projectId=DEFAULT_PROJECT_ID,home,onHome,startGuide}:{projectId?:string;home?:Home;onHome?:()=>void;startGuide?:boolean}={}) {
   const { port, fixtureController } = useStudioPort();
 
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -306,7 +306,7 @@ export function App({projectId=DEFAULT_PROJECT_ID,home,onHome}:{projectId?:strin
         onDemoQueueError={handleDemoQueueError}
       />
 
-      {snapshot.work && home && onHome && <ResearchBar home={home} onHome={onHome} snapshot={snapshot} locked={isCommandInFlight} onBusy={setEditing}
+      {snapshot.work && home && onHome && <ResearchBar startGuide={startGuide} home={home} onHome={onHome} snapshot={snapshot} locked={isCommandInFlight} onBusy={setEditing}
         onChange={next=>{setSnapshot(next);syncSelection(next)}}
         onLocate={handleLocateEvidence} />}
       <nav className="mobile-tabs" role="tablist" aria-label="工作区视图切换">

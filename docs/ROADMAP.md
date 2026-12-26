@@ -17,16 +17,19 @@ This document is the single active roadmap for contributors and researchers. Sup
 
 ---
 
-## Active Next Priorities
+## 4.2 public beta preparation
 
-1. **First Human-Peer-Reviewed Bilingual Study:** Complete scholarly peer review and MEGA² cross-checking on the *Theses on Feuerbach* (1845 vs 1888) case study.
-2. **Philologist Lexicon Scheduling:** Ensure `stage1-philologist` invokes `lexicon_register` early on every `textology_10k` run so the shared terminology table is populated before drafting.
-3. **Cross-Platform Desktop Packaging:** Extend `scripts/build-desktop-bundle.py` to macOS (Apple Silicon / Intel) and Linux AppImage/DEB builds.
-4. **PDF.js Native Text-Selection Overlay:** Replace raw offset entry with visual PDF page highlight and direct excerpt locking.
-5. **Live Ecosystem Workflows:** End-to-end verification and polish for Zotero 7, Obsidian note bridge, and OpenAI Responses native API.
-6. **Stage 3 Evaluation (`eval_v0_runner.py`):** Double-blind L1/L2 rating (Cohen's kappa) comparing bare prompting vs evidence-locked swarm runs.
+The project lead coordinates development with AI assistance. Release the six Windows, macOS and Linux x64 and ARM64 packages together after internal acceptance on physical machines or matching cloud desktops. Publish the Bilibili walkthrough and invite testers and contributors at launch.
 
----
+- Verify hard budget enforcement, preservation of bilingual manuscripts and reviews, and saving a rerun as a separate project. Hard budgets allow local swarms. Cloud calls use individual reservations.
+- The offline Feuerbach case includes both German witnesses, the complete Carl Manchester translation, bilingual drafts and the longer Chinese draft. The guide and evidence links are reconstructed from showcase materials.
+- Record the package version and checksum, installation, keyless walkthrough, source lookup, editing, restart, four draft exports and feedback for each target. Track build and browser results separately.
+
+## Subsequent milestones
+
+1. **4.3 Personal research.** Import PDFs and Zotero records, anchor citations and return to the source page. Run local OCR first, compare engines on difficult pages and retain corrections. Flag affected citations for review.
+2. **4.4 Evaluation and peer review.** Lock independent blind ratings before peer review of the same materials. Retain disagreements, replies and revisions. The project lead organizes academic validation.
+3. **4.5–5.0 Proposed direction.** Use the Feuerbach case for the first bilingual review, then develop recoverable research archives, method documentation, public cases and contributor guidance.
 
 ## Intentionally Parked / Experimental
 

@@ -4,6 +4,12 @@
 
 All notable changes are documented in this file. Versioning follows Semantic Versioning; tags with `-alpha` or `-beta` suffixes are public pre-releases.
 
+## [4.2.0] (Beta preparation)
+
+- Open an offline Feuerbach case, locate source passages, edit and export drafts, and save local feedback. The bundled witnesses retain source and translator credits.
+- Swarm runs and rewrites preserve budget settings. Hard budgets restrict swarms to local models. Cloud calls use individual reservations. Reruns of existing manuscripts produce candidates for comparison or saving in a separate project.
+- Build Windows, macOS and Linux packages for x64 and ARM64 with checks for target, checksums and case consistency. See the [desktop acceptance guide](docs/guides/beta-acceptance.zh-CN.md).
+
 ## [v4.1.0-alpha.1] - 2026-12-25 (Pre-release)
 
 > **Scope:** Major usability, multi-agent swarm, and standalone Windows desktop release. Researchers can now install and run Scriptorium with **zero Python / Node / Rust setup**, configure API keys locally in `.env.local`, and run streaming concurrent research swarms producing 10K–18K-word anchored drafts ready for post-hoc human editing.

@@ -2,7 +2,7 @@
 
 # 真实学术范例：《关于费尔巴哈的提纲》1845 / 1888 异文辨析
 
-> **状态声明：** `AI_DRAFT_PENDING_HUMAN_REVIEW` —— 本目录展示的是 **2026-12-25** 在 Scriptorium Studio 真实运行时内，使用合法公版 / CC BY-SA 4.0 见证文本与阿里云百炼真实模型调用生成的 **AI 辅助未审草稿**。**不构成人工同行评审或已批准定稿。**
+> **状态声明：** `AI_DRAFT_PENDING_HUMAN_REVIEW` —— 本目录展示的是 **2026-12-25** 在 Scriptorium Studio 真实运行时内，使用公版见证文本与阿里云百炼真实模型调用生成的 **AI 辅助未审草稿**。**不构成人工同行评审或已批准定稿。**
 
 ---
 
@@ -10,7 +10,7 @@
 
 - **1845 年德文手稿（公版）**：*Thesen über Feuerbach (1845 Notizbuch-Fassung)* — Karl Marx（Marxists.org HTML，`sha256: e4f2b35b673e…`）
 - **1888 年恩格斯刊本（公版）**：*Thesen über Feuerbach (1888 Engels-Ausgabe)* — Karl Marx, ed. Friedrich Engels（德文维基文库，`sha256: 1e9ccf682ddf…`）
-- **2007 年英译本（参考见证）**：*Theses on Feuerbach* — Carl Manchester 译（CC BY-SA 4.0 / GFDL，英文维基文库）
+- **2007 年英译本（参考见证）**：*Theses on Feuerbach* — Carl Manchester 译（[英文维基文库固定版本](https://en.wikisource.org/w/index.php?title=Theses_on_Feuerbach&oldid=14794076)标注为权利人释放至公版）
 
 ## 范例 A — Scriptorium 4.1 `textology_10k` 并发蜂群实跑（18,109 字）
 

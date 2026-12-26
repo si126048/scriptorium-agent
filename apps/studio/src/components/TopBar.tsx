@@ -110,7 +110,7 @@ export function TopBar({
       <header className="topbar">
         <div className="topbar-left">
           <BrandMark size={26} />
-          <span className="brand-text">Scriptorium 4.0</span>
+          <span className="brand-text">Scriptorium 4.2</span>
           <span className="topbar-divider" aria-hidden="true" />
           <h1 className="project-title" title={snapshot.project.name}>
             {snapshot.project.name}

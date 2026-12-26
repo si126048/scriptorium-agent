@@ -313,7 +313,7 @@ def snapshot(p):
             }
         )
 
-    outline_ids = [c["claimIds"][0] for c in paper["chapters"] if c["kind"] == "argument"]
+    outline_ids = [c["claimIds"][0] for c in paper["chapters"] if c["kind"] == "argument" and c["claimIds"]]
     if outline_ids != [c["id"] for c in p["claims"]]:
         issue("", "主张集合已变化，请同步目录")
     zh = [ch["zh"]["text"] for ch in paper["chapters"]]

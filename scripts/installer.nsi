@@ -5,7 +5,14 @@ RequestExecutionLevel user
 !include "FileFunc.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "4.1.0"
+  !error "APP_VERSION must be defined"
+!endif
+!if "${APP_ARCH}" == "arm64"
+  !define NATIVE_MACHINE 43620
+!else if "${APP_ARCH}" == "x64"
+  !define NATIVE_MACHINE 34404
+!else
+  !error "APP_ARCH must be x64 or arm64"
 !endif
 !ifndef SOURCE_DIR
   !error "SOURCE_DIR must be defined"
@@ -24,7 +31,7 @@ Name "${APP_NAME} ${APP_VERSION}"
 OutFile "${OUTPUT_EXE}"
 InstallDir "$LOCALAPPDATA\Programs\Scriptorium Studio"
 InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
-BrandingText "Scriptorium 4.1 Studio"
+BrandingText "Scriptorium ${APP_VERSION} Studio"
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 
@@ -48,14 +55,16 @@ UninstallIcon "${ICON_FILE}"
 
 LangString LaunchText ${LANG_ENGLISH} "Launch Scriptorium Studio"
 LangString LaunchText ${LANG_SIMPCHINESE} "启动 Scriptorium Studio"
-LangString X64Only ${LANG_ENGLISH} "64-bit Windows is required."
-LangString X64Only ${LANG_SIMPCHINESE} "需要 64 位 Windows 系统。"
+LangString X64Only ${LANG_ENGLISH} "This installer requires Windows ${APP_ARCH}."
+LangString X64Only ${LANG_SIMPCHINESE} "此安装包需要 Windows ${APP_ARCH} 系统。"
 LangString VerifyFailed ${LANG_ENGLISH} "Installation self-check failed (exit $0). Please try installing to the default path (%LOCALAPPDATA%\Programs\Scriptorium Studio) or add a Windows Defender exclusion for the folder."
 LangString VerifyFailed ${LANG_SIMPCHINESE} "安装自检未通过（退出码 $0）。请尝试安装到默认目录（%LOCALAPPDATA%\Programs\Scriptorium Studio），或将该目录加入 Defender 排除项后重试。"
 
 Function .onInit
-  ${IfNot} ${RunningX64}
+  ${GetNativeMachineArchitecture} $1
+  ${If} $1 != ${NATIVE_MACHINE}
     MessageBox MB_ICONSTOP "$(X64Only)" /SD IDOK
+    SetErrorLevel 43
     Abort
   ${EndIf}
 FunctionEnd
@@ -78,6 +87,11 @@ Section "Install"
   ${EndIf}
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  ${GetParameters} $0
+  ${GetOptions} $0 "/SmokeOnly" $1
+  ${IfNot} ${Errors}
+    Goto installDone
+  ${EndIf}
 
   CreateDirectory "$SMPROGRAMS\${APP_NAME}"
   CreateShortCut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\Scriptorium Studio.exe" "" "$INSTDIR\Scriptorium Studio.exe"
@@ -92,15 +106,23 @@ Section "Install"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
+  installDone:
 SectionEnd
 
 Section "Uninstall"
   SetShellVarContext current
   SetOutPath "$TEMP"
+  ${GetParameters} $0
+  ${GetOptions} $0 "/SmokeOnly" $1
+  ${IfNot} ${Errors}
+    Goto removeFiles
+  ${EndIf}
   Delete "$DESKTOP\${APP_NAME}.lnk"
   Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"
   Delete "$SMPROGRAMS\${APP_NAME}\Uninstall ${APP_NAME}.lnk"
   RMDir "$SMPROGRAMS\${APP_NAME}"
+  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+  removeFiles:
   RMDir /r "$INSTDIR\host"
   RMDir /r "$INSTDIR\bin"
   RMDir /r "$INSTDIR\studio-dist"
@@ -108,5 +130,4 @@ Section "Uninstall"
   Delete "$INSTDIR\README-QUICKSTART.txt"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
-  DeleteRegKey HKCU "${UNINSTALL_KEY}"
 SectionEnd

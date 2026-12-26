@@ -22,6 +22,7 @@ from . import (
     bibliography,
     chapters,
     connectors,
+    demo,
     dialectic,
     figure_ir,
     figures,
@@ -84,11 +85,14 @@ def _write_local_env(home: Path, values: dict[str, str]) -> None:
 NAMES = {
     "setPolicy": "切换治理与预算模式",
     "configureQuick": "一键配置蜂群模型",
+    "thesesDemo": "创建《提纲》离线案例",
+    "demoFeedback": "记录公测反馈",
     "swarmStart": "启动并发研究蜂群",
     "swarmSteer": "发送蜂群实时纠偏",
     "swarmContinue": "推进蜂群下一阶段",
     "swarmCancel": "终止蜂群任务",
     "swarmRewrite": "单节局部重写",
+    "swarmFork": "候选稿另存为项目",
     "swarmCheckpoint": "保存蜂群阶段断点",
     "swarmComplete": "蜂群完成并合成初稿",
     "swarmFailed": "蜂群运行异常",
@@ -172,6 +176,10 @@ class Workspace:
         self.busy = set()
         self.pending_books = {}
         self.swarm = swarm.SwarmManager(self)
+        self.demo_path = (
+            Path(sys.executable).resolve().parent / "theses-demo.json"
+            if getattr(sys, "frozen", False) else ROOT / "output" / "theses-demo.json"
+        )
 
     def sql(self, op, **params):
         payload = pub.encoded(dict(op=op, **params))
@@ -302,6 +310,7 @@ class Workspace:
                 for e in reversed(history)
             ],
             "work": {
+                "demo": p.get("demo"),
                 "swarms": p.get("swarms", []),
                 "lexicon": p.get("lexicon", []),
                 "governanceMode": p.get("governanceMode", "strict"),
@@ -376,6 +385,7 @@ class Workspace:
             entries = []
         return {
             "projects": self.sql("list"),
+            "demoAvailable": self.demo_path.is_file(),
             "catalog": entries,
             "providers": providers.available(),
             "roles": list(providers.ROLES),
@@ -461,6 +471,10 @@ class Workspace:
             if op == "load":
                 return self.snapshot(self.read(q["id"]))
             d = q.get("data", {})
+            if op == "thesesDemo":
+                p = demo.load(self.demo_path)
+                self.save(p, op, dom.uid())
+                return self.snapshot(p)
             if op in ("new", "pilot"):
                 p = dom.pilot(self.library) if op == "pilot" else dom.new_project(d)
                 self.save(p, op, dom.uid())
@@ -534,6 +548,8 @@ class Workspace:
             if op == "stepPreview":
                 return schedule.prepare(p)
             dom.require(p["id"] not in self.busy, "当前调用尚未结束")
+            if op == "swarmFork":
+                return self.swarm.fork_candidate(p, dom.field(d, "runId", 120))
             if op in ("invoke", "step", "probe"):
                 call, text = (
                     schedule.reserve(p, d)
@@ -544,7 +560,12 @@ class Workspace:
                 self.busy.add(p["id"])
             else:
                 candidates = None
-                if op == "researchLog":
+                if op == "demoFeedback":
+                    dom.require(p.get("demo"), "请在离线案例中提交反馈")
+                    message = dom.field(d, "text", 2000)
+                    dom.require(not dom.has_credentials(message), "请先移除敏感信息")
+                    p["demo"]["feedback"] = message
+                elif op == "researchLog":
                     assessments.log_entry(p, d)
                 elif op in ("supportPropose", "supportReview", "supportRespond"):
                     assessments.mutate(p, op, d)
