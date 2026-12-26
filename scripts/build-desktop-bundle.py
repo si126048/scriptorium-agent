@@ -57,13 +57,28 @@ def binary_target(path: Path) -> str:
         elif header[:6] == b"\x7fELF\x02\x01":
             machine = struct.unpack_from("<H", header, 18)[0]
             system, mapping = "linux", {62: "x64", 183: "arm64"}
+        elif header[:4] in (b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"):
+            # The macOS Python framework may contain both native slices.
+            stride = 20 if header[3] == 0xBE else 32
+            count = struct.unpack_from(">I", header, 4)[0]
+            if not 1 <= count <= 32:
+                raise ValueError(f"Invalid Mach-O architecture count: {path}")
+            handle.seek(8)
+            architectures = {struct.unpack(">I", handle.read(stride)[:4])[0] for _ in range(count)}
+            supported = {0x01000007: "x64", 0x0100000C: "arm64"}
+            if len(architectures) == 1:
+                machine = architectures.pop()
+            else:
+                machine = next((code for code, arch in supported.items()
+                                if f"macos-{arch}" == PLAT and code in architectures), None)
+            system, mapping = "macos", supported
         elif header[:4] == b"\xcf\xfa\xed\xfe":
             machine = struct.unpack_from("<I", header, 4)[0]
             system, mapping = "macos", {0x01000007: "x64", 0x0100000C: "arm64"}
         else:
             raise ValueError(f"Unknown native binary: {path}")
         if machine not in mapping:
-            raise ValueError(f"Unsupported CPU {machine:#x}: {path}")
+            raise ValueError(f"Unsupported CPU {machine}: {path}")
         return f"{system}-{mapping[machine]}"
 
 

@@ -37,3 +37,16 @@ def test_native_labels_and_executable_headers(tmp_path, system, machine, expecte
 def test_unsupported_cpu_is_not_labeled_x64():
     with pytest.raises(ValueError):
         build["native_target"]("Windows", "x86")
+
+
+@pytest.mark.parametrize(("magic", "stride"), [(0xCAFEBABE, 20), (0xCAFEBABF, 32)])
+def test_universal_python_matches_native_macos_slice(tmp_path, monkeypatch, magic, stride):
+    header = bytearray(8 + 2 * stride)
+    struct.pack_into(">II", header, 0, magic, 2)
+    struct.pack_into(">I", header, 8, 0x01000007)
+    struct.pack_into(">I", header, 8 + stride, 0x0100000C)
+    binary = tmp_path / "python"
+    binary.write_bytes(header)
+    for target in ("macos-arm64", "macos-x64"):
+        monkeypatch.setitem(build["binary_target"].__globals__, "PLAT", target)
+        assert build["binary_target"](binary) == target
