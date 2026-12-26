@@ -32,12 +32,12 @@ export function DemoGuide({ s, start, locate, save, manuscript }: Props) {
           <strong>第三条中的“自我改变”</strong>
           <button type="button" className="btn" onClick={() => dialog.current?.close()}>返回工作区</button>
         </header>
-        <div className="rt-main rt-stack">
+        <div className="rt-main rt-panel rt-stack rt-demo-body">
           <p>点击任一引文定位原文。先对照两份德文，再看英译本如何处理这处差异。</p>
           {demo.guide.map((id, index) => {
             const item = byId.get(id);
             return item && (
-              <section key={id} className="rt-card">
+              <section key={id} className="rt-card rt-stack">
                 <button type="button" className="btn" onClick={() => jump(item)}>
                   回查{labels[index]}
                 </button>

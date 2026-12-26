@@ -4,7 +4,7 @@
 
 All notable changes are documented in this file. Versioning follows Semantic Versioning; tags with `-alpha` or `-beta` suffixes are public pre-releases.
 
-## [4.2.0] (Beta preparation)
+## [v4.2.0-beta.1] - 2026-12-26 (Public Beta)
 
 - Open an offline Feuerbach case, locate source passages, edit and export drafts, and save local feedback. The bundled witnesses retain source and translator credits.
 - Swarm runs and rewrites preserve budget settings. Hard budgets restrict swarms to local models. Cloud calls use individual reservations. Reruns of existing manuscripts produce candidates for comparison or saving in a separate project.

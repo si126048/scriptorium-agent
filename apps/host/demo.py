@@ -65,7 +65,10 @@ def restore_draft(p, draft):
     body = body[:notes[0].start()].strip()
     body = re.sub(r"\[\^e-([a-f0-9]{16})\]", lambda match: "[[" + ids[match[1]] + "]]", body)
     dom.require("[^" not in body and "[[" in body, "示例脚注未全部恢复")
-    return title.removeprefix("# "), body
+    clean_title = title.removeprefix("# ")
+    for suffix in (" · 未审草稿", " · DRAFT"):
+        clean_title = clean_title.removesuffix(suffix)
+    return clean_title, body
 
 
 def project(payload):

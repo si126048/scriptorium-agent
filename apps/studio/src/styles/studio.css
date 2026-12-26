@@ -999,6 +999,22 @@ button:disabled {
   color: var(--color-cinnabar);
 }
 
+.evidence-card .btn {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.evidence-card .btn svg {
+  flex-shrink: 0;
+}
+
+.evidence-locate-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .objection-box {
   padding: 11px 12px;
   border-radius: var(--radius-md);

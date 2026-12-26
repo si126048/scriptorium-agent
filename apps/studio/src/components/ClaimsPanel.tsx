@@ -117,6 +117,11 @@ export function ClaimsPanel({
                   const isActive = activeEvidenceId === item.id;
                   const targetEdition = evaluation.source?.edition ?? item.sourceId;
 
+                  const locateLabel = evaluation.canLocate
+                    ? `回查${targetEdition}`
+                    : evaluation.verdict === "stale"
+                      ? `${targetEdition}定位已失效`
+                      : "无法定位证据";
                   return (
                     <div
                       key={item.id}
@@ -168,16 +173,15 @@ export function ClaimsPanel({
                           isActive && evaluation.canLocate ? "btn-primary" : ""
                         }`}
                         style={{ width: "100%" }}
+                        title={locateLabel}
                         disabled={!evaluation.canLocate}
                         onClick={() => onLocateEvidence(item)}
                         data-testid={`locate-evidence-${item.id}`}
                       >
                         <Crosshair size={12} aria-hidden="true" />
-                        {evaluation.canLocate
-                          ? `回查${targetEdition}`
-                          : evaluation.verdict === "stale"
-                            ? `${targetEdition}定位已失效`
-                            : "无法定位证据"}
+                        <span className="evidence-locate-label">
+                          {locateLabel}
+                        </span>
                       </button>
                     </div>
                   );

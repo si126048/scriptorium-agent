@@ -23,6 +23,12 @@ def test_case_uses_pinned_sources_and_restores_citations(tmp_path):
         manuscript = publishing.manuscript(project, lang)
         assert len(manuscript["references"]) == 6
         assert manuscript["status"] in ("未审草稿", "DRAFT")
+        exported = publishing.export_text(manuscript, "md").decode("utf-8")
+        marker = "· 未审草稿" if lang == "zh" else "· DRAFT"
+        heading = exported.splitlines()[0]
+        assert heading.count(marker) == 1
+        assert f"{marker} {marker}" not in heading
+    assert not project["demo"]["longTitle"].endswith(" · 未审草稿")
     assert "[[" in project["demo"]["longText"]
     sources[1]["text"] += "x"
     with pytest.raises(ValueError, match="校验失败"):

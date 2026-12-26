@@ -193,7 +193,7 @@
   flex: 0 0 auto;
 }
 
-.runtime-bar button {
+.runtime-bar > button {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -209,19 +209,19 @@
   transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
-.runtime-bar button:hover:not(:disabled) {
+.runtime-bar > button:hover:not(:disabled) {
   background: var(--color-shell);
   color: var(--color-ink);
 }
 
-.runtime-bar button.is-active {
+.runtime-bar > button.is-active {
   background: var(--color-accent-soft);
   border-color: var(--color-accent-border);
   color: var(--color-accent);
   font-weight: 600;
 }
 
-.runtime-bar .runtime-alert-btn {
+.runtime-bar > .runtime-alert-btn {
   background: var(--color-cinnabar-soft);
   border-color: var(--color-cinnabar-border);
   color: var(--color-cinnabar);
@@ -236,20 +236,20 @@
   flex: 0 0 auto;
 }
 
-.runtime-bar .quote-action {
+.runtime-bar > .quote-action {
   margin-left: auto;
   border-color: var(--color-border);
   color: var(--color-ink-muted);
 }
 
-.runtime-bar .quote-action:enabled {
+.runtime-bar > .quote-action:enabled {
   background: var(--color-carbon);
   border-color: var(--color-carbon);
   color: var(--ag-on-carbon);
   font-weight: 600;
 }
 
-.runtime-bar .quote-action:enabled:hover {
+.runtime-bar > .quote-action:enabled:hover {
   background: var(--color-carbon-hover);
 }
 
@@ -417,10 +417,16 @@
 }
 
 .rt-main {
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
   background: var(--color-shell);
+}
+
+.rt-demo-body > .btn,
+.rt-demo-body .rt-card > .btn {
+  align-self: flex-start;
 }
 
 .rt-panel {
@@ -1293,13 +1299,13 @@
     padding: 4px 6px;
     gap: 2px;
   }
-  .runtime-bar button {
+  .runtime-bar > button {
     font-size: 11.5px;
     padding: 4px 6px;
   }
   .runtime-bar-divider,
   .shelf header small,
-  .runtime-bar button svg,
+  .runtime-bar > button svg,
   .rt-header-project {
     display: none;
   }
