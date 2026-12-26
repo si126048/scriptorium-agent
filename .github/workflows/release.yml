@@ -27,7 +27,7 @@ jobs:
           cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
         with:
-          name: scriptorium-release-artifacts-${{ github.ref_name }}
+          name: scriptorium-release-artifacts-${{ github.sha }}
           path: output/scriptorium-3.6.0/
 
   build-desktop:
@@ -72,7 +72,7 @@ jobs:
       - run: python scripts/build-desktop-bundle.py --target ${{ matrix.target }}
       - uses: actions/upload-artifact@v7
         with:
-          name: scriptorium-desktop-${{ matrix.target }}-${{ github.ref_name }}
+          name: scriptorium-desktop-${{ matrix.target }}-${{ github.sha }}
           if-no-files-found: error
           path: |
             output/Scriptorium-Studio-*-Setup.exe
