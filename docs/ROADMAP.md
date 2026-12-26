@@ -1,6 +1,6 @@
 **English** · [简体中文](ROADMAP.zh-CN.md)
 
-# Scriptorium Roadmap (4.1+)
+# Scriptorium Roadmap (4.2+)
 
 This document is the single active roadmap for contributors and researchers. Superseded draft plans, historical reviews, and internal multi-agent handoff memos were pruned in December 2026 to keep the repository clean and readable.
 
@@ -17,18 +17,19 @@ This document is the single active roadmap for contributors and researchers. Sup
 
 ---
 
-## 4.2 public beta preparation
+## Shipped in `v4.2.0-beta.1` (2026-12-26)
 
-The project lead coordinates development with AI assistance. Release the six Windows, macOS and Linux x64 and ARM64 packages together after internal acceptance on physical machines or matching cloud desktops. Publish the Bilibili walkthrough and invite testers and contributors at launch.
+[Release `v4.2.0-beta.1`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) · [Beta Acceptance Guide (ZH)](guides/beta-acceptance.zh-CN.md)
 
-- Verify hard budget enforcement, preservation of bilingual manuscripts and reviews, and saving a rerun as a separate project. Hard budgets allow local swarms. Cloud calls use individual reservations.
-- The offline Feuerbach case includes both German witnesses, the complete Carl Manchester translation, bilingual drafts and the longer Chinese draft. The guide and evidence links are reconstructed from showcase materials.
-- Record the package version and checksum, installation, keyless walkthrough, source lookup, editing, restart, four draft exports and feedback for each target. Track build and browser results separately.
+- **Six Native Desktop Targets + Plugin:** Published Windows, macOS, and Linux packages for both x64 and ARM64 (`Setup.exe` / `.app.zip` / `.deb` + portable archives), standalone `3.6.0` MCP/ACP plugin, per-target `SHA256SUMS.txt`, and unified `desktop-manifest.json` verified by `collect-desktop` (`Release artifacts #6`, `Main CI #86`).
+- **Keyless Offline *Theses on Feuerbach* Case:** Bundles both German witnesses (1845 / 1888) and the 2007 Carl Manchester English translation (Wikisource revision `14794076`) with source attribution, body SHA-256 hashes, reconstructed guide links, longer Chinese draft, bilingual editing/restart persistence, 4-file draft export, and local feedback.
+- **Budget & Bilingual Safeguards:** Hard budgets restrict swarms to local models while cloud calls use individual reservations and unknown costs block further runs until reconciled. Single-language reruns yield forkable candidates, and single-section rewrites archive prior text/reviews while keeping the other language and its reviews intact.
+- **Windows x64 Local Verification:** Completed keyless UI walkthrough, 4-file export inspection, and isolated 4.1→4.2 upgrade/uninstall data-retention checks. Physical desktop verification on the remaining five targets remains open for beta testers.
 
 ## Subsequent milestones
 
-1. **4.3 Personal research.** Import PDFs and Zotero records, anchor citations and return to the source page. Run local OCR first, compare engines on difficult pages and retain corrections. Flag affected citations for review.
-2. **4.4 Evaluation and peer review.** Lock independent blind ratings before peer review of the same materials. Retain disagreements, replies and revisions. The project lead organizes academic validation.
+1. **4.3 Personal research.** Import PDFs and Zotero records, anchor page-level citations and return to the original page. Run local OCR first on scanned/mixed PDFs, compare engines on difficult pages (cloud calls require explicit authorization specifying pages, provider, and cost), preserve original images/initial OCR/manual corrections, and flag only affected citations for review. Verify bilingual export.
+2. **4.4 Evaluation and peer review.** Lock at least two mutually invisible independent blind ratings before peer review of the same materials. Retain disagreements, replies and revisions. Recompute location accuracy, 95% Wilson CI, and agreement — including fixing `scripts/eval_v0_runner.py` (`evaluate_l2`) so undefined Cohen's κ when `1 - pe == 0` is reported explicitly instead of `1.0`. The project lead organizes academic validation.
 3. **4.5–5.0 Proposed direction.** Use the Feuerbach case for the first bilingual review, then develop recoverable research archives, method documentation, public cases and contributor guidance.
 
 ## Intentionally Parked / Experimental

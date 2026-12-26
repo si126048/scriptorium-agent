@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="Scriptorium 4.1 — Read closely. Argue carefully." width="100%">
+  <img src="docs/assets/hero.svg" alt="Scriptorium 4.2 — Read closely. Argue carefully." width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/si126048/scriptorium-agent/actions/workflows/ci.yml"><img src="https://github.com/si126048/scriptorium-agent/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
-  <a href="https://github.com/si126048/scriptorium-agent/releases/tag/v4.1.0-alpha.1"><img src="https://img.shields.io/badge/Release-v4.1.0--alpha.1-2558d4?style=flat-square" alt="Release v4.1.0-alpha.1"></a>
-  <img src="https://img.shields.io/badge/Windows-Setup.exe_%2B_Portable-0f766e?style=flat-square" alt="Windows Setup.exe and Portable">
+  <a href="https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1"><img src="https://img.shields.io/badge/Release-v4.2.0--beta.1-2558d4?style=flat-square" alt="Release v4.2.0-beta.1"></a>
+  <img src="https://img.shields.io/badge/Desktop-Win_%2F_macOS_%2F_Linux_(x64%2FARM64)-0f766e?style=flat-square" alt="Windows, macOS, and Linux x64 and ARM64">
   <img src="https://img.shields.io/badge/Swarm-Textology_10K-111318?style=flat-square" alt="Textology 10K Swarm">
   <img src="https://img.shields.io/badge/Offline_Gate-G01–G10-0f766e?style=flat-square" alt="Offline Gate G01–G10">
   <img src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" alt="MIT License">
@@ -22,7 +22,7 @@
   <a href="#download-scriptorium-desktop-no-setup-required">Download</a> ·
   <a href="#core-features-in-depth">Features</a> ·
   <a href="#live-18109-char-textology-swarm-showcase">18K Showcase</a> ·
-  <a href="#studio-41-real-material-preview">Preview</a> ·
+  <a href="#studio-42-real-material-preview">Preview</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#run-from-source">From Source</a> ·
   <a href="#join-us--contribute">Join Us</a>
@@ -32,26 +32,33 @@
 
 ## Download Scriptorium Desktop (No Setup Required)
 
-No Python, Node.js, or Rust required — download, install (or unzip), enter your API key in the local vault, and start researching immediately.
+No Python, Node.js, or Rust required — download the native package for your OS and CPU from [`v4.2.0-beta.1`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1). Every bundle includes the keyless offline *Theses on Feuerbach* research case so you can explore collation, editing, and bilingual draft exports before entering any API key.
 
-| Deliverable | Platform | Notes |
-| :--- | :---: | :--- |
-| **[`Scriptorium-Studio-4.1.0-windows-x64-Setup.exe`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.1.0-alpha.1)** | Windows x64 | One-click NSIS installer (user-level, desktop shortcut, built-in ACL & self-check guard) |
-| **[`scriptorium-desktop-4.1.0-windows-x64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.1.0-alpha.1)** | Windows x64 | Portable archive (~71 MB); unzip and double-click `Scriptorium Studio.exe` |
-| **[`scriptorium-3.6.0-py3-none-any.whl`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.1.0-alpha.1)** | Cross-platform | Standalone MCP / ACP plugin (12 evidence-locked tools for Codex, Cursor, Claude Code, Zed) |
+| Platform | Installer / App Package | Portable Archive |
+| :--- | :--- | :--- |
+| **Windows x64** | [`Scriptorium-Studio-4.2.0-windows-x64-Setup.exe`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (70.6 MB) | [`scriptorium-desktop-4.2.0-windows-x64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (99.3 MB) |
+| **Windows ARM64** | [`Scriptorium-Studio-4.2.0-windows-arm64-Setup.exe`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (63.8 MB) | [`scriptorium-desktop-4.2.0-windows-arm64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (90.5 MB) |
+| **macOS x64 (Intel)** | [`scriptorium-desktop-4.2.0-macos-x64.app.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (100.3 MB) | [`scriptorium-desktop-4.2.0-macos-x64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (100.2 MB) |
+| **macOS ARM64 (Apple Silicon)** | [`scriptorium-desktop-4.2.0-macos-arm64.app.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (94.9 MB) | [`scriptorium-desktop-4.2.0-macos-arm64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (94.8 MB) |
+| **Linux x64** | [`scriptorium-desktop-4.2.0-linux-x64.deb`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (104.5 MB) | [`scriptorium-desktop-4.2.0-linux-x64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (132.8 MB) |
+| **Linux ARM64** | [`scriptorium-desktop-4.2.0-linux-arm64.deb`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (101.6 MB) | [`scriptorium-desktop-4.2.0-linux-arm64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (131.0 MB) |
+| **MCP / ACP Plugin (Cross-platform)** | [`scriptorium-3.6.0-py3-none-any.whl`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (38.9 KB) | [`scriptorium-3.6.0-plugin.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (224.8 KB) |
 
-> **Privacy & Honesty:** All project databases and API keys stay strictly on your machine (`127.0.0.1` loopback-only; keys live only in workspace `.env.local` and are never written to project files, exports, or Git). Swarm outputs are clearly labeled as **AI drafts pending human revision** — software checks never substitute for peer review.
+Each target includes a matching `*-SHA256SUMS.txt`, and `desktop-manifest.json` pins the uniform offline case digest across all six native builds.
+
+> **Verification & Honesty Note:** All six native targets pass CI build, native-architecture header checks, `--verify-install`, and `collect-desktop` checksum verification (`Release artifacts #6`), and Windows x64 has completed local keyless UI walkthroughs, 4-file draft export inspection, and isolated 4.1→4.2 upgrade/uninstall data-retention checks. Physical desktop walkthroughs on the remaining five targets remain community-testable — see the [Beta Acceptance Guide](docs/guides/beta-acceptance.zh-CN.md). All project databases and API keys stay strictly on your machine (`127.0.0.1` loopback-only; keys live only in workspace `.env.local` and are never written to project files, exports, or Git). Swarm outputs are clearly labeled as **AI drafts pending human revision** — software checks never substitute for peer review.
 
 ---
 
-## Why Scriptorium 4.1?
+## Why Scriptorium 4.2?
 
 General AI chats write smoothly and fail academically: across editions and languages they **fabricate quotes**, **blend drafts**, **hide counter-evidence**, and **collapse into cliché summaries**. Conversely, overly rigid pre-gated workflows stall creativity by forcing approval clicks on every single step.
 
-**Scriptorium 4.1** unites **both worlds** — an autonomous concurrent multi-agent swarm backed by **deterministic philological tools** and optional post-hoc human audit gates:
+**Scriptorium 4.2** unites **both worlds** — an autonomous concurrent multi-agent swarm backed by **deterministic philological tools**, a **keyless offline *Theses on Feuerbach* case** (1845 DE, 1888 DE, and Carl Manchester's 2007 EN translation from Wikisource revision `14794076` with reconstructed guide and evidence links), and optional post-hoc human audit gates:
 
+- **Try Immediately Without API Keys** — Open the built-in offline Feuerbach case in an empty workspace, jump directly to Thesis 3 passages across all three witnesses, inspect the longer Chinese draft, edit and save manuscripts, export draft Markdown/DOCX files, and store local feedback.
 - **Free Swarm Drafting by Default (`Autopilot + Soft Budget`)** — Launch one run, watch concurrent agents search, diff, argue, and draft via live SSE streaming, steer mid-flight, rewrite any section individually, and export `.md`/`.docx` anytime for human editing.
-- **Strict Publication Mode on Demand (`Strict Audit + Hard Gate`)** — Flip one switch for formal peer-review workflows: independent confirmation, mandatory counter-evidence responses, 4-part human sign-off, and snapshot fingerprint invalidation.
+- **Strict Publication Mode on Demand (`Strict Audit + Hard Gate`)** — Hard budgets restrict swarms to local models while cloud calls use individual reservations and unknown costs block further runs until reconciled. Single-language reruns produce candidate drafts to compare or fork into separate projects, and single-section rewrites archive prior text/reviews while leaving the other language and its reviews untouched.
 
 ---
 
@@ -99,7 +106,7 @@ General AI chats write smoothly and fail academically: across editions and langu
 
 ## Live 18,109-Char `textology_10k` Swarm Showcase
 
-On **2026-12-25**, we ran Scriptorium 4.1's `textology_10k` swarm live on **real Public Domain witnesses** of Marx's *Thesen über Feuerbach* (1845 notebook DE, 1888 Engels DE, 2007 EN) using **`deepseek-v4.1-flash-1214`** + **`glm-5.4`** (cross-model anti-cliché critic):
+On **2026-12-25**, we ran Scriptorium's `textology_10k` swarm live on **real Public Domain witnesses** of Marx's *Thesen über Feuerbach* (1845 notebook DE, 1888 Engels DE, 2007 EN) using **`deepseek-v4.1-flash-1214`** + **`glm-5.4`** (cross-model anti-cliché critic):
 
 | Metric | Live Result |
 | :--- | :--- |
@@ -118,7 +125,7 @@ On **2026-12-25**, we ran Scriptorium 4.1's `textology_10k` swarm live on **real
 
 ---
 
-## Studio 4.1 Real-Material Preview
+## Studio 4.2 Real-Material Preview
 
 Every screenshot below comes directly from the live **Rust + Python + React** stack running on **real Public Domain Marx witnesses** and **live Bailian model outputs** (zero mock responses, zero API keys, zero private libraries).
 
@@ -184,8 +191,9 @@ Requirements: **Python 3.12+**, **Rust stable**, **Node.js 22.12+ & npm**. Optio
 python -m pip install -r apps/host/requirements.txt
 .\studio.ps1 -Rebuild
 
-# Build standalone Windows Setup.exe + portable ZIP (~71 MB)
-python scripts/build-desktop-bundle.py
+# Build native desktop package + portable ZIP for your host OS/CPU (e.g., windows-x64, macos-arm64, linux-x64)
+python scripts/build-desktop-bundle.py --target windows-x64
+node apps/studio/demo-smoke.mjs output/scriptorium-desktop-4.2.0-windows-x64
 ```
 
 ```sh
@@ -217,8 +225,8 @@ We are actively welcoming fellow builders and humanities researchers! Open a [Jo
 
 ## Documentation & Community
 
-- **Plans & Records:** [Roadmap (4.1+)](docs/ROADMAP.md) · [ADRs (001–016)](docs/adr/ADRs.md) · [CHANGELOG](CHANGELOG.md)
-- **Guides & Showcases:** [1845/1888 Showcases](examples/theses-1845-1888-showcase/README.md) · [Study Guide](docs/guides/theses-1845-1888-study-guide.md) · [Integrations Reference](docs/guides/integrations-reference.md) · [Eval v0 Harness](docs/guides/eval-v0-harness.md) · [Tauri Desktop](apps/desktop/README.md)
+- **Plans & Records:** [Roadmap (4.2+)](docs/ROADMAP.md) · [ADRs (001–016)](docs/adr/ADRs.md) · [CHANGELOG](CHANGELOG.md)
+- **Guides & Showcases:** [Beta Acceptance Guide (ZH)](docs/guides/beta-acceptance.zh-CN.md) · [1845/1888 Showcases](examples/theses-1845-1888-showcase/README.md) · [Study Guide](docs/guides/theses-1845-1888-study-guide.md) · [Integrations Reference](docs/guides/integrations-reference.md) · [Eval v0 Harness](docs/guides/eval-v0-harness.md) · [Tauri Desktop](apps/desktop/README.md)
 - **Community & Security:** [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md)
 
 ## License & Privacy

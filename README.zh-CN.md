@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="Scriptorium 4.1 — 精读原典，审慎论证" width="100%">
+  <img src="docs/assets/hero.svg" alt="Scriptorium 4.2 — 精读原典，审慎论证" width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/si126048/scriptorium-agent/actions/workflows/ci.yml"><img src="https://github.com/si126048/scriptorium-agent/actions/workflows/ci.yml/badge.svg" alt="CI 状态"></a>
-  <a href="https://github.com/si126048/scriptorium-agent/releases/tag/v4.1.0-alpha.1"><img src="https://img.shields.io/badge/发行版-v4.1.0--alpha.1-2558d4?style=flat-square" alt="发行版 v4.1.0-alpha.1"></a>
-  <img src="https://img.shields.io/badge/Windows-安装器_%2B_便携包-0f766e?style=flat-square" alt="Windows 安装器与便携包">
+  <a href="https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1"><img src="https://img.shields.io/badge/发行版-v4.2.0--beta.1-2558d4?style=flat-square" alt="发行版 v4.2.0-beta.1"></a>
+  <img src="https://img.shields.io/badge/桌面端-Win_%2F_macOS_%2F_Linux_(x64%2FARM64)-0f766e?style=flat-square" alt="Windows、macOS、Linux x64 与 ARM64 原生包">
   <img src="https://img.shields.io/badge/蜂群-万字文本学_10K-111318?style=flat-square" alt="万字文本学 10K 蜂群">
   <img src="https://img.shields.io/badge/离线门禁-G01–G10-0f766e?style=flat-square" alt="离线门禁 G01–G10">
   <img src="https://img.shields.io/badge/许可-MIT-6b7280?style=flat-square" alt="MIT 许可">
@@ -22,7 +22,7 @@
   <a href="#直接下载桌面版免配环境">下载桌面版</a> ·
   <a href="#核心功能详解">核心功能</a> ·
   <a href="#18109-字万字文本学蜂群实跑展示">万字实跑范例</a> ·
-  <a href="#studio-41-真实素材实机预览">实机预览</a> ·
+  <a href="#studio-42-真实素材实机预览">实机预览</a> ·
   <a href="#系统架构">系统架构</a> ·
   <a href="#源码启动与构建">源码构建</a> ·
   <a href="#招募同好与参与共建">招募共建</a>
@@ -32,26 +32,33 @@
 
 ## 直接下载桌面版（免配环境）
 
-无需安装 Python、Node.js 或 Rust —— 下载安装（或解压即用），在界面里填入你的 API Key 即可开始研究。
+无需安装 Python、Node.js 或 Rust —— 前往 [`v4.2.0-beta.1`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) 下载对应系统与 CPU 架构的原生安装包或便携包。所有发行包均内置零密钥《关于费尔巴哈的提纲》离线案例，无需先填 API Key 即可直接体验对读、编辑与双语草稿导出。
 
-| 发布制品 | 适用平台 | 说明 |
-| :--- | :---: | :--- |
-| **[`Scriptorium-Studio-4.1.0-windows-x64-Setup.exe`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.1.0-alpha.1)** | Windows x64 | 一键 NSIS 安装器（当前用户级、桌面快捷方式、内置 ACL 权限与启动自检防护） |
-| **[`scriptorium-desktop-4.1.0-windows-x64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.1.0-alpha.1)** | Windows x64 | 便携免安装压缩包（约 71 MB）；解压后双击 `Scriptorium Studio.exe` 即可运行 |
-| **[`scriptorium-3.6.0-py3-none-any.whl`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.1.0-alpha.1)** | 跨平台 | 独立 MCP / ACP 纯插件（12 个证据锁定工具，直连 Codex / Cursor / Claude Code / Zed） |
+| 平台 | 安装包 / 应用包 | 便携免安装包 |
+| :--- | :--- | :--- |
+| **Windows x64** | [`Scriptorium-Studio-4.2.0-windows-x64-Setup.exe`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (70.6 MB) | [`scriptorium-desktop-4.2.0-windows-x64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (99.3 MB) |
+| **Windows ARM64** | [`Scriptorium-Studio-4.2.0-windows-arm64-Setup.exe`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (63.8 MB) | [`scriptorium-desktop-4.2.0-windows-arm64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (90.5 MB) |
+| **macOS x64（Intel）** | [`scriptorium-desktop-4.2.0-macos-x64.app.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (100.3 MB) | [`scriptorium-desktop-4.2.0-macos-x64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (100.2 MB) |
+| **macOS ARM64（Apple Silicon）** | [`scriptorium-desktop-4.2.0-macos-arm64.app.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (94.9 MB) | [`scriptorium-desktop-4.2.0-macos-arm64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (94.8 MB) |
+| **Linux x64** | [`scriptorium-desktop-4.2.0-linux-x64.deb`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (104.5 MB) | [`scriptorium-desktop-4.2.0-linux-x64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (132.8 MB) |
+| **Linux ARM64** | [`scriptorium-desktop-4.2.0-linux-arm64.deb`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (101.6 MB) | [`scriptorium-desktop-4.2.0-linux-arm64-portable.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (131.0 MB) |
+| **独立 MCP / ACP 插件（跨平台）** | [`scriptorium-3.6.0-py3-none-any.whl`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (38.9 KB) | [`scriptorium-3.6.0-plugin.zip`](https://github.com/si126048/scriptorium-agent/releases/tag/v4.2.0-beta.1) (224.8 KB) |
 
-> **隐私与诚实声明：** 所有项目数据库与 API 密钥仅保存在你的本机（仅监听 `127.0.0.1` 回环地址；密钥只写入工作区 `.env.local`，绝不进入项目文件、导出文档或 Git）。蜂群产物均显式标注为**「AI 蜂群初稿 · 待人工审改」**——软件核验绝不替代学术同行评审。
+各目标均附带对应 `*-SHA256SUMS.txt`，`desktop-manifest.json` 锁定了六平台完全一致的内置离线案例校验值。
+
+> **验证与诚实声明：** 六个原生架构均已通过 CI 构建、原生架构头校验、`--verify-install` 与 `collect-desktop` 校验汇总（`Release artifacts #6`）；Windows x64 已完成本机无密钥 UI 导览、四件草稿导出实查及隔离 4.1→4.2 升级/卸载数据保留测试。其余五平台的实机桌面体验欢迎社区试用反馈，步骤见[公测验收指南](docs/guides/beta-acceptance.zh-CN.md)。所有项目数据库与 API 密钥仅保存在你的本机（仅监听 `127.0.0.1` 回环地址；密钥只写入工作区 `.env.local`，绝不进入项目文件、导出文档或 Git）。蜂群产物均显式标注为**「AI 蜂群初稿 · 待人工审改」**——软件核验绝不替代学术同行评审。
 
 ---
 
-## 为什么做 Scriptorium 4.1？
+## 为什么做 Scriptorium 4.2？
 
 通用 AI 对话框写得流畅却极易失真：面对多版本、多语种原典时会**编造引文**、**混用稿本**、**隐匿反证**、**滑向教科书套话**。而过于繁琐的逐步骤前置审批又会打断研究者的写作心流。
 
-**Scriptorium 4.1** 把两种优势融为一体——**默认开放流畅的并发多 Agent 研究蜂群**，底层由**确定性文献学代码工具**死守原典锚点，并保留**可一键切换的严格审稿门禁**：
+**Scriptorium 4.2** 把两种优势融为一体——**默认开放流畅的并发多 Agent 研究蜂群**，底层由**确定性文献学代码工具**死守原典锚点，内置**零密钥《提纲》离线案例**（1845 德文手稿、1888 恩格斯刊本与 2007 年 Carl Manchester 英译本 PD-release 修订号 `14794076`，导览与证据绑定根据展示材料重建），并保留**可一键切换的严格审稿门禁**：
 
+- **零密钥开箱即用**：在空工作区直接打开《提纲》离线案例，逐条定位第三条三版原文、查看中文长稿、编辑保存、导出中英文 Markdown / DOCX 草稿并保存本地反馈。
 - **默认「自由蜂群模式 + 软预算」**：一键启动，实时流式看多个 Agent 并发查原典、跑异文 diff、互相挑刺、分节深写万字稿；中途随时插话纠偏，写完直接事后修改、单节重写并导出 `.md` / `.docx`。
-- **按需切换「严格审计模式 + 硬门禁」**：投稿定稿阶段一键切回严格模式——要求独立人工确认、反证回应、四项人工审查与定稿内容指纹绑定，任何改动或历史恢复自动撤销批准。
+- **按需切换「严格审计模式 + 硬门禁」**：硬预算限制蜂群仅使用本机模型，云端逐次预留金额且未知费用须先对账；单语重跑生成候选稿供对照或另存为独立项目，单节局部重写归档旧版与旧审稿记录并完整保留另一语种稿件及审稿状态。
 
 ---
 
@@ -118,7 +125,7 @@
 
 ---
 
-## Studio 4.1 真实素材实机预览
+## Studio 4.2 真实素材实机预览
 
 以下截图全部采集自本机 **Rust + Python + React** 真实栈，加载的是**真实公版马克思德文见证**与**真实百炼模型返回结果**（无 Mock、无密钥、无私人书库）。
 
@@ -184,8 +191,9 @@
 python -m pip install -r apps/host/requirements.txt
 .\studio.ps1 -Rebuild
 
-# 一键构建 Windows Setup.exe 安装器 + 便携免安装压缩包（约 71 MB）
-python scripts/build-desktop-bundle.py
+# 按当前系统与 CPU 架构构建原生桌面包与便携包（例如 windows-x64 / macos-arm64 / linux-x64）
+python scripts/build-desktop-bundle.py --target windows-x64
+node apps/studio/demo-smoke.mjs output/scriptorium-desktop-4.2.0-windows-x64
 ```
 
 ```sh
@@ -217,8 +225,8 @@ cd apps/studio && npm run typecheck && npm run lint && npm test && npm run build
 
 ## 文档导航与社区
 
-- **规划与记录**：[路线图（4.1+）](docs/ROADMAP.zh-CN.md) · [ADRs（001–016）](docs/adr/ADRs.md) · [更新日志](CHANGELOG.zh-CN.md)
-- **指南与范例**：[1845/1888 实跑范例](examples/theses-1845-1888-showcase/README.zh-CN.md) · [《提纲》1845/1888 研究指南](docs/guides/theses-1845-1888-study-guide.md) · [外部联调参考](docs/guides/integrations-reference.md) · [评测集 v0 指南](docs/guides/eval-v0-harness.md) · [Tauri 桌面壳](apps/desktop/README.md)
+- **规划与记录**：[路线图（4.2+）](docs/ROADMAP.zh-CN.md) · [ADRs（001–016）](docs/adr/ADRs.md) · [更新日志](CHANGELOG.zh-CN.md)
+- **指南与范例**：[公测验收指南](docs/guides/beta-acceptance.zh-CN.md) · [1845/1888 实跑范例](examples/theses-1845-1888-showcase/README.zh-CN.md) · [《提纲》1845/1888 研究指南](docs/guides/theses-1845-1888-study-guide.md) · [外部联调参考](docs/guides/integrations-reference.md) · [评测集 v0 指南](docs/guides/eval-v0-harness.md) · [Tauri 桌面壳](apps/desktop/README.md)
 - **协作与安全**：[CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md) · [SECURITY.zh-CN.md](SECURITY.zh-CN.md)
 
 ## 许可与隐私
